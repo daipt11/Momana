@@ -130,6 +130,12 @@ export async function PUT(request, { params }) {
       )
     ) {
       const incomingProviderSpecificData = { ...(providerSpecificData || {}) };
+      // Region forms round-trip the sanitized proxy URL; keep its stored credentials.
+      const savedProxyUrl = existing.providerSpecificData?.connectionProxyUrl;
+      const safeProxyUrl = toProviderConnectionResponse(existing).providerSpecificData?.connectionProxyUrl;
+      if (savedProxyUrl !== safeProxyUrl && incomingProviderSpecificData.connectionProxyUrl === safeProxyUrl) {
+        delete incomingProviderSpecificData.connectionProxyUrl;
+      }
       const isAwsCredential = usesAwsCredentialForm(existing.provider);
       // The edit form cannot read the stored token back. An empty password field means
       // keep the saved credential; null explicitly removes it.
