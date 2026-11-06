@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createRequire } from "module";
 import { getModelsByProviderId, getModelUpstreamId } from "../../open-sse/config/providerModels.js";
 import { stripThinkingSuffix } from "../../open-sse/translator/concerns/thinkingUnified.js";
 import { getCapabilitiesForModel } from "../../open-sse/providers/capabilities.js";
 import { getPricingForModel } from "../../open-sse/providers/pricing.js";
-import { MITM_TOOLS } from "../../src/shared/constants/cliTools.js";
 
-const require = createRequire(import.meta.url);
-const { MODEL_SYNONYMS, MODEL_PATTERNS } = require("../../src/mitm/config.js");
 
 describe("Antigravity Claude 5.5 models (#4555, #4548)", () => {
   it("includes Claude 5.5 models in Antigravity provider registry", () => {
@@ -68,46 +64,4 @@ describe("Antigravity Claude 5.5 models (#4555, #4548)", () => {
     });
   });
 
-  it("includes Claude 5.5 models in Antigravity MITM configuration", () => {
-    const ag = MITM_TOOLS.antigravity;
-    expect(ag.modelAliases).toContain("claude-sonnet-5-5");
-    expect(ag.modelAliases).toContain("claude-opus-5-5");
-    expect(ag.modelAliases).not.toContain("claude-opus-5-5-thinking");
-
-    const sonnet = ag.defaultModels.find((m) => m.id === "claude-sonnet-5-5");
-    expect(sonnet).toBeTruthy();
-    expect(sonnet.alias).toBe("claude-sonnet-5-5");
-
-    const opus = ag.defaultModels.find((m) => m.id === "claude-opus-5-5");
-    expect(opus).toBeTruthy();
-    expect(opus.alias).toBe("claude-opus-5-5");
-  });
-
-  it("normalizes dotted and dashed model names via MITM synonyms", () => {
-    const synonyms = MODEL_SYNONYMS.antigravity;
-    expect(synonyms["claude-sonnet-5.5"]).toBe("claude-sonnet-5-5");
-    expect(synonyms["claude-opus-5.5"]).toBe("claude-opus-5-5");
-    expect(synonyms["claude-opus-5.5-thinking"]).toBe("claude-opus-5-5");
-    expect(synonyms["claude-opus-5-5"]).toBe("claude-opus-5-5");
-  });
-
-  it("matches Claude 5.5 via MITM patterns before 4.6 fallback", () => {
-    const patterns = MODEL_PATTERNS.antigravity;
-
-    const matchModel = (raw) => {
-      for (const { match, alias } of patterns) {
-        if (match.test(raw)) return alias;
-      }
-      return null;
-    };
-
-    expect(matchModel("claude-sonnet-5.5")).toBe("claude-sonnet-5-5");
-    expect(matchModel("claude-sonnet-5-5")).toBe("claude-sonnet-5-5");
-    expect(matchModel("claude-opus-5.5")).toBe("claude-opus-5-5");
-    expect(matchModel("claude-opus-5-5-thinking")).toBe("claude-opus-5-5");
-
-    // Legacy fallback still works
-    expect(matchModel("claude-sonnet-4.6")).toBe("claude-sonnet-4-6");
-    expect(matchModel("claude-opus-4.6")).toBe("claude-opus-4-6-thinking");
-  });
 });

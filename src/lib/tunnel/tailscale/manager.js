@@ -3,9 +3,7 @@ import { startFunnel, stopFunnel, isTailscaleRunning, isTailscaleRunningStrict, 
 import { waitForHealth } from "./healthCheck.js";
 import { HEALTH_CHECK } from "./config.js";
 import { getSettings, updateSettings } from "@/lib/localDb";
-import { getCachedPassword, loadEncryptedPassword, initDbHooks } from "@/mitm/manager";
 
-initDbHooks(getSettings, updateSettings);
 
 const svc = {
   cancelToken: { cancelled: false },
@@ -29,7 +27,7 @@ export async function enableTailscale(localPort = 20128) {
   const token = svc.cancelToken;
 
   try {
-    const sudoPass = getCachedPassword() || await loadEncryptedPassword() || "";
+    const sudoPass = "";
     await startDaemonWithPassword(sudoPass);
     console.log("[Tailscale] daemon ready");
     throwIfCancelled(token);
