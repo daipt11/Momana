@@ -1,15 +1,19 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { restrictToVerticalAxis, restrictToParentElement } from "@dnd-kit/modifiers";
-import { Card, Button, Modal, Input, CardSkeleton, ModelSelectModal, ConfirmModal, CapacityBadges, Select, Toggle, Badge, SmartPolicyModal } from "@/shared/components";
+import { Card, Button, Modal, Input, CardSkeleton, ConfirmModal, CapacityBadges, Select, Toggle, Badge, SmartPolicyModal } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
 import { aggregateComboCapabilities } from "open-sse/providers/capabilities.js";
 import { resolveProviderId, AI_PROVIDERS } from "@/shared/constants/providers";
+
+import { InlineModelSelect } from "@/shared/components/ModelSelectModal";
+import { checkAll } from "./checkAll";
 
 // Validate combo name: only a-z, A-Z, 0-9, -, _
 const VALID_NAME_REGEX = /^[a-zA-Z0-9_.\-]+$/;
@@ -81,6 +85,32 @@ export default function CombosPage() {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const { copied, copy } = useCopyToClipboard();
+  const [orderError, setOrderError] = useState("");
+  const [reordering, setReordering] = useState(false);
+  const comboSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+  const handleComboDragEnd = async ({ active, over }) => {
+    if (reordering || !over || active.id === over.id) return;
+    const previous = combos;
+    const next = arrayMove(combos, combos.findIndex((c) => c.id === active.id), combos.findIndex((c) => c.id === over.id));
+    setCombos(next);
+    setOrderError("");
+    setReordering(true);
+    try {
+      const response = await fetch("/api/combos/order", {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: next.map((c) => c.id) }),
+      });
+      if (!response.ok) throw new Error("Failed to reorder combos");
+    } catch (error) {
+      setCombos(previous);
+      setOrderError(error.message);
+    } finally {
+      setReordering(false);
+    }
+  };
 
   useEffect(() => {
     fetchData();
@@ -100,7 +130,7 @@ export default function CombosPage() {
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredCombos = normalizedQuery
     ? combos.filter((c) => {
-        if (String(c.name || "").toLowerCase().includes(normalizedQuery)) return true;
+        if ([c.name, c.displayName, c.notes].join(" ").toLowerCase().includes(normalizedQuery)) return true;
         return (c.models || []).some((m) => String(m).toLowerCase().includes(normalizedQuery));
       })
     : combos;
@@ -192,8 +222,7 @@ export default function CombosPage() {
       const providersData = await providersRes.json();
       const settingsData = settingsRes.ok ? await settingsRes.json() : {};
 
-      // Only LLM combos here - webSearch/webFetch combos belong to media-providers/web
-      if (combosRes.ok) setCombos((combosData.combos || []).filter(c => !c.kind || c.kind === "llm"));
+      if (combosRes.ok) setCombos(combosData.combos || []);
       if (providersRes.ok) {
         setActiveProviders((providersData.connections || []).filter((c) => c.isActive !== false));
       }
@@ -394,7 +423,7 @@ export default function CombosPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="text-sm text-text-muted mt-1">
-            Group models under one name, then pick a strategy per combo:
+            Group models under one alias, then pick a strategy per combo:
           </p>
           <ul className="text-sm text-text-muted mt-2 flex flex-col gap-1">
             <li><span className="font-medium text-text-main">Fallback</span> — tries models in order (next on failure)</li>
@@ -404,7 +433,7 @@ export default function CombosPage() {
           </ul>
           <p className="hidden text-xs text-text-muted mt-3 max-w-2xl">
             <span className="font-medium text-text-main">Cursor / Claude Default</span> create combos named exactly like those clients&apos; model IDs (e.g. <code className="font-mono">composer-2.5</code>, <code className="font-mono">opus</code>), seeded with the matching <code className="font-mono">cu/…</code> or <code className="font-mono">cc/…</code> route so traffic can hit 9router without the prefix.
-            {" "}Note: Cursor IDE itself often blocks built-in Composer / Grok from Override OpenAI Base URL (&quot;model does not support custom API&quot;); add them via Cursor&apos;s <span className="font-medium text-text-main">Add Custom Model</span> using the combo name, or pick a model Cursor allows through the custom endpoint.
+            {" "}Note: Cursor IDE itself often blocks built-in Composer / Grok from Override OpenAI Base URL (&quot;model does not support custom API&quot;); add them via Cursor&apos;s <span className="font-medium text-text-main">Add Custom Model</span> using the combo alias, or pick a model Cursor allows through the custom endpoint.
           </p>
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:items-stretch">
@@ -461,6 +490,7 @@ export default function CombosPage() {
         </div>
       </div>
 
+      {orderError && <p role="alert" className="text-sm text-red-500">{orderError}</p>}
       {/* Combos List */}
       {combos.length === 0 ? (
         <Card>
@@ -541,6 +571,8 @@ export default function CombosPage() {
             </div>
           </div>
 
+          <DndContext sensors={comboSensors} collisionDetection={closestCenter} onDragEnd={handleComboDragEnd} modifiers={[restrictToVerticalAxis]}>
+          <SortableContext items={filteredCombos.map((c) => c.id)} strategy={verticalListSortingStrategy}>
           <div className="flex flex-col gap-3">
             {(() => {
               const comboByName = Object.fromEntries(combos.map((c) => [c.name, c.models]));
@@ -561,6 +593,7 @@ export default function CombosPage() {
                 <ComboCard
                   key={combo.id}
                   combo={combo}
+                  reorderDisabled={reordering}
                   getCaps={getCaps}
                   comboByName={comboByName}
                   activeProviders={activeProviders}
@@ -576,6 +609,8 @@ export default function CombosPage() {
               ));
             })()}
           </div>
+          </SortableContext>
+          </DndContext>
         </div>
       )}
 
@@ -603,6 +638,7 @@ export default function CombosPage() {
           key={editingCombo.id}
           isOpen={!!editingCombo}
           combo={editingCombo}
+          kindFilter={editingCombo.kind || "llm"}
           onClose={() => setEditingCombo(null)}
           onSave={(data) => handleUpdate(editingCombo.id, data)}
           activeProviders={activeProviders}
@@ -655,7 +691,18 @@ function getRouterModelStatus(routerModel, activeProviders) {
   return { ready: false, label: "Not configured", providerId };
 }
 
-function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], copied, onCopy, onEdit, onDelete, strategy = {}, onSetStrategy, selected = false, onToggleSelect }) {
+function ComboCard({ combo, reorderDisabled, getCaps, comboByName = {}, activeProviders = [], copied, onCopy, onEdit, onDelete, strategy = {}, onSetStrategy, selected = false, onToggleSelect }) {
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: combo.id, disabled: reorderDisabled });
+  const [checking, setChecking] = useState(false);
+  const [checkResults, setCheckResults] = useState(null);
+  const runChecks = async () => {
+    setChecking(true);
+    try {
+      setCheckResults(await checkAll(combo.models, combo.kind || "llm"));
+    } finally {
+      setChecking(false);
+    }
+  };
   const [showJudgeSelect, setShowJudgeSelect] = useState(false);
   const [showRouterSelect, setShowRouterSelect] = useState(false);
   const [showPolicyModal, setShowPolicyModal] = useState(false);
@@ -670,9 +717,11 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
   const comboCaps = aggregateComboCapabilities(combo.models, comboByName, getCaps);
 
   return (
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}>
     <Card padding="sm" className={`group ${selected ? "ring-1 ring-primary/40 bg-primary/[0.03]" : ""}`}>
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
+          <button type="button" {...attributes} {...listeners} disabled={reorderDisabled} aria-label={`Reorder ${combo.name}`} className="touch-none cursor-grab text-text-muted">⠿</button>
           <label className="flex shrink-0 items-center pt-1 sm:pt-0 cursor-pointer" title="Select combo">
             <input
               type="checkbox"
@@ -687,7 +736,9 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
             <span className="material-symbols-outlined text-primary text-[18px]">layers</span>
           </div>
           <div className="min-w-0 flex-1">
-            <code className="block truncate font-mono text-sm font-medium">{combo.name}</code>
+            <div className="flex items-center gap-2"><span className="truncate text-sm font-medium">{combo.displayName || combo.name}</span><Badge>{combo.kind || "llm"}</Badge></div>
+            <p className="text-xs text-text-muted">Alias: <code className="font-mono">{combo.name}</code></p>
+            {combo.notes && <p className="mt-1 whitespace-pre-wrap text-xs text-text-muted">{combo.notes}</p>}
             <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1">
               {combo.models.length === 0 ? (
                 <span className="text-xs text-text-muted italic">No models</span>
@@ -805,7 +856,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
             <button
               onClick={(e) => { e.stopPropagation(); onCopy(combo.name, `combo-${combo.id}`); }}
               className="flex flex-col items-center rounded px-2 py-1 text-text-muted transition-colors hover:bg-black/5 hover:text-primary dark:hover:bg-white/5"
-              title="Copy combo name"
+              title="Copy combo alias"
             >
               <span className="material-symbols-outlined text-[18px]">
                 {copied === `combo-${combo.id}` ? "check" : "content_copy"}
@@ -832,9 +883,17 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
         </div>
       </div>
 
+      <Button size="sm" variant="ghost" loading={checking} disabled={checking} onClick={runChecks}>Check all</Button>
+      {checkResults && <div className="mt-2 overflow-x-auto"><table className="w-full text-left text-xs">
+        <thead><tr><th>Model</th><th>OK/Error</th><th>Latency ms</th><th>Error</th></tr></thead>
+        <tbody>{checkResults.map((row, index) => <tr key={index}>
+          <td className="font-mono">{row.model}</td><td className={row.ok ? "text-green-500" : "text-red-500"}>{row.ok ? "OK" : "Error"}</td><td>{row.latencyMs ?? "—"}</td><td>{row.error || ""}</td>
+        </tr>)}</tbody>
+      </table></div>}
+
       {/* Judge model picker (single-select; combo members make natural judges too) */}
       {showJudgeSelect && (
-        <ModelSelectModal
+        <InlineModelSelect
           isOpen={showJudgeSelect}
           onClose={() => setShowJudgeSelect(false)}
           onSelect={(m) => { onSetStrategy({ judgeModel: m?.value || "" }); setShowJudgeSelect(false); }}
@@ -847,7 +906,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
 
       {/* System One Router model picker (single-select from systemone kind) */}
       {showRouterSelect && (
-        <ModelSelectModal
+        <InlineModelSelect
           isOpen={showRouterSelect}
           onClose={() => setShowRouterSelect(false)}
           onSelect={(m) => { onSetStrategy({ routerModel: m?.value || "" }); setShowRouterSelect(false); }}
@@ -871,6 +930,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
         />
       )}
     </Card>
+    </div>
   );
 }
 
@@ -1063,7 +1123,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
       )}
 
       {showModelSelect && (
-        <ModelSelectModal
+        <InlineModelSelect
           isOpen={showModelSelect}
           onClose={() => setShowModelSelect(false)}
           onSelect={handleAdd}
@@ -1180,6 +1240,8 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
 function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindFilter = null }) {
   // Initialize state with combo values - key prop on parent handles reset on remount
   const [name, setName] = useState(combo?.name || "");
+  const [displayName, setDisplayName] = useState(combo?.displayName || "");
+  const [notes, setNotes] = useState(combo?.notes || "");
   const [models, setModels] = useState(combo?.models || []);
   const [showModelSelect, setShowModelSelect] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -1222,7 +1284,7 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
 
   const validateName = (value) => {
     if (!value.trim()) {
-      setNameError("Name is required");
+      setNameError("Alias is required");
       return false;
     }
     if (!VALID_NAME_REGEX.test(value)) {
@@ -1271,7 +1333,7 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
   const handleSave = async () => {
     if (!validateName(name)) return;
     setSaving(true);
-    await onSave({ name: name.trim(), models });
+    await onSave({ name: name.trim(), models, displayName: displayName.trim(), notes });
     setSaving(false);
   };
 
@@ -1288,7 +1350,7 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
           {/* Name */}
           <div>
             <Input
-              label="Combo Name"
+              label="Alias"
               value={name}
               onChange={handleNameChange}
               placeholder="my-combo"
@@ -1298,6 +1360,11 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
               Only letters, numbers, -, _ and . allowed
             </p>
           </div>
+
+          <Input label="Name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="Optional display name" />
+          <label className="text-sm font-medium">Notes
+            <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} placeholder="Optional notes" className="mt-1 w-full rounded-lg border border-border bg-surface p-2 text-sm" />
+          </label>
 
           {/* Models */}
           <div>
@@ -1343,6 +1410,21 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
               <span className="material-symbols-outlined text-[16px]">add</span>
               Add Model
             </button>
+            {/* Inline model picker */}
+            {showModelSelect && (
+              <InlineModelSelect
+                isOpen={showModelSelect}
+                onClose={() => setShowModelSelect(false)}
+                onSelect={handleAddModel}
+                onDeselect={handleDeselectModel}
+                activeProviders={activeProviders}
+                modelAliases={modelAliases}
+                title="Add Model to Combo"
+                kindFilter={kindFilter}
+                addedModelValues={models}
+                closeOnSelect={false}
+              />
+            )}
           </div>
 
           {/* Actions */}
@@ -1361,22 +1443,6 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
           </div>
         </div>
       </Modal>
-
-      {/* Model Select Modal */}
-      {showModelSelect && (
-        <ModelSelectModal
-          isOpen={showModelSelect}
-          onClose={() => setShowModelSelect(false)}
-          onSelect={handleAddModel}
-          onDeselect={handleDeselectModel}
-          activeProviders={activeProviders}
-          modelAliases={modelAliases}
-          title="Add Model to Combo"
-          kindFilter={kindFilter}
-          addedModelValues={models}
-          closeOnSelect={false}
-        />
-      )}
     </>
   );
 }

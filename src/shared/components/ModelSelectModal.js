@@ -89,6 +89,7 @@ export default function ModelSelectModal({
   addedModelValues = [],
   closeOnSelect = true,
   allowProviderWildcard = false,
+  inline = false,
 }) {
   // Live-fetched connections on modal open, fallback to activeProviders prop
   const [fetchedConnections, setFetchedConnections] = useState(null);
@@ -615,6 +616,36 @@ export default function ModelSelectModal({
     }
   };
 
+  if (inline) {
+    if (!isOpen) return null;
+    const options = [
+      ...filteredCombos.map((combo) => ({ value: combo.name, name: combo.displayName || combo.name })),
+      ...visibleModels,
+    ];
+    return (
+      <div className="my-2 rounded-lg border border-border p-2">
+        <div className="flex items-center gap-2">
+          <input aria-label={title} placeholder="Search models…" value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            className="min-w-0 flex-1 rounded border border-border bg-surface px-2 py-1 text-sm" />
+          <button type="button" onClick={onClose} aria-label="Close model picker">×</button>
+        </div>
+        <ul className="mt-2 max-h-60 overflow-y-auto" aria-label="Available models">
+          {options.map((model) => (
+            <li key={model.value}>
+              <button type="button" onClick={() => handleSelect(model)}
+                aria-pressed={addedModelValues.includes(model.value)}
+                className="w-full rounded px-2 py-1 text-left text-xs hover:bg-primary/10">
+                {addedModelValues.includes(model.value) ? "✓ " : ""}{model.name} <span className="font-mono text-text-muted">{model.value}</span>
+              </button>
+            </li>
+          ))}
+          {options.length === 0 && <li className="p-2 text-xs text-text-muted">No matching models</li>}
+        </ul>
+      </div>
+    );
+  }
+
   return (
     <Modal
       isOpen={isOpen}
@@ -880,3 +911,7 @@ ModelSelectModal.propTypes = {
   closeOnSelect: PropTypes.bool,
   allowProviderWildcard: PropTypes.bool,
 };
+
+export function InlineModelSelect(props) {
+  return <ModelSelectModal {...props} inline />;
+}

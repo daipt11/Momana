@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
-import { getComboById, updateCombo, deleteCombo, getComboByName } from "@/lib/localDb";
+import { getComboById, updateCombo, deleteCombo, getComboByName, getSettings, updateSettings } from "@/lib/localDb";
 import { resetComboRotation } from "open-sse/services/combo.js";
+
+import { renameComboStrategy } from "@/shared/utils/comboStrategies.js";
 
 // Validate combo name: only a-z, A-Z, 0-9, -, _
 const VALID_NAME_REGEX = /^[a-zA-Z0-9_.\-]+$/;
@@ -47,6 +49,13 @@ export async function PUT(request, { params }) {
     
     if (!combo) {
       return NextResponse.json({ error: "Combo not found" }, { status: 404 });
+    }
+
+    if (prev?.name && combo.name !== prev.name) {
+      const settings = await getSettings();
+      if (Object.hasOwn(settings.comboStrategies || {}, prev.name)) {
+        await updateSettings({ comboStrategies: renameComboStrategy(settings.comboStrategies, prev.name, combo.name) });
+      }
     }
 
     // Invalidate rotation state (models/strategy/name may have changed)
