@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { exportDb, getSettings, importDb } from "@/lib/localDb";
-import { applyOutboundProxyEnv } from "@/lib/network/outboundProxy";
 import { verifyDashboardPassword } from "@/lib/auth/dashboardSession";
 
 import { hasValidCliToken } from "@/dashboardGuard";
@@ -26,14 +25,6 @@ export async function POST(request) {
       return NextResponse.json({ error: "Invalid password" }, { status: 401 });
     }
     await importDb(payload);
-
-    // Ensure proxy settings take effect immediately after a DB import.
-    try {
-      const settings = await getSettings();
-      applyOutboundProxyEnv(settings);
-    } catch (err) {
-      console.warn("[Settings][DatabaseImport] Failed to re-apply outbound proxy env:", err);
-    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

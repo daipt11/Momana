@@ -7,7 +7,6 @@ const mocks = vi.hoisted(() => ({
   })),
   cookies: vi.fn(),
   getSettings: vi.fn(),
-  isOidcConfigured: vi.fn(),
   getDashboardAuthSession: vi.fn(),
 }));
 
@@ -23,10 +22,6 @@ vi.mock("@/lib/localDb", () => ({
   getSettings: mocks.getSettings,
 }));
 
-vi.mock("@/lib/auth/oidc", () => ({
-  isOidcConfigured: mocks.isOidcConfigured,
-}));
-
 vi.mock("@/lib/auth/dashboardSession", () => ({
   getDashboardAuthSession: mocks.getDashboardAuthSession,
 }));
@@ -38,7 +33,6 @@ describe("GET /api/auth/status", () => {
     vi.clearAllMocks();
     mocks.getSettings.mockResolvedValue({ requireLogin: true, authMode: "password" });
     mocks.cookies.mockResolvedValue({ get: vi.fn(() => ({ value: "session-token" })) });
-    mocks.isOidcConfigured.mockReturnValue(false);
   });
 
   it("reports an authenticated session when the auth cookie is valid", async () => {
@@ -56,6 +50,19 @@ describe("GET /api/auth/status", () => {
     const response = await GET();
 
     expect(response.body.authenticated).toBe(false);
+  });
+
+  it("reports password-only auth even when legacy SSO settings remain", async () => {
+    mocks.getSettings.mockResolvedValue({ requireLogin: true, authMode: "sso", ssoType: "saml", samlCert: "x" });
+    mocks.getDashboardAuthSession.mockResolvedValue({ authenticated: true, saml: true, samlName: "Bob" });
+
+    const response = await GET();
+
+    expect(response.body.authMode).toBe("password");
+    expect(response.body.loginMethod).toBe("Password");
+    for (const k of ["ssoType", "oidcConfigured", "samlConfigured", "oidcLogin", "samlLogin"]) {
+      expect(response.body).not.toHaveProperty(k);
+    }
   });
 
   it("fails closed when status dependencies throw", async () => {

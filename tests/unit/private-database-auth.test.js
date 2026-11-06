@@ -9,7 +9,6 @@ vi.mock("@/lib/auth/dashboardSession", () => ({
   verifyDashboardPassword: vi.fn(async (password) => password === "test-password"),
   verifyDashboardAuthToken: vi.fn(),
 }));
-vi.mock("@/lib/network/outboundProxy", () => ({ applyOutboundProxyEnv: vi.fn() }));
 
 import { GET, POST } from "@/app/api/settings/database/route.js";
 import { exportDb, importDb } from "@/lib/localDb";
