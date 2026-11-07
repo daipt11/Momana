@@ -1,3 +1,4 @@
+import { resolveProviderThinking } from "../utils/providerThinking.js";
 import { isSupportedProvider } from "open-sse/services/provider.js";
 import "open-sse/index.js";
 
@@ -303,7 +304,7 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
 
     // Use shared chatCore
     const chatSettings = await getSettings();
-    const providerThinking = (chatSettings.providerThinking || {})[provider] || null;
+    const providerThinking = resolveProviderThinking(chatSettings.providerThinking, provider, model);
     const result = await handleChatCore({
       body: { ...body, model: `${provider}/${model}` },
       modelInfo: { provider, model },

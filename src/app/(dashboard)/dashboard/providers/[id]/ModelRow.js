@@ -1,7 +1,7 @@
 import PropTypes from "prop-types";
 import { CapacityBadges } from "@/shared/components";
 
-export default function ModelRow({ model, fullModel, alias, copied, onCopy, testStatus, isCustom, isFree, onDeleteAlias, onTest, isTesting, onDisable, caps, thinkingSuffix }) {
+export default function ModelRow({ model, fullModel, alias, copied, onCopy, testStatus, isCustom, isFree, onDeleteAlias, onTest, isTesting, onDisable, caps, thinkingSuffix, thinkingLevels = [], onThinkingChange }) {
   const displayModel = thinkingSuffix ? `${fullModel}(${thinkingSuffix})` : fullModel;
   const borderColor = testStatus === "ok"
     ? "border-green-500/40"
@@ -16,7 +16,7 @@ export default function ModelRow({ model, fullModel, alias, copied, onCopy, test
     : undefined;
 
   return (
-    <div className={`group w-full sm:w-auto min-w-0 max-w-full rounded-lg border px-3 py-2 ${borderColor} hover:bg-sidebar/50`}>
+    <div className={`group w-full min-w-0 max-w-full rounded-lg border px-3 py-2 ${borderColor} hover:bg-sidebar/50`}>
       <div className="flex min-w-0 items-start gap-2 sm:items-center">
         <span
           className="material-symbols-outlined shrink-0 text-base mt-0.5 sm:mt-0"
@@ -31,6 +31,16 @@ export default function ModelRow({ model, fullModel, alias, copied, onCopy, test
             <CapacityBadges caps={caps} colorOverride="text-text-muted/70" size={12} />
           </span>
         </div>
+        {thinkingLevels.length > 0 && (
+          <select
+            aria-label={`Thinking level for ${model.id}`}
+            value={thinkingSuffix || "auto"}
+            onChange={(event) => onThinkingChange(event.target.value)}
+            className="shrink-0 rounded-md border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
+          >
+            {["auto", ...thinkingLevels].map((level) => <option key={level} value={level}>{level}</option>)}
+          </select>
+        )}
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
           {onTest && (
             <div className="relative shrink-0 group/btn">
@@ -101,4 +111,6 @@ ModelRow.propTypes = {
   onDisable: PropTypes.func,
   caps: PropTypes.object,
   thinkingSuffix: PropTypes.string,
+  thinkingLevels: PropTypes.arrayOf(PropTypes.string),
+  onThinkingChange: PropTypes.func,
 };

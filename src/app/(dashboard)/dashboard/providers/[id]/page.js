@@ -60,7 +60,7 @@ export default function ProviderDetailPage() {
   const [bulkUpdatingProxy, setBulkUpdatingProxy] = useState(false);
   const [providerStrategy, setProviderStrategy] = useState(null);
   const [providerStickyLimit, setProviderStickyLimit] = useState("");
-  const [thinkingMode, setThinkingMode] = useState("auto");
+  const [modelThinking, setModelThinking] = useState({});
 
   const [suggestedModels, setSuggestedModels] = useState([]);
   const [liveModels, setLiveModels] = useState([]);
@@ -154,31 +154,12 @@ export default function ProviderDetailPage() {
     : "API Key";
   // Resolve suffix "(level)" for a model when a thinking level is picked and the model supports it.
   const resolveThinkingSuffix = (modelId) => {
+    const thinkingMode = modelThinking[modelId];
     if (!thinkingMode || thinkingMode === "auto") return null;
     const levels = getThinkingLevels(providerId, modelId);
     return levels && levels.includes(thinkingMode) ? thinkingMode : null;
   };
   const providerStorageAlias = isCompatible ? providerId : providerAlias;
-  // Union of levels across this provider's reasoning models — drives the level picker options.
-  // Include custom models too (e.g. manually added gpt-5.6-sol → max).
-  const providerThinkingLevels = (() => {
-    const set = new Set();
-    const seen = new Set();
-    const addLevels = (modelId) => {
-      if (!modelId || seen.has(modelId)) return;
-      seen.add(modelId);
-      const lv = getThinkingLevels(providerId, modelId);
-      if (lv) lv.forEach((l) => { if (l !== "none") set.add(l); });
-    };
-    for (const m of models) addLevels(m.id);
-    for (const m of kiloFreeModels) addLevels(m.id);
-    for (const entry of customModels) {
-      if (entry.providerAlias !== providerStorageAlias) continue;
-      if ((entry.kind || entry.type || "llm") !== "llm") continue;
-      addLevels(entry.id);
-    }
-    return set.size ? ["auto", ...[...set]] : null;
-  })();
   const providerDisplayAlias = isCompatible
     ? (providerNode?.prefix || providerId)
     : providerAlias;
@@ -302,9 +283,9 @@ export default function ProviderDetailPage() {
       const override = (settingsData.providerStrategies || {})[providerId] || {};
       setProviderStrategy(override.fallbackStrategy || null);
       setProviderStickyLimit(override.stickyRoundRobinLimit != null ? String(override.stickyRoundRobinLimit) : "1");
-      // Load per-provider thinking config
+      // Load per-model thinking config
       const thinkingCfg = (settingsData.providerThinking || {})[providerId] || {};
-      setThinkingMode(thinkingCfg.mode || "auto");
+      setModelThinking(thinkingCfg.models || {});
 
       if (nodesRes.ok) {
         let node = (nodesData.nodes || []).find((entry) => entry.id === providerId) || null;
@@ -392,17 +373,17 @@ export default function ProviderDetailPage() {
     saveProviderStrategy("round-robin", value);
   };
 
-  const saveThinkingConfig = async (mode) => {
+  const saveThinkingConfig = async (modelId, mode) => {
     try {
       const settingsRes = await fetch("/api/settings", { cache: "no-store" });
       const settingsData = settingsRes.ok ? await settingsRes.json() : {};
       const current = settingsData.providerThinking || {};
       const updated = { ...current };
-      if (!mode || mode === "auto") {
-        delete updated[providerId];
-      } else {
-        updated[providerId] = { mode };
-      }
+      const models = { ...current[providerId]?.models };
+      if (!mode || mode === "auto") delete models[modelId];
+      else models[modelId] = mode;
+      if (Object.keys(models).length) updated[providerId] = { models };
+      else delete updated[providerId];
       await fetch("/api/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -413,9 +394,14 @@ export default function ProviderDetailPage() {
     }
   };
 
-  const handleThinkingModeChange = (mode) => {
-    setThinkingMode(mode);
-    saveThinkingConfig(mode);
+  const handleThinkingModeChange = (modelId, mode) => {
+    setModelThinking((prev) => {
+      const updated = { ...prev };
+      if (mode === "auto") delete updated[modelId];
+      else updated[modelId] = mode;
+      return updated;
+    });
+    saveThinkingConfig(modelId, mode);
   };
 
   useEffect(() => {
@@ -1041,6 +1027,9 @@ export default function ProviderDetailPage() {
           onDeleteCustomModel={(modelId) => handleDeleteCustomModel(modelId, "llm", providerStorageAlias)}
           connections={connections}
           isAnthropic={isAnthropicCompatible}
+          providerId={providerId}
+          modelThinking={modelThinking}
+          onThinkingChange={handleThinkingModeChange}
         />
       );
     }
@@ -1062,7 +1051,7 @@ export default function ProviderDetailPage() {
     });
 
     return (
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-col gap-3">
         {/* Custom models first */}
         {customModelRows.map((model) => (
           <ModelRow
@@ -1087,6 +1076,8 @@ export default function ProviderDetailPage() {
             isFree={false}
             caps={getCaps(`${providerId}/${model.id}`)}
             thinkingSuffix={resolveThinkingSuffix(model.id)}
+            thinkingLevels={(getThinkingLevels(providerId, model.id) || []).filter((level) => level !== "none")}
+            onThinkingChange={(level) => handleThinkingModeChange(model.id, level)}
           />
         ))}
 
@@ -1113,6 +1104,8 @@ export default function ProviderDetailPage() {
               onDisable={() => handleDisableModel(model.id)}
               caps={getCaps(`${providerId}/${model.id}`)}
               thinkingSuffix={resolveThinkingSuffix(model.id)}
+              thinkingLevels={(getThinkingLevels(providerId, model.id) || []).filter((level) => level !== "none")}
+              onThinkingChange={(level) => handleThinkingModeChange(model.id, level)}
             />
           );
         })}
@@ -1407,18 +1400,6 @@ export default function ProviderDetailPage() {
             <h2 className="text-lg font-semibold">
               {"Available Models"}
             </h2>
-            {providerThinkingLevels && (
-              <select
-                value={thinkingMode}
-                onChange={(e) => handleThinkingModeChange(e.target.value)}
-                title="Appends (level) suffix to copied model names"
-                className="rounded-md border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
-              >
-                {providerThinkingLevels.map((opt) => (
-                  <option key={opt} value={opt}>{`Thinking: ${opt.charAt(0).toUpperCase() + opt.slice(1)}`}</option>
-                ))}
-              </select>
-            )}
           </div>
           {!isCompatible && (() => {
             const allIds = [
