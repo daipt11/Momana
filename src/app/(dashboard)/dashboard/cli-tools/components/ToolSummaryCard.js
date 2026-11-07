@@ -13,12 +13,12 @@ function getStatus(status, tool) {
   return { label: "Not configured", cls: "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400" };
 }
 
-export default function ToolSummaryCard({ toolId, tool, status }) {
+export default function ToolSummaryCard({ toolId, tool, status, onRemove, disabled }) {
   const s = getStatus(status, tool);
   return (
-    <Link href={`/dashboard/cli-tools/${toolId}`} className="block">
+    <div className="relative">
       <Card padding="sm" className="h-full overflow-hidden hover:border-primary/50 transition-colors cursor-pointer">
-        <div className="flex h-full flex-col gap-2">
+        <Link href={`/dashboard/cli-tools/${toolId}`} className="flex h-full flex-col gap-2">
           <div className="flex items-center gap-3">
             <div className="size-8 flex items-center justify-center shrink-0">
               {tool.image ? (
@@ -27,14 +27,16 @@ export default function ToolSummaryCard({ toolId, tool, status }) {
                 <span className="material-symbols-outlined text-[28px]" style={{ color: tool.color }}>{tool.icon}</span>
               ) : null}
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 pr-8">
               <h3 className="font-medium text-sm truncate">{tool.name}</h3>
               <span className={`inline-block mt-1 px-1.5 py-0.5 text-[10px] font-medium rounded-full ${s.cls}`}>{s.label}</span>
             </div>
-            <span className="material-symbols-outlined text-text-muted text-[18px] shrink-0">chevron_right</span>
           </div>
-        </div>
+        </Link>
+        <button type="button" aria-label={`Remove ${tool.name}`} title="Remove configuration" disabled={disabled} onClick={(event) => { event.preventDefault(); event.stopPropagation(); onRemove(); }} className="absolute right-3 top-4 p-1 rounded hover:bg-surface-2 text-text-muted disabled:opacity-50">
+          <span className="material-symbols-outlined text-[18px]">delete</span>
+        </button>
       </Card>
-    </Link>
+    </div>
   );
 }
