@@ -73,24 +73,9 @@ describe("getCapabilitiesForModel", () => {
     expect(getCapabilitiesForModel("kiro", "claude-sonnet-5-thinking-agentic")).toMatchObject(claudeSonnet5Expected);
   });
 
-  it("reports Kiro GPT 5.6 models with the Kiro 272k context window", () => {
-    expect(getCapabilitiesForModel("kiro", "gpt-5.6-sol")).toMatchObject(kiroGpt56Expected);
-    expect(getCapabilitiesForModel("kiro", "openai/gpt-5.6-sol")).toMatchObject(kiroGpt56Expected);
-    expect(getCapabilitiesForModel("kiro", "gpt-5.6-terra-thinking")).toMatchObject(kiroGpt56Expected);
-    expect(getCapabilitiesForModel("kiro", "gpt-5.6-luna-agentic")).toMatchObject(kiroGpt56Expected);
-    expect(getCapabilitiesForModel("kiro", "gpt-5.6-sol-thinking-agentic")).toMatchObject(kiroGpt56Expected);
-  });
 
-  it("reports Codex GPT 6.0 Astra as a vision and thinking capable model", () => {
-    expect(getCapabilitiesForModel("codex", "gpt-6-astra")).toMatchObject({
-      vision: true,
-      reasoning: true,
-      search: true,
-      thinkingFormat: "openai",
-      contextWindow: 272000,
-      maxOutput: 128000,
-    });
-  });
+
+
 
   it("CommandCode v4.1-flash is vision + effort capable", () => {
     expect(getCapabilitiesForModel("commandcode", "deepseek/deepseek-v4.1-flash")).toMatchObject({
@@ -228,68 +213,7 @@ describe("getCapabilitiesForModel — DeepSeek V4 text-only", () => {
   });
 });
 
-describe("getCapabilitiesForModel — codebuddy-cn provider overrides", () => {
-  it("deepseek-v4-pro via codebuddy-cn uses openai thinking format", () => {
-    const caps = getCapabilitiesForModel("codebuddy-cn", "deepseek-v4-pro");
-    expect(caps.vision).toBe(true);
-    expect(caps.reasoning).toBe(true);
-    expect(caps.thinkingFormat).toBe("openai");
-    expect(caps.thinkingCanDisable).toBe(true);
-  });
 
-  it("minimax-m3 via codebuddy-cn has vision (provider override)", () => {
-    const caps = getCapabilitiesForModel("codebuddy-cn", "minimax-m3");
-    expect(caps.vision).toBe(true);
-    expect(caps.thinkingFormat).toBe("openai");
-    expect(caps.thinkingCanDisable).toBe(false);
-  });
-
-  it("unknown provider falls through to pattern matching", () => {
-    const caps = getCapabilitiesForModel("unknown-provider", "mimo-v2.5");
-    expect(caps.vision).toBe(true);
-    expect(caps.thinkingFormat).toBe("deepseek");
-  });
-
-  it("opencode-go claude-haiku-5-5 uses adaptive thinking, other haiku ids stay budget", () => {
-    // OpenCode Go rejects `thinking.type.enabled` for this model (400) and asks for
-    // thinking.type.adaptive + output_config.effort, which claude-adaptive emits.
-    const haiku55 = getCapabilitiesForModel("opencode-go", "claude-haiku-5-5");
-    expect(haiku55.thinkingFormat).toBe("claude-adaptive");
-    expect(haiku55.reasoning).toBe(true);
-    expect(haiku55.vision).toBe(true);
-    // The upstream catalog reports context_length 1000000 for this id; without the
-    // explicit value the provider entry does NOT inherit MODEL_CAPABILITIES (it is
-    // spread over DEFAULT_CAPABILITIES only) and the model shows 200k. maxOutput is
-    // stated for the same reason: the override short-circuits before the catalog
-    // overlay, so the synced catalog's 128000 would never be applied otherwise.
-    expect(haiku55.contextWindow).toBe(1000000);
-    expect(haiku55.maxOutput).toBe(128000);
-
-    // The override is provider-scoped: the global haiku pattern (claude-budget) still
-    // governs every other provider, including the bare/anthropic lookup.
-    expect(getCapabilitiesForModel(undefined, "claude-haiku-5-5").thinkingFormat).toBe("claude-budget");
-    expect(getCapabilitiesForModel("claude", "claude-haiku-5-5").thinkingFormat).toBe("claude-budget");
-    expect(getCapabilitiesForModel("opencode-go", "claude-haiku-4-5-20251001").thinkingFormat).toBe("claude-budget");
-  });
-
-  it("commandcode claude-haiku-5-5 is pinned to the catalog limits, not the fallback", () => {
-    // The commandcode branch returns 1M/384k for every unlisted model — for this id
-    // that fallback happened to guess the context right, but only by accident: the
-    // provider catalog (GET api.commandcode.ai/provider/v1/models) reports
-    // context_length 1000000 with maxOutput 128000 (claude-haiku-4-5 stays 200000).
-    // The explicit entry pins maxOutput and keeps thinking on the commandcode path.
-    const caps = getCapabilitiesForModel("commandcode", "claude-haiku-5-5");
-    expect(caps.contextWindow).toBe(1000000);
-    expect(caps.maxOutput).toBe(128000);
-    expect(caps.thinkingFormat).toBe("commandcode");
-    expect(caps.vision).toBe(true);
-    // the generic fallback still governs unlisted commandcode models
-    expect(getCapabilitiesForModel("commandcode", "deepseek/deepseek-v4.1-flash")).toMatchObject({
-      contextWindow: 1000000,
-      maxOutput: 384000,
-    });
-  });
-});
 
 describe("OpenCode Free ids newer than the capability tables", () => {
   // ids missing here fall through to DEFAULT_CAPABILITIES (reasoning: false),

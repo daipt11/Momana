@@ -34,9 +34,7 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
     if (activeModes.length > 0) {
       return `Auto-ping active: ${activeModes.join(" + ")}. Click to configure.`;
     }
-    return autoPing.provider === "codex"
-      ? "Auto-starts the next 5h Codex window after reset or on schedule. Click to configure."
-      : "Auto-starts a new window on quota reset or fixed schedule. Click to configure.";
+    return "Auto-starts a new window on quota reset or fixed schedule. Click to configure.";
   })();
 
   let maskedProxyUrl = "";

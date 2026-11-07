@@ -2,80 +2,22 @@
 import "open-sse/index.js";
 
 import { generatePKCE } from "../utils/pkce.js";
-import { extractCodexAccountInfo, fetchKiroProfileArn } from "../providerHelpers.js";
 
-import claude from "./claude.js";
-import codex from "./codex.js";
 import xai from "./xai.js";
-import grokCli from "./grok-cli.js";
-import muse from "./muse.js";
-import geminiCli from "./gemini-cli.js";
-import antigravity from "./antigravity.js";
-import iflow from "./iflow.js";
-import qoder from "./qoder.js";
-import qoderCn from "./qoder-cn.js";
-import github from "./github.js";
-import kiro from "./kiro.js";
-import cursor from "./cursor.js";
-import kimi from "./kimi.js";
-import kilocode from "./kilocode.js";
-import cline from "./cline.js";
-import clinepass from "./clinepass.js";
-import gitlab from "./gitlab.js";
-import codebuddyCn from "./codebuddy-cn.js";
-import codebuddyIntl from "./codebuddy-intl.js";
-import kimchi from "./kimchi.js";
-import trae from "./trae.js";
-import windsurf from "./windsurf.js";
-import zed from "./zed.js";
-import glm from "./glm.js";
-import minimaxCode from "./minimax-code.js";
-import minimaxCodeGlobal from "./minimax-code-global.js";
-import nous from "./nous.js";
 
 // Provider configurations
-const PROVIDERS = {
-  claude,
-  codex,
-  xai,
-  "grok-cli": grokCli,
-  muse,
-  "gemini-cli": geminiCli,
-  antigravity,
-  iflow,
-  qoder,
-  "qoder-cn": qoderCn,
-  github,
-  kiro,
-  cursor,
-  kimi,
-  kilocode,
-  cline,
-  clinepass,
-  gitlab,
-  "codebuddy-cn": codebuddyCn,
-  "codebuddy-intl": codebuddyIntl,
-  kimchi,
-  trae,
-  windsurf,
-  zed,
-  glm,
-  "minimax-code": minimaxCode,
-  "minimax-code-global": minimaxCodeGlobal,
-  nous,
-};
+const PROVIDERS = { xai };
 
 export { PROVIDERS };
 
 // Re-export helpers that other files import from this path
-export { extractCodexAccountInfo, fetchKiroProfileArn };
 
 /**
  * Get provider handler
  */
 export function getProvider(name) {
   // Legacy kimi-coding → kimi (dual-auth merge)
-  const key = name === "kimi-coding" ? "kimi" : name;
+  const key = name;
   const provider = PROVIDERS[key];
   if (!provider) {
     throw new Error(`Unknown provider: ${name}`);
@@ -196,10 +138,7 @@ export async function pollForToken(providerName, deviceCode, codeVerifier, extra
       }
       const tokens = provider.mapTokens(result.data, extra);
       // Kiro IDC/Builder-ID tokens lack profileArn; resolve it to avoid 403
-      if (providerName === "kiro" && !tokens.providerSpecificData?.profileArn) {
-        const profileArn = await fetchKiroProfileArn(tokens.accessToken);
-        if (profileArn) tokens.providerSpecificData.profileArn = profileArn;
-      }
+
       return { success: true, tokens };
     } else {
       // Check if it's still pending authorization
@@ -223,42 +162,4 @@ export async function pollForToken(providerName, deviceCode, codeVerifier, extra
   }
 
   return { success: false, error: result.data.error, errorDescription: result.data.error_description };
-}
-
-// Run-once guard across the process lifetime
-let codexBackfillDone = false;
-
-// Backfill email + chatgpt account info for existing codex OAuth connections missing them
-export async function backfillCodexEmails() {
-  if (codexBackfillDone) return;
-  codexBackfillDone = true;
-  try {
-    const { getProviderConnections, updateProviderConnection } = await import("@/lib/localDb");
-    const connections = await getProviderConnections();
-    const targets = connections.filter((c) => {
-      if (c.provider !== "codex" || c.authType !== "oauth" || !c.idToken) return false;
-      const hasEmail = !!c.email;
-      const hasAccountInfo = !!c.providerSpecificData?.chatgptAccountId;
-      return !hasEmail || !hasAccountInfo;
-    });
-    for (const conn of targets) {
-      const info = extractCodexAccountInfo(conn.idToken);
-      if (!info.email && !info.chatgptAccountId) continue;
-      const patch = {};
-      if (!conn.email && info.email) patch.email = info.email;
-      if (info.chatgptAccountId || info.chatgptPlanType) {
-        patch.providerSpecificData = {
-          ...(conn.providerSpecificData || {}),
-          chatgptAccountId: info.chatgptAccountId,
-          chatgptPlanType: info.chatgptPlanType,
-        };
-      }
-      if (Object.keys(patch).length) {
-        await updateProviderConnection(conn.id, patch);
-      }
-    }
-  } catch (err) {
-    codexBackfillDone = false;
-    console.log("backfillCodexEmails failed:", err?.message || err);
-  }
 }

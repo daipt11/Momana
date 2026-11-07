@@ -17,12 +17,12 @@ export async function GET() {
   try {
     const settings = await getSettings();
     const { password, ...safeSettings } = settings;
-    
+
     const enableRequestLogs = process.env.ENABLE_REQUEST_LOGS === "true";
     const enableTranslator = process.env.ENABLE_TRANSLATOR === "true";
-    
-    return NextResponse.json({ 
-      ...safeSettings, 
+
+    return NextResponse.json({
+      ...safeSettings,
       enableRequestLogs,
       enableTranslator,
       hasPassword: !!password
@@ -73,18 +73,6 @@ export async function PATCH(request) {
     // Invalidate combo rotation state when strategy settings change
     if (Object.prototype.hasOwnProperty.call(body, "comboStrategies")) {
       resetComboRotation();
-    }
-
-    if (
-      Object.prototype.hasOwnProperty.call(body, "claudeAutoPing") ||
-      Object.prototype.hasOwnProperty.call(body, "codexAutoPing")
-    ) {
-      // Keep the scheduler absent when no account opted in; load its provider graph only on demand.
-      import("@/shared/services/quotaAutoPing")
-        .then(({ configureQuotaAutoPing }) => {
-          configureQuotaAutoPing(settings);
-        })
-        .catch((error) => console.warn("[AutoPing] settings update failed:", error.message));
     }
 
     const { password, ...safeSettings } = settings;

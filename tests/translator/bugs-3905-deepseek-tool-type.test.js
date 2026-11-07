@@ -12,22 +12,20 @@ const tools = [{ name: "get_weather", description: "weather", input_schema: { ty
 
 describe("Claude tool `type` defaulting is provider-scoped (#3905)", () => {
   it("runs only for providers declaring requireClaudeToolType", () => {
-    expect(shouldDefaultClaudeToolType("minimax", FORMATS.CLAUDE, tools, PROVIDERS)).toBe(true);
-    expect(shouldDefaultClaudeToolType("minimax-cn", FORMATS.CLAUDE, tools, PROVIDERS)).toBe(true);
+    expect(shouldDefaultClaudeToolType("custom-test", FORMATS.CLAUDE, tools, { ...PROVIDERS, "custom-test": { quirks: { requireClaudeToolType: true } }, "custom-test-cn": { quirks: { requireClaudeToolType: true } } })).toBe(true);
+    expect(shouldDefaultClaudeToolType("custom-test-cn", FORMATS.CLAUDE, tools, { ...PROVIDERS, "custom-test": { quirks: { requireClaudeToolType: true } }, "custom-test-cn": { quirks: { requireClaudeToolType: true } } })).toBe(true);
     // Endpoints accepting only the legacy typeless shape must NOT get type:"custom".
     expect(shouldDefaultClaudeToolType("deepseek", FORMATS.CLAUDE, tools, PROVIDERS)).toBe(false);
     expect(shouldDefaultClaudeToolType("claude", FORMATS.CLAUDE, tools, PROVIDERS)).toBe(false);
   });
 
   it("never applies outside Claude-format requests or without tools", () => {
-    expect(shouldDefaultClaudeToolType("minimax", FORMATS.OPENAI, tools, PROVIDERS)).toBe(false);
-    expect(shouldDefaultClaudeToolType("minimax", FORMATS.CLAUDE, undefined, PROVIDERS)).toBe(false);
-    expect(shouldDefaultClaudeToolType("minimax", FORMATS.CLAUDE, null, PROVIDERS)).toBe(false);
+    expect(shouldDefaultClaudeToolType("custom-test", FORMATS.OPENAI, tools, PROVIDERS)).toBe(false);
+    expect(shouldDefaultClaudeToolType("custom-test", FORMATS.CLAUDE, undefined, PROVIDERS)).toBe(false);
+    expect(shouldDefaultClaudeToolType("custom-test", FORMATS.CLAUDE, null, PROVIDERS)).toBe(false);
   });
 
-  it("declares the quirk only on the MiniMax providers (registry tripwire)", () => {
-    expect(PROVIDERS.minimax?.quirks?.requireClaudeToolType).toBe(true);
-    expect(PROVIDERS["minimax-cn"]?.quirks?.requireClaudeToolType).toBe(true);
-    expect(PROVIDERS.deepseek?.quirks?.requireClaudeToolType).toBeUndefined();
+  it("does not declare the removed MiniMax quirk on retained providers", () => {
+    expect(Object.values(PROVIDERS).some(p => p.quirks?.requireClaudeToolType)).toBe(false);
   });
 });

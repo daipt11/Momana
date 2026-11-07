@@ -1,5 +1,3 @@
-import { GOOGLE_TTS_LANGUAGES } from "./googleTtsLanguages.js";
-
 // ── Voice definitions (DRY — reused across providers) ──────────────────────
 const VOICES = {
   alloy:   { id: "alloy",   name: "Alloy" },
@@ -152,14 +150,7 @@ export const TTS_MODELS_CONFIG = {
       { id: "ko-KR-SunHiNeural",   name: "SunHi (ko-KR)",   type: "tts" },
     ],
   },
-  "local-device": {
-    defaults: [
-      { id: "default", name: "System Default Voice", type: "tts" },
-    ],
-  },
-  "google-tts": {
-    defaults: GOOGLE_TTS_LANGUAGES,
-  },
+
   gemini: {
     models: [
       { id: "gemini-3.1-flash-tts-preview", name: "Gemini 3.1 Flash TTS", type: "tts" },
@@ -173,14 +164,7 @@ export const TTS_MODELS_CONFIG = {
     },
     allVoices: GEMINI_VOICES,
   },
-  "xiaomi-mimo": {
-    models: [
-      { id: "mimo-v2.5-tts", name: "MiMo V2.5 TTS", type: "tts" },
-    ],
-    voices: {
-      "mimo-v2.5-tts": MIMO_VOICES,
-    },
-  },
+
   "ollama-local": {
     models: [
       { id: "phonon:latest",           name: "Phonon (Latest)",         type: "tts" },

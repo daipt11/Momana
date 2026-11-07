@@ -13,12 +13,6 @@ function request(url, type = "openrouter-free") {
 it.each([
   ["openrouter-free", "https://openrouter.ai/api/v1/models"],
   ["opencode-free", "https://opencode.ai/zen/v1/models"],
-  ["opencode-go", "https://opencode.ai/zen/go/v1/models"],
-  ["mimo-free", "https://models.dev/api.json"],
-  ["minimax-code", "https://agent.minimax.cn/mavis/api/v1/models?region=cn&buildEnv=prod"],
-  ["minimax-code", "https://agent.minimax.io/mavis/api/v1/models?region=en&buildEnv=prod"],
-  ["airforce-free", "https://api.airforce/v1/models"],
-  ["nous-free", "https://inference-api.nousresearch.com/v1/models"],
 ])("allows the %s dashboard catalog at %s", async (type, url) => {
   const response = await GET(request(url, type));
   expect(response.status).toBe(200);

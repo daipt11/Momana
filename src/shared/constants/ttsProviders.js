@@ -3,12 +3,7 @@
  * Centralized config for TTS provider UI behavior
  */
 export const TTS_PROVIDER_CONFIG = {
-  "google-tts": {
-    hasLanguageDropdown: false,
-    hasModelSelector: false,
-    hasBrowseButton: true,
-    voiceSource: "hardcoded", // languages built from providerModels at runtime
-  },
+
   "openai": {
     hasLanguageDropdown: false,
     hasModelSelector: true,
@@ -42,18 +37,7 @@ export const TTS_PROVIDER_CONFIG = {
     hasBrowseButton: true,
     voiceSource: "api-language", // from API with language picker
   },
-  "local-device": {
-    hasLanguageDropdown: false,
-    hasModelSelector: false,
-    hasBrowseButton: true,
-    voiceSource: "api-language", // from API with language picker
-  },
-  "selfhosted-tts": {
-    hasModelSelector: true,
-    hasVoiceIdInput: true,
-    hasBrowseButton: false,
-    voiceSource: "manual", // model and voice depend on the connected server
-  },
+
   "ollama-local": {
     hasLanguageDropdown: false,
     hasModelSelector: true,
@@ -77,76 +61,14 @@ export const TTS_PROVIDER_CONFIG = {
     hasVoiceIdInput: true,
     voiceSource: "config",
   },
-  "hyperbolic": {
-    hasModelSelector: true,
-    hasBrowseButton: false,
-    voiceSource: "config",
-  },
+
   "deepgram": {
     hasModelSelector: false,
     hasBrowseButton: true,
     voiceSource: "api-language",
     apiEndpoint: "/api/media-providers/tts/deepgram/voices",
   },
-  "huggingface": {
-    hasModelSelector: true,
-    hasBrowseButton: false,
-    voiceSource: "config",
-  },
-  "cartesia": {
-    hasModelSelector: true,
-    hasBrowseButton: false,
-    hasVoiceIdInput: true,
-    voiceSource: "config",
-  },
-  "playht": {
-    hasModelSelector: true,
-    hasBrowseButton: false,
-    hasVoiceIdInput: true,
-    voiceSource: "config",
-  },
-  "coqui": {
-    hasModelSelector: true,
-    hasBrowseButton: false,
-    hasVoiceIdInput: true,
-    voiceSource: "config",
-  },
-  "tortoise": {
-    hasModelSelector: true,
-    hasBrowseButton: false,
-    hasVoiceIdInput: true,
-    voiceSource: "config",
-  },
-  "inworld": {
-    hasModelSelector: true,
-    hasBrowseButton: true,
-    hasVoiceIdInput: true,
-    voiceSource: "api-language",
-    modelKey: "inworld-tts-models",
-    apiEndpoint: "/api/media-providers/tts/inworld/voices",
-  },
-  "qwen": {
-    hasModelSelector: true,
-    hasBrowseButton: false,
-    hasVoiceIdInput: true,
-    voiceSource: "config",
-  },
-  "minimax": {
-    hasModelSelector: true,
-    hasBrowseButton: true,
-    hasVoiceIdInput: true,
-    voiceSource: "api-language",
-    apiEndpoint: "/api/media-providers/tts/minimax/voices",
-    defaultVoiceId: "English_expressive_narrator",
-  },
-  "minimax-cn": {
-    hasModelSelector: true,
-    hasBrowseButton: true,
-    hasVoiceIdInput: true,
-    voiceSource: "api-language",
-    apiEndpoint: "/api/media-providers/tts/minimax/voices?provider=minimax-cn",
-    defaultVoiceId: "English_expressive_narrator",
-  },
+
   "gemini": {
     hasLanguageDropdown: false,
     hasLanguageHint: true, // sends body.language to guide TTS pronunciation
@@ -157,16 +79,5 @@ export const TTS_PROVIDER_CONFIG = {
     voiceKey: "gemini-tts-voices",
     voicesPerModel: true,
   },
-  "xiaomi-mimo": {
-    hasLanguageDropdown: false,
-    hasModelSelector: true,
-    hasBrowseButton: false,
-    hasVoiceIdInput: false,
-    hasStyleInput: true, // style/voice instructions (role: user)
-    hasLanguageHint: true, // language dropdown (Auto-detect default); voices are language-independent
-    languageOptions: ["Chinese", "English"],
-    voiceSource: "hardcoded",
-    modelKey: "xiaomi-mimo-tts-models",
-    voicesPerModel: true,
-  },
+
 };

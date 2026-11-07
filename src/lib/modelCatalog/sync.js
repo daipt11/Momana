@@ -24,19 +24,9 @@ const LIMIT_TOLERANCE = 0.1;
 // while building rather than on every lookup. Providers absent here keep whatever
 // the local pattern table resolves; names that already match need no entry.
 export const PROVIDER_ALIASES = {
-  "github": "github-copilot",
-  "glm": "zai",
-  "glm-cn": "zhipuai",
-  "claude": "anthropic",
+
   "gemini": "google",
-  "kimi": "moonshotai",
-  "kimi-cn": "moonshotai-cn",
-  "qwen": "alibaba",
-  "qwen-cn": "alibaba-cn",
-  "zhipu": "zhipuai",
-  "hunyuan": "tencent",
-  "doubao": "volcengine",
-  "cloudflare-ai": "cloudflare-workers-ai",
+
 };
 
 let state = { running: false, lastSync: null, lastError: null, lastResult: null, etag: null, fileVersion: null };

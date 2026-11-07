@@ -71,8 +71,4 @@ describe("handleSystemoneCore request", () => {
     expect(r.headers["x-opencode-session"]).toBeUndefined();
   });
 
-  it("still sends the session header to OpenCode Zen", async () => {
-    const r = await call("opencode-zen", "jev-1.13", { apiKey: "k" });
-    expect(r.headers["x-opencode-session"]).toMatch(/^ses_/);
-  });
 });

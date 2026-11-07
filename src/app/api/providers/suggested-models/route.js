@@ -5,11 +5,7 @@ import { FILTERS } from "./filters.js";
 const ALLOWED_HOSTS = {
   "openrouter-free": ["openrouter.ai"],
   "opencode-free": ["opencode.ai"],
-  "opencode-go": ["opencode.ai"],
-  "mimo-free": ["models.dev"],
-  "minimax-code": ["agent.minimax.cn", "agent.minimax.io"],
-  "airforce-free": ["api.airforce"],
-  "nous-free": ["inference-api.nousresearch.com"],
+
 };
 
 export const dynamic = "force-dynamic";

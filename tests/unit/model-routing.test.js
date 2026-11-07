@@ -46,15 +46,15 @@ describe("model routing", () => {
       id: "openai-compatible-chat-test",
       type: "openai-compatible",
       name: "Compatible CF Collision",
-      prefix: "cf",
+      prefix: "ds",
       apiType: "chat",
       baseUrl: "https://compatible.test/v1",
     });
 
-    await expect(ctx.getModelInfo("cf/@cf/black-forest-labs/flux-2-klein-9b"))
+    await expect(ctx.getModelInfo("ds/deepseek-chat"))
       .resolves.toEqual({
-        provider: "cloudflare-ai",
-        model: "@cf/black-forest-labs/flux-2-klein-9b",
+        provider: "deepseek",
+        model: "deepseek-chat",
       });
   });
 

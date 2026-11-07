@@ -7,7 +7,6 @@ import { getTtsAdapter, synthesizeViaConfig } from "./ttsProviders/index.js";
 export {
   VOICE_FETCHERS,
   fetchEdgeTtsVoices,
-  fetchLocalDeviceVoices,
   fetchElevenLabsVoices,
 } from "./ttsProviders/index.js";
 

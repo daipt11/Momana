@@ -204,7 +204,7 @@ export function TtsExampleCard({ providerId }) {
         // Use provider-specific apiEndpoint if available, else default to edge-tts voices API
         const url = config.apiEndpoint
           ? config.apiEndpoint
-          : `/api/media-providers/tts/voices?provider=${providerId === "local-device" ? "local-device" : "edge-tts"}`;
+          : `/api/media-providers/tts/voices?provider=${"edge-tts"}`;
         const r = await fetch(url);
         const d = await r.json();
         if (d.error) { setModalError(d.error); return; }
@@ -243,11 +243,7 @@ export function TtsExampleCard({ providerId }) {
   // For ElevenLabs/config-driven: prefer manual voiceId (if any), else fall back to selectedVoice
   const activeVoiceId = config.hasVoiceIdInput ? (voiceId || selectedVoice) : selectedVoice;
   const modelFull = (() => {
-    if (providerId === "selfhosted-tts") {
-      const model = selectedModel.trim();
-      const voice = activeVoiceId.trim();
-      return model ? `${providerAlias}/${model}${voice ? `/${voice}` : ""}` : "";
-    }
+
     if (providerId === "ollama-local") {
       const model = (selectedModel || "phonon:multilingual").trim();
       const voice = activeVoiceId.trim();
@@ -299,7 +295,7 @@ export function TtsExampleCard({ providerId }) {
         setError(d?.error?.message || d?.error || `HTTP ${res.status}`);
         return;
       }
-      
+
       if (responseFormat === "json") {
         const data = await res.json();
         setJsonResponse(data); // Store full JSON response
@@ -365,16 +361,7 @@ export function TtsExampleCard({ providerId }) {
           </Row>
 
           {/* Model selector — prefer PROVIDER_MODELS[kind=tts], else providerModels via modelKey */}
-          {providerId === "selfhosted-tts" && (
-            <Row label="Model">
-              <input
-                value={selectedModel}
-                onChange={(e) => setSelectedModel(e.target.value)}
-                placeholder="e.g. kokoro or Qwen3-TTS-12Hz-1.7B-CustomVoice-bf16"
-                className="w-full px-3 py-1.5 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary font-mono"
-              />
-            </Row>
-          )}
+          {false}
           {providerId !== "selfhosted-tts" && config.hasModelSelector && (config.modelKey || getModelsByProviderId(providerId).some(m => getModelKind(m) === "tts")) && (
             <Row label="Model">
               <select
@@ -616,7 +603,7 @@ export function TtsExampleCard({ providerId }) {
                 </a>
               </div>
               <audio controls src={audioUrl} className="w-full" />
-              
+
               {/* JSON Response (if format is json) */}
               {jsonResponse && (
                 <div className="mt-3">

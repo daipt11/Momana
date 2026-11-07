@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { exportDb, getSettings, importDb } from "@/lib/localDb";
+import { exportDb,  importDb } from "@/lib/localDb";
 import { verifyDashboardPassword } from "@/lib/auth/dashboardSession";
 
 import { hasValidCliToken } from "@/dashboardGuard";

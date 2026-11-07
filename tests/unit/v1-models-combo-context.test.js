@@ -39,9 +39,6 @@ async function modelsWithCombo(providerId, modelId, combos) {
 
 describe("/v1/models combo limits", () => {
   it.each([
-    ["ocg", "opencode-go", "mimo-v2.5"],
-    ["xmtp", "xiaomi-tokenplan", "mimo-v2.5"],
-    ["ps", "poolside", "custom-model"],
     ["ds", "deepseek", "deepseek-chat"],
   ])("uses the real provider for a %s UI-alias seat", async (uiAlias, providerId, modelId) => {
     const combo = { name: "ui-alias-combo", models: [`${uiAlias}/${modelId}`] };
@@ -56,8 +53,8 @@ describe("/v1/models combo limits", () => {
   });
 
   it("carries provider-scoped limits through a nested combo", async () => {
-    const models = await modelsWithCombo("opencode-go", "mimo-v2.5", [
-      { name: "inner-combo", models: ["ocg/mimo-v2.5"] },
+    const models = await modelsWithCombo("deepseek", "deepseek-chat", [
+      { name: "inner-combo", models: ["ds/deepseek-chat"] },
       { name: "outer-combo", models: ["inner-combo"] },
     ]);
     const outer = models.find((model) => model.id === "outer-combo");
@@ -69,15 +66,4 @@ describe("/v1/models combo limits", () => {
     });
   });
 
-  it("publishes Devin CLI's 200k limit for a dv combo seat", async () => {
-    const models = await modelsWithCombo("devin-cli", "gpt-5.5-high", [
-      { name: "devin-combo", models: ["dv/gpt-5.5-high"] },
-    ]);
-    const combo = models.find((model) => model.id === "devin-combo");
-
-    expect(combo).toMatchObject({
-      context_length: 200000,
-      capabilities: { contextWindow: 200000 },
-    });
-  });
 });

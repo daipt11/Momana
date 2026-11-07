@@ -198,11 +198,7 @@ describe("applyThinking per provider format", () => {
     const out = apply("openai", "gpt-4o", { reasoning_effort: "high" }, "openai");
     expect(out.reasoning_effort).toBeUndefined();
   });
-  it("aggregator (siliconflow) GLM model → forced openai reasoning_effort", () => {
-    const out = apply("openai", "zai-org/GLM-5", { reasoning_effort: "high" }, "siliconflow");
-    expect(out.reasoning_effort).toBe("high");
-    expect(out.enable_thinking).toBeUndefined();
-  });
+
   it("suffix overrides body", () => {
     const out = apply("openai", "gpt-5(low)", { reasoning_effort: "high" }, "openai");
     expect(out.reasoning_effort).toBe("low");
@@ -321,33 +317,6 @@ describe("OpenCode Free ids with no capabilities entry (#2690)", () => {
 describe("transport-declared thinkingFormat (Responses endpoints)", () => {
   const responsesBody = (effort) => ({ input: [{ role: "user", content: "hi" }], reasoning: { effort } });
   const chatBody = (effort) => ({ messages: [{ role: "user", content: "hi" }], reasoning_effort: effort });
-
-  it("opencode-go /responses nests reasoning:{effort,summary} and drops Chat-shaped fields", () => {
-    const out = apply("openai-responses", "deepseek-v4.1-flash", responsesBody("high"), "opencode-go");
-    expect(out.reasoning).toEqual({ effort: "high", summary: "auto" });
-    expect(out.reasoning_effort).toBeUndefined();
-    expect(out.thinking).toBeUndefined();
-  });
-
-  it("opencode-go /chat/completions still gets the model's own (deepseek) shape", () => {
-    const out = apply("openai", "deepseek-v4.1-flash", chatBody("high"), "opencode-go");
-    expect(out.thinking).toEqual({ type: "enabled" });
-    expect(out.reasoning_effort).toBe("high");
-    expect(out.reasoning).toBeUndefined();
-  });
-
-  it("opencode-go /responses expresses 'none' by omitting reasoning", () => {
-    const out = apply("openai-responses", "deepseek-v4.1-flash", responsesBody("none"), "opencode-go");
-    expect(out.reasoning).toBeUndefined();
-    expect(out.reasoning_effort).toBeUndefined();
-    expect(out.thinking).toBeUndefined();
-  });
-
-  it("muse /responses keeps the nested shape now that it is declared on the transport", () => {
-    const out = apply("openai-responses", "muse-spark-1.3", responsesBody("high"), "muse");
-    expect(out.reasoning).toEqual({ effort: "high", summary: "auto" });
-    expect(out.reasoning_effort).toBeUndefined();
-  });
 
   it("a provider without the declaration keeps its existing Responses behaviour (control)", () => {
     const out = apply("openai-responses", "oc/space-bunny-free", chatBody("high"), "oc");

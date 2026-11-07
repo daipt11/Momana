@@ -14,7 +14,7 @@
  *   Fix: add "zed" to the list (and wire up the corresponding state/hook/ternary).
  */
 
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect,  } from "vitest";
 import { getCapabilitiesForModel } from "../../open-sse/providers/capabilities.js";
 
 // ── #4293 deepseek-v4-1-flash vision capability ───────────────────────────
@@ -46,35 +46,3 @@ describe("deepseek-v4-1-flash capabilities (#4293)", () => {
 // ModelSelectModal.js is JSX so we cannot import it in Vitest without a
 // JSX transform.  Read the source text and verify the constant definition
 // directly — this is reliable and does not require a full React setup.
-
-import fs from "fs";
-import path from "path";
-
-describe("ModelSelectModal LIVE_CATALOG_PROVIDERS includes zed (#4244)", () => {
-  let src;
-  beforeAll(() => {
-    const fileUrl = new URL("../../src/shared/components/ModelSelectModal.js", import.meta.url);
-    src = fs.readFileSync(fileUrl, "utf-8");
-  });
-
-  it("includes zed in LIVE_CATALOG_PROVIDERS", () => {
-    // Match the const definition line and verify zed is present
-    const match = src.match(/const LIVE_CATALOG_PROVIDERS\s*=\s*\[([^\]]+)\]/);
-    expect(match).toBeTruthy();
-    const list = match[1];
-    expect(list).toContain('"zed"');
-  });
-
-  it("still includes cursor, cline, clinepass", () => {
-    const match = src.match(/const LIVE_CATALOG_PROVIDERS\s*=\s*\[([^\]]+)\]/);
-    const list = match[1];
-    expect(list).toContain('"cursor"');
-    expect(list).toContain('"cline"');
-    expect(list).toContain('"clinepass"');
-  });
-
-  it("zedModels hook call is present in the file", () => {
-    expect(src).toContain("zedModels");
-    expect(src).toContain("zedConnectionIds");
-  });
-});

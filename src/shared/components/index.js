@@ -21,14 +21,7 @@ export { default as McpMarketplaceModal } from "./McpMarketplaceModal";
 export { default as LanguageSwitcher } from "./LanguageSwitcher";
 export { default as ChangelogModal } from "./ChangelogModal";
 export { default as RequestLogger } from "./RequestLogger";
-export { default as KiroAuthModal } from "./KiroAuthModal";
-export { default as KiroOAuthWrapper } from "./KiroOAuthWrapper";
-export { default as KiroSocialOAuthModal } from "./KiroSocialOAuthModal";
-export { default as CursorAuthModal } from "./CursorAuthModal";
-export { default as ZedAuthModal } from "./ZedAuthModal";
-export { default as XiaomiMimoAuthModal } from "./XiaomiMimoAuthModal";
-export { default as IFlowCookieModal } from "./IFlowCookieModal";
-export { default as GitLabAuthModal } from "./GitLabAuthModal";
+
 export { default as EditConnectionModal } from "./EditConnectionModal";
 export { default as AddCustomEmbeddingModal } from "./AddCustomEmbeddingModal";
 export { default as NoAuthProxyCard } from "./NoAuthProxyCard";
@@ -40,5 +33,3 @@ export { default as SmartPolicyModal } from "./SmartPolicyModal";
 
 // Layouts
 export * from "./layouts";
-
-

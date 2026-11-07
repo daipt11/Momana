@@ -2,16 +2,8 @@ import { NextResponse } from "next/server";
 import { getProviderNodeById } from "@/models";
 import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider, isCustomEmbeddingProvider, AI_PROVIDERS } from "@/shared/constants/providers";
 import { getDefaultModel } from "open-sse/config/providerModels.js";
-import { resolveOllamaLocalHost, resolveXiaomiTokenplanBaseUrl, PROVIDERS } from "open-sse/config/providers.js";
-import { openaiToCommandCodeRequest } from "open-sse/translator/request/openai-to-commandcode.js";
-import { buildCommandCodeHeaders } from "open-sse/shared/commandCodeHeaders.js";
-import { resolveQoderCredentials, resolveQoderModels } from "open-sse/services/qoderModels.js";
-import { probeBedrockCredentials } from "open-sse/executors/bedrock.js";
-import {
-  createNousApiKeyProbe,
-  getNousApiKeyValidationError,
-  isNousApiKeyAccepted,
-} from "open-sse/services/nous.js";
+import { resolveOllamaLocalHost,  PROVIDERS } from "open-sse/config/providers.js";
+
 import { normalizeProviderId } from "@/lib/providerNormalization";
 
 // Probe a webSearch/webFetch provider using its searchConfig/fetchConfig.
@@ -193,63 +185,8 @@ export async function POST(request) {
         });
       }
 
-      if (provider === "cloudflare-ai") {
-        const { providerSpecificData } = body;
-        const accountId = providerSpecificData?.accountId;
-        if (!accountId) {
-          return NextResponse.json({ valid: false, error: "Missing Account ID" });
-        }
-        const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1/chat/completions`;
-        const cfRes = await fetch(url, {
-          method: "POST",
-          headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model: getDefaultModel("cloudflare-ai"),
-            messages: [{ role: "user", content: "test" }],
-            max_tokens: 1,
-          }),
-        });
-        isValid = cfRes.status !== 401 && cfRes.status !== 403 && cfRes.status !== 404;
-        return NextResponse.json({
-          valid: isValid,
-          error: isValid ? null : "Invalid API token or Account ID",
-        });
-      }
-
-      if (provider === "azure") {
-        const { providerSpecificData } = body;
-        const endpoint = (providerSpecificData?.azureEndpoint || "").replace(/\/$/, "");
-        const deployment = providerSpecificData?.deployment || "gpt-4";
-        const apiVersion = providerSpecificData?.apiVersion || "2024-10-01-preview";
-        const organization = providerSpecificData?.organization;
-
-        const url = `${endpoint}/openai/deployments/${deployment}/chat/completions?api-version=${apiVersion}`;
-        const headers = {
-          "api-key": apiKey,
-          "Content-Type": "application/json",
-        };
-        if (organization) headers["OpenAI-Organization"] = organization;
-
-        const azureRes = await fetch(url, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            messages: [{ role: "user", content: "test" }],
-            max_tokens: 1,
-          }),
-        });
-        isValid = azureRes.status !== 401 && azureRes.status !== 403;
-        return NextResponse.json({
-          valid: isValid,
-          error: isValid ? null : "Invalid API key or Azure configuration",
-        });
-      }
-
       // AWS-signed providers (Bedrock) have no bearer key for the generic probes below, which
       // would reject bedrock outright and send bedrock-xai to a literal "{region}" host.
-      if (AI_PROVIDERS[provider]?.credentialForm === "aws") {
-        return NextResponse.json(await probeBedrockCredentials({ apiKey, providerSpecificData }, fetch));
-      }
 
       // Generic probe for webSearch/webFetch providers (config-driven)
       const webResult = await probeWebProvider(provider, apiKey);
@@ -275,13 +212,6 @@ export async function POST(request) {
             headers: { "Authorization": `Bearer ${apiKey}` },
           });
           isValid = openaiRes.ok;
-          break;
-
-        case "vercel-ai-gateway":
-          const vercelAiGatewayRes = await fetch("https://ai-gateway.vercel.sh/v1/models", {
-            headers: { "Authorization": `Bearer ${apiKey}` },
-          });
-          isValid = vercelAiGatewayRes.ok;
           break;
 
         case "anthropic":
@@ -313,27 +243,6 @@ export async function POST(request) {
           isValid = openrouterRes.ok;
           break;
 
-
-        case "nous": {
-          // Nous exposes /models publicly, so a models request cannot validate
-          // the Portal key. Use the smallest authenticated inference instead.
-          const probe = createNousApiKeyProbe(apiKey);
-          const res = await fetch(probe.url, {
-            ...probe.options,
-            signal: AbortSignal.timeout(8000),
-          });
-          isValid = isNousApiKeyAccepted(res.status);
-          if (!isValid) error = getNousApiKeyValidationError(res.status);
-          break;
-        }
-        case "glm":
-        case "glm-cn":
-        case "kimi":
-        case "minimax":
-        case "minimax-cn":
-        case "alicode-intl":
-        case "alims-intl":
-        case "alicode":
         case "agentrouter": {
           // Use baseUrl from PROVIDERS (DRY); separate openai-format vs claude-format flow
           const cfg = PROVIDERS[provider];
@@ -364,44 +273,14 @@ export async function POST(request) {
           }
           break;
         }
-        case "volcengine-ark":
-        case "byteplus": {
-          const res = await fetch(PROVIDERS[provider]?.baseUrl, {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${apiKey}`,
-              "content-type": "application/json",
-            },
-            body: JSON.stringify({
-              model: getDefaultModel(provider),
-              max_tokens: 1,
-              messages: [{ role: "user", content: "test" }],
-            }),
-          });
-          isValid = res.status !== 401 && res.status !== 403;
-          break;
-        }
 
         case "deepseek":
         case "groq":
         case "xai":
-        case "mistral":
-        case "perplexity":
-        case "together":
-        case "fireworks":
-        case "cerebras":
-        case "cohere":
-        case "nebius":
-        case "siliconflow":
-        case "hyperbolic":
+
         case "ollama":
         case "ollama-local":
-        case "assemblyai":
-        case "nanobanana":
-        case "chutes":
-        case "runcrate":
-        case "xiaomi-mimo":
-        case "xiaomi-tokenplan":
+
         case "nvidia": {
           const endpoints = {
             ...Object.fromEntries(
@@ -409,7 +288,7 @@ export async function POST(request) {
             ),
             // dynamic URLs (depend on providerSpecificData) — kept inline
             "ollama-local": `${resolveOllamaLocalHost({ providerSpecificData })}/api/tags`,
-            "xiaomi-tokenplan": `${resolveXiaomiTokenplanBaseUrl({ providerSpecificData })}/models`,
+
           };
           const headers = {};
           if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
@@ -417,44 +296,9 @@ export async function POST(request) {
           // xai returns 400 for bad key, 403 for valid-but-no-credit. Other providers use 401.
           if (provider === "xai") {
             isValid = res.status === 200 || res.status === 403;
-          } else if (provider === "xiaomi-tokenplan") {
-            // /models returns 403 for valid keys lacking list permission; only 401 means invalid
-            isValid = res.status !== 401;
           } else {
             isValid = res.ok;
           }
-          break;
-        }
-
-        case "opencode-go": {
-          const res = await fetch("https://opencode.ai/zen/go/v1/chat/completions", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
-            body: JSON.stringify({
-              model: getDefaultModel("opencode-go"),
-              messages: [{ role: "user", content: "ping" }],
-              max_tokens: 1,
-              stream: false,
-            }),
-          });
-          isValid = res.status !== 401 && res.status !== 403;
-          break;
-        }
-
-        case "commandcode": {
-          const cfg = PROVIDERS.commandcode;
-          const model = getDefaultModel("commandcode");
-          const payload = openaiToCommandCodeRequest(model, {
-            messages: [{ role: "user", content: "ping" }],
-            max_tokens: 1,
-            stream: false,
-          }, false);
-          const res = await fetch(cfg.baseUrl, {
-            method: "POST",
-            headers: buildCommandCodeHeaders({ apiKey, sessionId: payload.threadId }),
-            body: JSON.stringify(payload),
-          });
-          isValid = res.status !== 401 && res.status !== 403;
           break;
         }
 
@@ -463,163 +307,6 @@ export async function POST(request) {
             headers: { "Authorization": `Token ${apiKey}` },
           });
           isValid = res.ok;
-          break;
-        }
-
-        case "blackbox": {
-          const res = await fetch("https://api.blackbox.ai/chat/completions", {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${apiKey}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              model: "gpt-4o",
-              messages: [{ role: "user", content: "test" }],
-              max_tokens: 10,
-            }),
-          });
-          // Returns 401 for invalid key, 200 for valid, 400 for malformed
-          isValid = res.status === 200 || res.status === 400;
-          break;
-        }
-
-        case "vertex": {
-          // Raw key: probe global endpoint (always 404 for unknown model, never 401)
-          // SA JSON: attempt token mint via JWT assertion
-          const saJson = (() => { try { const p = JSON.parse(apiKey); return p.type === "service_account" ? p : null; } catch { return null; } })();
-          if (saJson) {
-            // Validate SA JSON has required fields
-            isValid = !!(saJson.client_email && saJson.private_key && saJson.project_id);
-          } else {
-            // Raw key: probe Vertex — 404 means key is valid (model just doesn't exist), 401 means invalid key
-            const probeRes = await fetch(
-              `https://aiplatform.googleapis.com/v1/publishers/google/models/__probe__:generateContent?key=${apiKey}`,
-              { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }
-            );
-            isValid = probeRes.status !== 401 && probeRes.status !== 403;
-          }
-          break;
-        }
-
-        case "vertex-partner": {
-          const saJson = (() => { try { const p = JSON.parse(apiKey); return p.type === "service_account" ? p : null; } catch { return null; } })();
-          if (saJson) {
-            isValid = !!(saJson.client_email && saJson.private_key && saJson.project_id);
-          } else {
-            const probeRes = await fetch(
-              `https://aiplatform.googleapis.com/v1/publishers/google/models/__probe__:generateContent?key=${apiKey}`,
-              { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }
-            );
-            isValid = probeRes.status !== 401 && probeRes.status !== 403;
-          }
-          break;
-        }
-
-        case "grok-web": {
-          const token = apiKey.startsWith("sso=") ? apiKey.slice(4) : apiKey;
-          // Cloudflare-bypass: send POST with same browser fingerprint headers as GrokWebExecutor
-          const randomHex = (n) => {
-            const a = new Uint8Array(n);
-            crypto.getRandomValues(a);
-            return Array.from(a, (b) => b.toString(16).padStart(2, "0")).join("");
-          };
-          const statsigId = Buffer.from("e:TypeError: Cannot read properties of null (reading 'children')").toString("base64");
-          const traceId = randomHex(16);
-          const spanId = randomHex(8);
-          const res = await fetch("https://grok.com/rest/app-chat/conversations/new", {
-            method: "POST",
-            headers: {
-              Accept: "*/*",
-              "Accept-Encoding": "gzip, deflate, br, zstd",
-              "Accept-Language": "en-US,en;q=0.9",
-              "Cache-Control": "no-cache",
-              "Content-Type": "application/json",
-              Cookie: `sso=${token}`,
-              Origin: "https://grok.com",
-              Pragma: "no-cache",
-              Referer: "https://grok.com/",
-              "Sec-Ch-Ua": '"Google Chrome";v="136", "Chromium";v="136", "Not(A:Brand";v="24"',
-              "Sec-Ch-Ua-Mobile": "?0",
-              "Sec-Ch-Ua-Platform": '"macOS"',
-              "Sec-Fetch-Dest": "empty",
-              "Sec-Fetch-Mode": "cors",
-              "Sec-Fetch-Site": "same-origin",
-              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36",
-              "x-statsig-id": statsigId,
-              "x-xai-request-id": crypto.randomUUID(),
-              traceparent: `00-${traceId}-${spanId}-00`,
-            },
-            body: JSON.stringify({
-              temporary: true, modelName: "grok-4", modelMode: "MODEL_MODE_GROK_4", message: "ping",
-              fileAttachments: [], imageAttachments: [],
-              disableSearch: false, enableImageGeneration: false, returnImageBytes: false,
-              returnRawGrokInXaiRequest: false, enableImageStreaming: false, imageGenerationCount: 0,
-              forceConcise: false, toolOverrides: {}, enableSideBySide: true, sendFinalMetadata: true,
-              isReasoning: false, disableTextFollowUps: true, disableMemory: true,
-              forceSideBySide: false, isAsyncChat: false, disableSelfHarmShortCircuit: false,
-            }),
-          });
-          // Cookie valid = any non-401/403 response (200, 400, 429 all mean cookie accepted)
-          if (res.status === 401 || res.status === 403) {
-            isValid = false;
-            error = "Invalid SSO cookie — re-paste from grok.com DevTools → Cookies → sso";
-          } else {
-            isValid = true;
-          }
-          break;
-        }
-
-        case "perplexity-web": {
-          let sessionToken = apiKey;
-          if (sessionToken.startsWith("__Secure-next-auth.session-token=")) {
-            sessionToken = sessionToken.slice("__Secure-next-auth.session-token=".length);
-          }
-          const tz = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC";
-          const res = await fetch("https://www.perplexity.ai/rest/sse/perplexity_ask", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Accept: "text/event-stream",
-              Origin: "https://www.perplexity.ai",
-              Referer: "https://www.perplexity.ai/",
-              "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36",
-              "X-App-ApiClient": "default",
-              "X-App-ApiVersion": "2.18",
-              Cookie: `__Secure-next-auth.session-token=${sessionToken}`,
-            },
-            body: JSON.stringify({
-              query_str: "ping",
-              params: {
-                query_str: "ping", search_focus: "internet", mode: "concise", model_preference: "pplx_pro",
-                sources: ["web"], attachments: [],
-                frontend_uuid: crypto.randomUUID(), frontend_context_uuid: crypto.randomUUID(),
-                version: "2.18", language: "en-US", timezone: tz,
-                search_recency_filter: null, is_incognito: true, use_schematized_api: true, last_backend_uuid: null,
-              },
-            }),
-          });
-          if (res.status === 401 || res.status === 403) {
-            isValid = false;
-            error = "Invalid session cookie — re-paste __Secure-next-auth.session-token from perplexity.ai";
-          } else {
-            isValid = true;
-          }
-          break;
-        }
-
-        case "qoder":
-        case "qoder-cn": {
-          // PAT (pt-...) needs the job-token exchange before it can sign
-          // anything — the generic OpenAI-compat probe below can't validate it.
-          try {
-            const resolved = await resolveQoderCredentials({ provider, apiKey, providerSpecificData }, null, AbortSignal.timeout(8000));
-            const result = await resolveQoderModels(resolved, { forceRefresh: true });
-            isValid = !!result?.models?.length;
-          } catch (err) {
-            isValid = false;
-            error = err.message;
-          }
           break;
         }
 

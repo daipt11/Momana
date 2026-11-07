@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { getStatusVariant as getConnectionStatusVariant } from "@/shared/utils/connectionStatus";
 import PropTypes from "prop-types";
 import { Card, Badge, Button, Modal, Select, Toggle, EditConnectionModal, ConfirmModal } from "@/shared/components";
-import WebLoginButton from "./WebLoginButton";
 
 // ── CooldownTimer ──────────────────────────────────────────────
 function CooldownTimer({ until }) {
@@ -433,7 +432,7 @@ export default function ConnectionsCard({ providerId, isOAuth, loginProviderId =
             <p className="text-sm text-text-muted">No connections yet</p>
             <div className="flex flex-wrap gap-2">
               {loginProviderId && (
-                <WebLoginButton providerId={loginProviderId} onConnected={fetch_} />
+                null
               )}
               <Button size="sm" icon="add" onClick={() => setShowAddModal(true)}>Add Connection</Button>
             </div>
@@ -461,7 +460,7 @@ export default function ConnectionsCard({ providerId, isOAuth, loginProviderId =
             <div className="mt-4 flex justify-stretch gap-2 sm:justify-start">
               <Button size="sm" icon="add" onClick={() => setShowAddModal(true)}>Add</Button>
               {loginProviderId && (
-                <WebLoginButton providerId={loginProviderId} onConnected={fetch_} />
+                null
               )}
             </div>
           </>

@@ -11,11 +11,6 @@ import { describe, it, expect } from "vitest";
 import { resolveCaps } from "@/shared/hooks/useModelCaps.js";
 
 describe("useModelCaps resolveCaps — alias → provider id in the fallback", () => {
-  it("ocg/claude-haiku-5-5 resolves through opencode-go, not the haiku pattern", () => {
-    const caps = resolveCaps({}, {}, "ocg/claude-haiku-5-5");
-    expect(caps.contextWindow).toBe(1000000);
-    expect(caps.maxOutput).toBe(128000);
-  });
 
   it("cmc/<unlisted> resolves through commandcode (1M/384k fallback)", () => {
     const caps = resolveCaps({}, {}, "cmc/some-unlisted-model");

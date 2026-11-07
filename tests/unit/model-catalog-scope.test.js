@@ -12,7 +12,7 @@ const catalogFile = path.join(dataDir, "model-catalog.json");
 // One upstream record per gateway: the same short id means different things to
 // different vendors, which is what used to leak capabilities across providers.
 const upstream = {
-  zai: { models: { "glm-4.6v": { modalities: { input: ["text", "image"] } } } },
+  google: { models: { "glm-4.6v": { modalities: { input: ["text", "image"] } } } },
   // two local ids alias this one upstream provider
   zhipuai: { models: { "glm-5-canary": { modalities: { input: ["text", "image", "pdf"] } } } },
   moonshotai: { models: { "kimi-k3": { modalities: { input: ["text"] } } } },
@@ -21,7 +21,7 @@ const upstream = {
 // The registry snapshot the sync feeds build(): local ids, with the capabilities
 // the tables resolve on their own.
 const entries = [
-  { provider: "glm", model: "glm-4.6v", current: { contextWindow: 200000, maxOutput: 128000 } },
+  { provider: "gemini", model: "glm-4.6v", current: { contextWindow: 200000, maxOutput: 128000 } },
   { provider: "glm-cn", model: "glm-5-canary", current: { contextWindow: 200000, maxOutput: 128000 } },
   { provider: "zhipu", model: "glm-5-canary", current: { contextWindow: 200000, maxOutput: 128000 } },
   { provider: "kimi", model: "kimi-k3", current: { contextWindow: 128000, maxOutput: 32000 } },
@@ -47,27 +47,17 @@ afterAll(() => {
 describe("model catalog", () => {
   it("keys modalities by gateway and writes no model-only key", () => {
     const { models } = build(upstream, entries);
-    // upstream "zai" is filed under the local id requests arrive with...
-    expect(models["glm:glm-4.6v"]).toEqual({ vision: true });
+    // upstream "google" is filed under the local id requests arrive with...
+    expect(models["gemini:glm-4.6v"]).toEqual({ vision: true });
     // ...and under its upstream name, because a custom provider node can carry
     // that name without being in the registry snapshot
-    expect(models["zai:glm-4.6v"]).toEqual({ vision: true });
+    expect(models["google:glm-4.6v"]).toEqual({ vision: true });
     expect(models["kilo:efficient"]).toEqual({ vision: true });
     // the vendor-stripped key is what used to be shared with every other gateway
     expect(models["glm-4.6v"]).toBeUndefined();
     expect(models["efficient"]).toBeUndefined();
     // a gateway that only declares text has nothing to contribute
     expect(models["kimi:kimi-k3"]).toBeUndefined();
-  });
-
-  it("files an upstream provider under every local id that aliases it", () => {
-    const { models } = build(upstream, entries);
-    // glm-cn and zhipu are both zhipuai upstream; neither may be dropped
-    expect(models["glm-cn:glm-5-canary"]).toEqual({ vision: true, pdf: true });
-    expect(models["zhipu:glm-5-canary"]).toEqual({ vision: true, pdf: true });
-    expect(models["zhipuai:glm-5-canary"]).toEqual({ vision: true, pdf: true });
-    expect(getCatalogModalities("glm-cn", "glm-5-canary")).toEqual({ vision: true, pdf: true });
-    expect(getCatalogModalities("zhipu", "glm-5-canary")).toEqual({ vision: true, pdf: true });
   });
 
   it("does not hand a router mode another vendor's modalities", () => {
@@ -78,8 +68,8 @@ describe("model catalog", () => {
   });
 
   it("resolves a gateway the file was written for, and nobody else", () => {
-    expect(getCatalogModalities("glm", "glm-4.6v")).toEqual({ vision: true });
-    expect(getCatalogModalities("zai", "glm-4.6v")).toEqual({ vision: true });
+    expect(getCatalogModalities("gemini", "glm-4.6v")).toEqual({ vision: true });
+    expect(getCatalogModalities("google", "glm-4.6v")).toEqual({ vision: true });
     expect(getCatalogModalities("unrelated", "glm-4.6v")).toBeNull();
     expect(getCatalogModalities(undefined, "glm-4.6v")).toBeNull();
   });
@@ -170,7 +160,7 @@ describe("catalog schema", () => {
     expect(sent[0]["if-none-match"]).toBeUndefined();
     const written = JSON.parse(fs.readFileSync(catalogFile, "utf8"));
     expect(written.v).toBe(2);
-    expect(written.models["glm:glm-4.6v"]).toEqual({ vision: true });
+    expect(written.models["gemini:glm-4.6v"]).toEqual({ vision: true });
   });
 
   it("asks upstream for a 304 once the file is current", async () => {

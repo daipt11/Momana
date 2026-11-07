@@ -10,17 +10,17 @@ import REGISTRY from "../../open-sse/providers/registry/index.js";
 const caps = (id, provider) => getCapabilitiesForModel(provider, id);
 
 describe("Grok 4.7 context window", () => {
-  it.each(["xai", "grok-cli", "opencode-go", "tokenharbor"])("advertises 500k via %s", (provider) => {
+  it.each(["xai"])("advertises 500k via %s", (provider) => {
     expect(caps("grok-4.7", provider).contextWindow).toBe(500000);
   });
 
   it("keeps the full Grok 4 feature set: vision, reasoning, search and tools", () => {
-    const c = caps("grok-4.7", "grok-cli");
+    const c = caps("grok-4.7", "xai");
     expect(c).toMatchObject({ vision: true, reasoning: true, search: true, tools: true, thinkingFormat: "openai", maxOutput: 500000 });
   });
 
   it("matches variant ids too", () => {
-    expect(caps("grok-4.7-build-fast", "grok-cli").contextWindow).toBe(500000);
+    expect(caps("grok-4.7-build-fast", "xai").contextWindow).toBe(500000);
   });
 
   it("leaves the older catch-all alone", () => {
@@ -30,7 +30,7 @@ describe("Grok 4.7 context window", () => {
 });
 
 describe("Grok 4.7 in the static model lists", () => {
-  it.each(["xai", "grok-cli"])("%s lists grok-4.7", (id) => {
+  it.each(["xai"])("%s lists grok-4.7", (id) => {
     const entry = REGISTRY.find((p) => p.id === id);
     expect(entry.models.map((m) => m.id)).toContain("grok-4.7");
   });

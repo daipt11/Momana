@@ -1,26 +1,18 @@
 // Re-export from open-sse with local logger
 import * as log from "../utils/logger.js";
 import { getProviderConnectionById, updateProviderConnection } from "../../lib/localDb.js";
-import {
-  getProjectIdForConnection,
-  invalidateProjectId,
-  removeConnection,
-} from "open-sse/services/projectId.js";
+
 import {
   TOKEN_EXPIRY_BUFFER_MS as BUFFER_MS,
   refreshAccessToken as _refreshAccessToken,
-  refreshClaudeOAuthToken as _refreshClaudeOAuthToken,
+
   refreshGoogleToken as _refreshGoogleToken,
-  refreshCodexToken as _refreshCodexToken,
-  refreshIflowToken as _refreshIflowToken,
-  refreshGitHubToken as _refreshGitHubToken,
-  refreshCopilotToken as _refreshCopilotToken,
+
   getAccessToken as _getAccessToken,
   refreshTokenByProvider as _refreshTokenByProvider,
   formatProviderCredentials as _formatProviderCredentials,
   getAllAccessTokens as _getAllAccessTokens,
-  refreshKiroToken as _refreshKiroToken,
-  refreshNousToken as _refreshNousToken,
+
   getRefreshLeadMs as _getRefreshLeadMs
 } from "open-sse/services/tokenRefresh.js";
 import {
@@ -35,29 +27,8 @@ export const TOKEN_EXPIRY_BUFFER_MS = BUFFER_MS;
 export const refreshAccessToken = (provider, refreshToken, credentials) =>
   _refreshAccessToken(provider, refreshToken, credentials, log);
 
-export const refreshClaudeOAuthToken = (refreshToken) =>
-  _refreshClaudeOAuthToken(refreshToken, log);
-
 export const refreshGoogleToken = (refreshToken, clientId, clientSecret) =>
   _refreshGoogleToken(refreshToken, clientId, clientSecret, log);
-
-export const refreshCodexToken = (refreshToken) =>
-  _refreshCodexToken(refreshToken, log);
-
-export const refreshIflowToken = (refreshToken) =>
-  _refreshIflowToken(refreshToken, log);
-
-export const refreshGitHubToken = (refreshToken) =>
-  _refreshGitHubToken(refreshToken, log);
-
-export const refreshCopilotToken = (githubAccessToken) =>
-  _refreshCopilotToken(githubAccessToken, log);
-
-export const refreshKiroToken = (refreshToken, providerSpecificData) =>
-  _refreshKiroToken(refreshToken, providerSpecificData, log);
-
-export const refreshNousToken = (refreshToken) =>
-  _refreshNousToken(refreshToken, log);
 
 export const getAccessToken = (provider, credentials) =>
   _getAccessToken(provider, credentials, log);
@@ -83,11 +54,6 @@ export const shouldRefreshCredentials = (provider, credentials) =>
  *
  * @param {string} connectionId
  */
-export function releaseConnection(connectionId) {
-  if (!connectionId) return;
-  removeConnection(connectionId);
-  log.debug("TOKEN_REFRESH", "Released connection resources", { connectionId });
-}
 
 // ─── Internal helpers ─────────────────────────────────────────────────────────
 
@@ -112,9 +78,6 @@ function normalizeExpiresAt(expiresAt) {
  * @param {string} provider
  * @returns {boolean}
  */
-function needsProjectId(provider) {
-  return provider === "antigravity" || provider === "gemini-cli";
-}
 
 /**
  * Non-blocking: fetch the project ID for a connection after a token refresh and
@@ -125,34 +88,6 @@ function needsProjectId(provider) {
  * @param {string} connectionId
  * @param {string} accessToken
  */
-function _refreshProjectId(provider, connectionId, accessToken) {
-  if (!needsProjectId(provider) || !connectionId || !accessToken) return;
-
-  // Invalidate the stale cached entry so getProjectIdForConnection does a real fetch
-  invalidateProjectId(connectionId);
-
-  // Lazy resolution: Do not eagerly trigger onboardUser during background token refresh.
-  // Eagerly fetching projectId across multiple accounts simultaneously triggers Google Cloud anti-abuse / rate limits.
-  // Runtime handlers (e.g. chat handler) will lazily call getProjectIdForConnection() on demand.
-  if (process.env.EAGER_PROJECT_ID_REFRESH === "true") {
-    getProjectIdForConnection(connectionId, accessToken, provider)
-      .then((projectId) => {
-        if (!projectId) return;
-        updateProviderCredentials(connectionId, { projectId }).catch((err) => {
-          log.debug("TOKEN_REFRESH", "Failed to persist refreshed projectId", {
-            connectionId,
-            error: err?.message ?? err,
-          });
-        });
-      })
-      .catch((err) => {
-        log.debug("TOKEN_REFRESH", "Failed to fetch projectId after token refresh", {
-          connectionId,
-          error: err?.message ?? err,
-        });
-      });
-  }
-}
 
 // ─── Local-specific: persist credentials to localDb ──────────────────────────
 
@@ -288,42 +223,11 @@ export async function checkAndRefreshToken(provider, credentials, options = {}) 
       };
 
       // Non-blocking: refresh projectId with the new access token
-      _refreshProjectId(provider, creds.connectionId, creds.accessToken);
+
     }
   }
 
   // ── 2. GitHub Copilot token expiry ────────────────────────────────────────
-  if (provider === "github") {
-    const copilotToken = creds.providerSpecificData?.copilotToken;
-    const copilotExpiresAt = creds.providerSpecificData?.copilotTokenExpiresAt
-      ? creds.providerSpecificData.copilotTokenExpiresAt * 1000
-      : 0;
-    const now              = Date.now();
-    const remaining        = copilotExpiresAt - now;
-
-    if (!copilotToken || remaining < TOKEN_EXPIRY_BUFFER_MS) {
-      log.info("TOKEN_REFRESH", "Copilot token expiring soon or missing, refreshing proactively", {
-        provider,
-        expiresIn: copilotToken ? Math.round(remaining / 1000) : "missing",
-      });
-
-      const copilotTokenResult = await refreshCopilotToken(creds.accessToken);
-      if (copilotTokenResult) {
-        const updatedSpecific = {
-          ...creds.providerSpecificData,
-          copilotToken:          copilotTokenResult.token,
-          copilotTokenExpiresAt: copilotTokenResult.expiresAt,
-        };
-
-        await updateProviderCredentials(creds.connectionId, {
-          providerSpecificData: updatedSpecific,
-        });
-
-        creds.providerSpecificData = updatedSpecific;
-        creds.copilotToken = copilotTokenResult.token;
-      }
-    }
-  }
 
   return creds;
 }
@@ -337,18 +241,3 @@ export async function checkAndRefreshToken(provider, credentials, options = {}) 
  * @param {object} credentials  – must contain `refreshToken`
  * @returns {Promise<object|null>} merged credentials or the raw GitHub credentials on Copilot failure
  */
-export async function refreshGitHubAndCopilotTokens(credentials) {
-  const newGitHubCreds = await refreshGitHubToken(credentials.refreshToken);
-  if (!newGitHubCreds?.accessToken) return newGitHubCreds;
-
-  const copilotToken = await refreshCopilotToken(newGitHubCreds.accessToken);
-  if (!copilotToken) return newGitHubCreds;
-
-  return {
-    ...newGitHubCreds,
-    providerSpecificData: {
-      copilotToken:          copilotToken.token,
-      copilotTokenExpiresAt: copilotToken.expiresAt,
-    },
-  };
-}

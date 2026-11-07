@@ -36,18 +36,7 @@ export async function GET(request) {
     const useElevenShape = provider === "elevenlabs" || provider === "gemini";
     let voices;
 
-    if (provider === "local-device") {
-      voices = raw.map((v) => ({
-        id:      v.id,
-        name:    v.name,
-        locale:  v.locale.replace("_", "-"),
-        lang:    v.lang,
-        country: v.country,
-        countryName: countryName(v.country),
-        langName:    langName(v.lang),
-        gender:  v.gender,
-      }));
-    } else if (useElevenShape) {
+    if (useElevenShape) {
       voices = raw.map((v) => ({
         id:      v.voice_id,
         name:    v.name,

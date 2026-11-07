@@ -4,7 +4,6 @@
  * minimax, perplexity.
  */
 import { PROVIDER_MEDIA } from "../../providers/index.js";
-import { ANTIGRAVITY_IDE_USER_AGENT } from "../../providers/shared.js";
 
 // Default search model + endpoint derive from registry searchViaChat (single source)
 const searchModel = (id) => PROVIDER_MEDIA[id]?.searchViaChat?.defaultModel;
@@ -38,28 +37,10 @@ function toResult(c, index, provider, retrievedAt) {
 }
 
 // Antigravity search request envelope (mirrors the IDE client)
-const AG_CLIENT_NAME = "antigravity";
-const AG_SEARCH_GENERATION_CONFIG = { temperature: 1.0, maxOutputTokens: 8192 };
-const AG_CONTEXT_BEFORE = 150;
-const AG_CONTEXT_AFTER = 250;
 
 /** Widen a grounded segment to its surrounding sentence(s) in the answer text. */
-function expandSegment(text, segment) {
-  const { startIndex, endIndex } = segment || {};
-  if (!text || !Number.isInteger(startIndex) || !Number.isInteger(endIndex)) return "";
-  const start = Math.max(0, startIndex - AG_CONTEXT_BEFORE);
-  const end = Math.min(text.length, endIndex + AG_CONTEXT_AFTER);
-  let out = text.slice(start, end).trim();
-  // Drop the partial words the window cut off at either edge
-  if (start > 0) out = `...${out.replace(/^\S+/, "")}`;
-  if (end < text.length) out = `${out.replace(/\S+$/, "")}...`;
-  return out.trim();
-}
 
 /** Join deduped grounding pieces, skipping empties. */
-function joinPieces(set, sep) {
-  return [...(set || [])].filter(Boolean).join(sep).trim();
-}
 
 /** Coerce a citation that might be a raw URL string or an object. */
 function normalizeCitation(c) {
@@ -97,71 +78,6 @@ const CHAT_SEARCH_CONFIG = {
         .map((w) => ({ url: w.uri || w.url, title: w.title || "" }))
         .filter((c) => c.url);
       const tokens = data?.usageMetadata?.totalTokenCount || 0;
-      return { text, citations, tokens };
-    }
-  },
-
-  antigravity: {
-    endpoint: () => searchEndpoint("antigravity"),
-    // Upstream 403s on a missing or fabricated project — surface the real cause
-    requireCredentials: (credentials) =>
-      credentials?.projectId ? null : "Antigravity account has no projectId — reconnect the account",
-    buildBody: (query, model, credentials) => ({
-      project: credentials.projectId,
-      model,
-      userAgent: AG_CLIENT_NAME,
-      requestType: "search",
-      request: {
-        contents: [{ role: "user", parts: [{ text: query }] }],
-        tools: [{ googleSearch: {} }],
-        generationConfig: AG_SEARCH_GENERATION_CONFIG
-      }
-    }),
-    buildHeaders: (token) => ({
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-      "User-Agent": ANTIGRAVITY_IDE_USER_AGENT
-    }),
-    extractAnswer: (data) => {
-      // Antigravity wraps the Gemini payload in { response: {...} }
-      const response = data?.response || data;
-      const candidate = response?.candidates?.[0];
-      const parts = candidate?.content?.parts || [];
-      const text = parts.map((p) => p?.text || "").filter(Boolean).join("");
-      const grounding = candidate?.groundingMetadata || {};
-      const chunks = grounding.groundingChunks || [];
-      const supports = grounding.groundingSupports || [];
-
-      // Upstream repeats the same source across chunks — key by URL so it stays one citation.
-      // Map, not a plain object: both the index and the URL come from upstream.
-      const sources = new Map();
-      const byIndex = chunks.map((ch) => {
-        const web = ch?.web;
-        const url = web?.uri || web?.url || "";
-        if (!url) return null;
-        if (!sources.has(url)) sources.set(url, { title: web.title || "", snippets: new Set(), contexts: new Set() });
-        return sources.get(url);
-      });
-
-      // Each support ties a sentence of the answer back to the chunks that grounded it
-      for (const s of supports) {
-        const segment = s?.segment;
-        const grounded = segment?.text || "";
-        const expanded = expandSegment(text, segment) || grounded;
-        for (const idx of s?.groundingChunkIndices || []) {
-          const source = Number.isInteger(idx) ? byIndex[idx] : null;
-          if (!source) continue;
-          if (grounded) source.snippets.add(grounded);
-          if (expanded) source.contexts.add(expanded);
-        }
-      }
-
-      const citations = [...sources].map(([url, src]) => {
-        const snippet = joinPieces(src.snippets, " | ") || src.title;
-        return { url, title: src.title, snippet, content: joinPieces(src.contexts, "\n\n") || snippet };
-      });
-
-      const tokens = response?.usageMetadata?.totalTokenCount || 0;
       return { text, citations, tokens };
     }
   },
@@ -239,181 +155,6 @@ const CHAT_SEARCH_CONFIG = {
     }
   },
 
-  kimi: {
-    endpoint: () => searchEndpoint("kimi"),
-    buildBody: (query, model) => ({
-      model,
-      messages: [{ role: "user", content: query }],
-      tools: [
-        { type: "builtin_function", function: { name: "$web_search" } }
-      ]
-    }),
-    buildHeaders: (token) => ({
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`
-    }),
-    extractAnswer: (data) => {
-      const msg = data?.choices?.[0]?.message || {};
-      const text = msg.content || "";
-      const calls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
-      const citations = [];
-      for (const call of calls) {
-        const argStr = call?.function?.arguments;
-        if (!argStr) continue;
-        let parsed;
-        try {
-          parsed = typeof argStr === "string" ? JSON.parse(argStr) : argStr;
-        } catch {
-          continue;
-        }
-        const items =
-          parsed?.search_results ||
-          parsed?.results ||
-          parsed?.references ||
-          [];
-        if (Array.isArray(items)) {
-          for (const it of items) {
-            const url = it?.url || it?.link;
-            if (!url) continue;
-            citations.push({
-              url,
-              title: it.title || "",
-              snippet: it.snippet || it.summary || ""
-            });
-          }
-        }
-      }
-      const tokens = data?.usage?.total_tokens || 0;
-      return { text, citations, tokens };
-    }
-  },
-
-  minimax: {
-    endpoint: () => searchEndpoint("minimax"),
-    buildBody: (query, model) => ({
-      model,
-      messages: [{ role: "user", content: query }],
-      tools: [{ type: "web_search" }]
-    }),
-    buildHeaders: (token) => ({
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`
-    }),
-    extractAnswer: (data) => {
-      const msg = data?.choices?.[0]?.message || {};
-      const text = msg.content || "";
-      const citations = [];
-      const direct = Array.isArray(data?.web_search_results)
-        ? data.web_search_results
-        : [];
-      for (const it of direct) {
-        const url = it?.url || it?.link;
-        if (url) {
-          citations.push({
-            url,
-            title: it.title || "",
-            snippet: it.snippet || it.summary || ""
-          });
-        }
-      }
-      if (!citations.length) {
-        const calls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
-        for (const call of calls) {
-          const argStr = call?.function?.arguments;
-          if (!argStr) continue;
-          let parsed;
-          try {
-            parsed = typeof argStr === "string" ? JSON.parse(argStr) : argStr;
-          } catch {
-            continue;
-          }
-          const items = parsed?.results || parsed?.search_results || [];
-          if (Array.isArray(items)) {
-            for (const it of items) {
-              const url = it?.url || it?.link;
-              if (!url) continue;
-              citations.push({
-                url,
-                title: it.title || "",
-                snippet: it.snippet || ""
-              });
-            }
-          }
-        }
-      }
-      const tokens = data?.usage?.total_tokens || 0;
-      return { text, citations, tokens };
-    }
-  },
-
-  perplexity: {
-    endpoint: () => searchEndpoint("perplexity"),
-    buildBody: (query, model) => ({
-      model,
-      messages: [{ role: "user", content: query }]
-    }),
-    buildHeaders: (token) => ({
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`
-    }),
-    extractAnswer: (data) => {
-      const msg = data?.choices?.[0]?.message || {};
-      const text = msg.content || "";
-      const raw = data?.citations || [];
-      const citations = Array.isArray(raw)
-        ? raw.map(normalizeCitation).filter(Boolean)
-        : [];
-      const tokens = data?.usage?.total_tokens || 0;
-      return { text, citations, tokens };
-    }
-  },
-
-  "perplexity-agent": {
-    endpoint: () => searchEndpoint("perplexity-agent"),
-    buildBody: (query, model) => ({
-      model,
-      input: query,
-      tools: [{ type: "web_search" }]
-    }),
-    buildHeaders: (token) => ({
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`
-    }),
-    extractAnswer: (data) => {
-      const output = Array.isArray(data?.output) ? data.output : [];
-      let text = "";
-      const citations = [];
-      for (const item of output) {
-        const parts = Array.isArray(item?.content) ? item.content : [];
-        for (const p of parts) {
-          if (typeof p?.text === "string") text += p.text;
-          const anns = Array.isArray(p?.annotations) ? p.annotations : [];
-          for (const a of anns) {
-            const c = normalizeCitation(a?.url ? a : a?.url_citation);
-            if (c) citations.push(c);
-          }
-        }
-        const results = Array.isArray(item?.results) ? item.results : [];
-        for (const r of results) {
-          const url = r?.url || r?.link;
-          if (!url) continue;
-          citations.push({
-            url,
-            title: r?.title || "",
-            snippet: r?.snippet || ""
-          });
-        }
-      }
-      if (!citations.length && Array.isArray(data?.citations)) {
-        for (const c of data.citations) {
-          const n = normalizeCitation(c);
-          if (n) citations.push(n);
-        }
-      }
-      const tokens = data?.usage?.total_tokens || 0;
-      return { text, citations, tokens };
-    }
-  }
 };
 
 /**
