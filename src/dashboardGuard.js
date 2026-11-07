@@ -46,6 +46,7 @@ const ALWAYS_PROTECTED = [
   "/api/oauth/zed/auto-import",
   "/api/oauth/minimax-code/lease",
   "/api/oauth/minimax-code-global/lease",
+  "/api/provider-keys",
 ];
 
 // Require auth, but allow through if requireLogin is disabled

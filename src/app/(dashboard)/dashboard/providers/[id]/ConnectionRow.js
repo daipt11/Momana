@@ -10,9 +10,46 @@ import CooldownTimer from "./CooldownTimer";
 export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, onMoveUp, onMoveDown, onToggleActive, onUpdateProxy, onEdit, onDelete, oneByOneStatus = null, autoPing = null }) {
   const [showProxyDropdown, setShowProxyDropdown] = useState(false);
   const [updatingProxy, setUpdatingProxy] = useState(false);
+  const [copiedKey, setCopiedKey] = useState(false);
+  const copyKeyTimeoutRef = useRef(null);
   const proxyDropdownRef = useRef(null);
   const proxyBtnRef = useRef(null);
   const [proxyDropdownStyle, setProxyDropdownStyle] = useState(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyKeyTimeoutRef.current) {
+        clearTimeout(copyKeyTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyApiKey = async () => {
+    try {
+      const res = await fetch(`/api/provider-keys/${connection.id}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        console.log("Failed to fetch API key");
+        return;
+      }
+      const data = await res.json();
+      if (!data?.apiKey) {
+        console.log("No API key returned");
+        return;
+      }
+      await navigator.clipboard.writeText(data.apiKey);
+      setCopiedKey(true);
+      if (copyKeyTimeoutRef.current) {
+        clearTimeout(copyKeyTimeoutRef.current);
+      }
+      copyKeyTimeoutRef.current = setTimeout(() => {
+        setCopiedKey(false);
+      }, 1500);
+    } catch (err) {
+      console.log("Error copying API key:", err?.message || "Unknown error");
+    }
+  };
 
   const proxyPoolMap = new Map((proxyPools || []).map((pool) => [pool.id, pool]));
   const boundProxyPoolId = connection.providerSpecificData?.proxyPoolId || null;
@@ -117,6 +154,7 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
   const isOAuthConnection = rowAuthType === "oauth";
   const isCookieConnection = rowAuthType === "cookie";
   const isLeaseConnection = rowAuthType === "mcode-lease";
+  const showApiKeyPreview = (connection.authType === "apikey" || (!connection.authType && !isOAuth)) && !!connection.apiKeyPreview;
   const authIcon = isLeaseConnection ? "desktop_windows" : isCookieConnection ? "cookie" : isOAuthConnection ? "lock" : "key";
   const authLabel = isLeaseConnection ? "Desktop Lease" : isOAuthConnection ? "OAuth" : isCookieConnection ? "Cookie" : "API Key";
   const displayName = connection.name?.trim()
@@ -215,6 +253,23 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
             <Badge variant="default" size="sm">
               {authLabel}
             </Badge>
+            {showApiKeyPreview && (
+              <span className="inline-flex items-center gap-1">
+                <span className="font-mono text-xs text-text-muted">
+                  {connection.apiKeyPreview}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyApiKey}
+                  title="Copy API key"
+                  className="inline-flex items-center justify-center p-0.5 rounded text-text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[14px]">
+                    {copiedKey ? "check" : "content_copy"}
+                  </span>
+                </button>
+              </span>
+            )}
           </div>
           {secondaryDisplayName && (
             <p className="text-xs text-text-muted truncate">{secondaryDisplayName}</p>
@@ -346,6 +401,8 @@ ConnectionRow.propTypes = {
     lastError: PropTypes.string,
     priority: PropTypes.number,
     globalPriority: PropTypes.number,
+    authType: PropTypes.string,
+    apiKeyPreview: PropTypes.string,
   }).isRequired,
   proxyPools: PropTypes.arrayOf(PropTypes.shape({
     id: PropTypes.string,

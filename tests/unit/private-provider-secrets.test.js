@@ -22,7 +22,7 @@ it.each(["github", "kiro", "xiaomi-mimo", "zcode", "zai", "bedrock", "custom-pro
     };
     const safe = toProviderConnectionResponse(connection);
     expect(safe).toEqual({
-      provider, providerSpecificData: {
+      provider, apiKeyPreview: "t…", providerSpecificData: {
         region: "us-east-1", connectionProxyUrl: "socks5://***@proxy.example:1080", nested: { label: "keep" },
       },
     });
