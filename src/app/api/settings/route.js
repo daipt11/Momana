@@ -12,6 +12,11 @@ const SETTINGS_RESPONSE_HEADERS = {
 
 // Secrets must never be mass-assigned from request body (CWE-915)
 const PROTECTED_SETTING_KEYS = ["password"];
+const REMOVED_SETTING_KEYS = new Set([
+  "fallbackStrategy", "stickyRoundRobinLimit", "comboStrategy", "comboStickyRoundRobinLimit",
+  "authMode", "ssoType", "outboundNoProxy", "dnsToolEnabled", "quotaVisibility",
+]);
+const REMOVED_SETTING_PREFIX = /^(rtk|headroom|caveman|ponytail|customPrompt|pxpipe|oidc|saml|outboundProxy|mitm)/;
 
 export async function GET() {
   try {
@@ -39,6 +44,10 @@ export async function PATCH(request) {
 
     // Strip protected secrets before any internal handling sets them
     for (const key of PROTECTED_SETTING_KEYS) delete body[key];
+
+    for (const key of Object.keys(body)) {
+      if (REMOVED_SETTING_KEYS.has(key) || REMOVED_SETTING_PREFIX.test(key)) delete body[key];
+    }
 
     // If updating password, hash it
     if (body.newPassword) {
