@@ -1,3 +1,4 @@
+import { isInternalModelTest } from "@/dashboardGuard.js";
 import {
   extractApiKey, isValidApiKey,
   getProviderCredentials, markAccountUnavailable, clearAccountError,
@@ -38,6 +39,7 @@ async function resolveCustomModelTransport(provider, model) {
 }
 
 export async function handleStt(request) {
+  const skipAccountStateUpdates = await isInternalModelTest(request);
   let formData;
   try {
     formData = await request.formData();
@@ -85,7 +87,7 @@ export async function handleStt(request) {
   let lastStatus = null;
 
   while (true) {
-    let credentials = await getProviderCredentials(provider, excludeConnectionIds, model);
+    let credentials = await getProviderCredentials(provider, excludeConnectionIds, model, { skipAccountStateUpdates });
 
     if (!credentials || credentials.allRateLimited) {
       if (credentials?.allRateLimited) {
@@ -124,7 +126,7 @@ export async function handleStt(request) {
     if (request.signal.aborted) return errorResponse(504, "Transcription cancelled");
     // Bad audio / unsupported parameters are client errors, not broken accounts.
 
-    const { shouldFallback } = await markAccountUnavailable(credentials.connectionId, result.status, result.error, provider, model);
+    const { shouldFallback } = await markAccountUnavailable(credentials.connectionId, result.status, result.error, provider, model, null, { skipAccountStateUpdates });
     if (shouldFallback) {
       excludeConnectionIds.add(credentials.connectionId);
       lastError = result.error;

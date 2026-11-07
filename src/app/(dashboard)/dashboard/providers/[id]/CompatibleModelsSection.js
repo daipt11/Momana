@@ -91,6 +91,7 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
   const [importing, setImporting] = useState(false);
   const [testingModelId, setTestingModelId] = useState(null);
   const [modelTestResults, setModelTestResults] = useState({});
+  const [modelTestErrors, setModelTestErrors] = useState({});
 
   const handleTestModel = async (modelId) => {
     if (testingModelId) return;
@@ -103,8 +104,15 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
       });
       const data = await res.json();
       setModelTestResults((prev) => ({ ...prev, [modelId]: data.ok ? "ok" : "error" }));
+      setModelTestErrors((prev) => {
+        const next = { ...prev };
+        if (data.ok) delete next[modelId];
+        else next[modelId] = data.error || "Model not reachable";
+        return next;
+      });
     } catch {
       setModelTestResults((prev) => ({ ...prev, [modelId]: "error" }));
+      setModelTestErrors((prev) => ({ ...prev, [modelId]: "Network error" }));
     } finally {
       setTestingModelId(null);
     }
@@ -227,6 +235,13 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
           ))}
         </div>
       )}
+      {Object.entries(modelTestErrors).map(([modelId, error]) => (
+        <div key={modelId}>
+          <button type="button" aria-label={`Dismiss error for ${modelId}`} className="float-right px-2 text-text-muted" onClick={() => setModelTestErrors((prev) => { const next = { ...prev }; delete next[modelId]; return next; })}>×</button>
+          <p className="text-xs font-medium break-words">{modelId}</p>
+          <p className="text-xs text-red-500 break-words whitespace-pre-wrap">{error}</p>
+        </div>
+      ))}
     </div>
   );
 }

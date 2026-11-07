@@ -54,7 +54,7 @@ export default function ProviderDetailPage() {
   const [customModels, setCustomModels] = useState([]);
   const [headerImgError, setHeaderImgError] = useState(false);
   const [modelTestResults, setModelTestResults] = useState({});
-  const [modelsTestError, setModelsTestError] = useState("");
+  const [modelsTestErrors, setModelsTestErrors] = useState({});
   const [testingModelIds, setTestingModelIds] = useState(() => new Set());
   const [showAddCustomModel, setShowAddCustomModel] = useState(false);
   const [bulkUpdatingProxy, setBulkUpdatingProxy] = useState(false);
@@ -1002,10 +1002,15 @@ export default function ProviderDetailPage() {
       });
       const data = await res.json();
       setModelTestResults((prev) => ({ ...prev, [modelId]: data.ok ? "ok" : "error" }));
-      setModelsTestError(data.ok ? "" : (data.error || "Model not reachable"));
+      setModelsTestErrors((prev) => {
+        const next = { ...prev };
+        if (data.ok) delete next[modelId];
+        else next[modelId] = data.error || "Model not reachable";
+        return next;
+      });
     } catch {
       setModelTestResults((prev) => ({ ...prev, [modelId]: "error" }));
-      setModelsTestError("Network error");
+      setModelsTestErrors((prev) => ({ ...prev, [modelId]: "Network error" }));
     } finally {
       setTestingModelIds((prev) => { const n = new Set(prev); n.delete(modelId); return n; });
     }
@@ -1423,9 +1428,12 @@ export default function ProviderDetailPage() {
             );
           })()}
         </div>
-        {!!modelsTestError && (
-          <div className="mb-3">
-            <p className="text-xs text-red-500 break-words">{modelsTestError}</p>
+        {renderModelsSection()}
+        {Object.entries(modelsTestErrors).map(([modelId, modelsTestError]) => (
+          <div key={modelId} className="mt-3">
+            <button type="button" aria-label={`Dismiss error for ${modelId}`} className="float-right px-2 text-text-muted" onClick={() => setModelsTestErrors((prev) => { const next = { ...prev }; delete next[modelId]; return next; })}>×</button>
+            <p className="text-xs font-medium break-words">{modelId}</p>
+            <p className="text-xs text-red-500 break-words whitespace-pre-wrap">{modelsTestError}</p>
             {/RegionError|hosted in China|regionNotAllowed/i.test(modelsTestError) && (() => {
               const str = typeof modelsTestError === "string" ? modelsTestError : JSON.stringify(modelsTestError);
               const linkMatch = str.match(/https:\/\/opencode\.ai\/workspace\/[^\s"')]+/);
@@ -1451,8 +1459,7 @@ export default function ProviderDetailPage() {
               );
             })()}
           </div>
-        )}
-        {renderModelsSection()}
+        ))}
       </Card>
 
       {bulkActionModal}

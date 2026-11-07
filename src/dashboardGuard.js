@@ -19,6 +19,10 @@ export async function hasValidCliToken(request) {
   return token === await getCliToken();
 }
 
+export async function isInternalModelTest(request) {
+  return request?.headers?.get?.("x-9r-model-test") === "1" && await hasValidCliToken(request);
+}
+
 // Public API paths — no auth required (LLM API has its own key auth inside handler).
 const PUBLIC_API_PATHS = [
   "/api/health",

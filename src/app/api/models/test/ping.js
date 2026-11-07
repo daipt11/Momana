@@ -48,7 +48,7 @@ async function getInternalHeaders() {
     apiKey = (activeKeys.find((k) => !k.access?.restricted) || activeKeys[0])?.key || null;
   } catch {}
 
-  const headers = { "Content-Type": "application/json" };
+  const headers = { "Content-Type": "application/json", "x-9r-model-test": "1" };
   if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
   headers["x-9r-cli-token"] = await getConsistentMachineId(CLI_TOKEN_SALT);
   return headers;
@@ -72,7 +72,7 @@ export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:$
 
     if (!res.ok) {
       const detail = parsed?.error?.message || parsed?.error || rawText;
-      return { ok: false, latencyMs, error: `HTTP ${res.status}${detail ? `: ${String(detail).slice(0, 240)}` : ""}`, status: res.status };
+      return { ok: false, latencyMs, error: `HTTP ${res.status}${detail ? `: ${String(detail).slice(0, 4000)}` : ""}`, status: res.status };
     }
     const hasEmbedding = Array.isArray(parsed?.data) && parsed.data.length > 0 && Array.isArray(parsed.data[0]?.embedding);
     if (!hasEmbedding) {
@@ -95,7 +95,7 @@ export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:$
 
     if (!res.ok) {
       const detail = parsed?.error?.message || parsed?.msg || parsed?.message || parsed?.error || rawText;
-      return { ok: false, latencyMs, error: `HTTP ${res.status}${detail ? `: ${String(detail).slice(0, 240)}` : ""}`, status: res.status };
+      return { ok: false, latencyMs, error: `HTTP ${res.status}${detail ? `: ${String(detail).slice(0, 4000)}` : ""}`, status: res.status };
     }
 
     const hasImages = Array.isArray(parsed?.data) && parsed.data.length > 0;
@@ -124,7 +124,7 @@ export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:$
 
     if (!res.ok) {
       const detail = parsed?.error?.message || parsed?.msg || parsed?.message || parsed?.error || rawText;
-      return { ok: false, latencyMs, error: `HTTP ${res.status}${detail ? `: ${String(detail).slice(0, 240)}` : ""}`, status: res.status };
+      return { ok: false, latencyMs, error: `HTTP ${res.status}${detail ? `: ${String(detail).slice(0, 4000)}` : ""}`, status: res.status };
     }
 
     const text = typeof parsed?.text === "string" ? parsed.text : "";
@@ -154,7 +154,7 @@ export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:$
 
     if (!res.ok) {
       const detail = parsed?.error?.message || parsed?.msg || parsed?.message || parsed?.error || rawText;
-      return { ok: false, latencyMs, error: `HTTP ${res.status}${detail ? `: ${String(detail).slice(0, 240)}` : ""}`, status: res.status };
+      return { ok: false, latencyMs, error: `HTTP ${res.status}${detail ? `: ${String(detail).slice(0, 4000)}` : ""}`, status: res.status };
     }
 
     const hasAnswers = parsed?.answers && typeof parsed.answers === "object" && Object.keys(parsed.answers).length > 0;
@@ -191,7 +191,7 @@ export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:$
 
   if (!res.ok) {
     const detail = parsed?.error?.message || parsed?.msg || parsed?.message || parsed?.error || rawText;
-    return { ok: false, latencyMs, error: `HTTP ${res.status}${detail ? `: ${String(detail).slice(0, 500)}` : ""}`, status: res.status };
+    return { ok: false, latencyMs, error: `HTTP ${res.status}${detail ? `: ${String(detail).slice(0, 4000)}` : ""}`, status: res.status };
   }
 
   const providerStatus = parsed?.status;
@@ -205,7 +205,7 @@ export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:$
       ok: false,
       latencyMs,
       status: res.status,
-      error: `Provider status ${providerStatus}: ${String(providerMsg).slice(0, 240)}`,
+      error: `Provider status ${providerStatus}: ${String(providerMsg).slice(0, 4000)}`,
     };
   }
 
@@ -215,7 +215,7 @@ export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:$
       ok: false,
       latencyMs,
       status: res.status,
-      error: String(providerError).slice(0, 240),
+      error: String(providerError).slice(0, 4000),
     };
   }
 

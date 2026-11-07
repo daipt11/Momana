@@ -1,3 +1,4 @@
+import { isInternalModelTest } from "@/dashboardGuard.js";
 import {
   getProviderCredentials,
   markAccountUnavailable,
@@ -31,6 +32,7 @@ function exactEmbeddingUsage(raw) {
  * @param {Request} request
  */
 export async function handleEmbeddings(request) {
+  const skipAccountStateUpdates = await isInternalModelTest(request);
   let body;
   try {
     body = await request.json();
@@ -100,7 +102,7 @@ export async function handleEmbeddings(request) {
   let lastStatus = null;
 
   while (true) {
-    const credentials = await getProviderCredentials(provider, excludeConnectionIds, model);
+    const credentials = await getProviderCredentials(provider, excludeConnectionIds, model, { skipAccountStateUpdates });
 
     // All accounts unavailable
     if (!credentials || credentials.allRateLimited) {
@@ -155,7 +157,7 @@ export async function handleEmbeddings(request) {
       return result.response;
     }
 
-    const { shouldFallback } = await markAccountUnavailable(credentials.connectionId, result.status, result.error, provider, model);
+    const { shouldFallback } = await markAccountUnavailable(credentials.connectionId, result.status, result.error, provider, model, null, { skipAccountStateUpdates });
 
     if (shouldFallback) {
       log.warn("AUTH", `Account ${credentials.connectionName} unavailable (${result.status}), trying fallback`);
