@@ -248,7 +248,7 @@ export default function ProvidersPage() {
               {group.label}
               <span className="text-sm font-normal text-text-muted">({group.providers.length})</span>
             </h2>
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {group.providers.map(provider => (
                 <ProviderCard key={provider.id} providerId={provider.id} provider={provider} href={group.id === "llm" ? `/dashboard/providers/${provider.id}` : getMediaHref(group.id, provider.id)} stats={getProviderStats(provider.id)} onToggle={active => handleToggleProvider(provider.id, active)} />
               ))}
@@ -298,22 +298,28 @@ function ProviderCard({ providerId, provider, href, stats, onToggle }) {
     : provider.type === "openai-compatible" ? (provider.apiType === "responses" ? "/providers/oai-r.png" : "/providers/oai-cc.png")
     : getProviderIconSrc(providerId);
   return (
-    <Card padding="sm" className={allDisabled ? "opacity-50" : ""}>
-      <div className="flex items-center gap-3">
-        <Link href={href} className="flex min-w-0 flex-1 items-center gap-3">
-          <ProviderIcon src={iconSrc} alt={provider.name} size={32} fallbackText={provider.textIcon || providerId.slice(0, 2).toUpperCase()} fallbackColor={provider.color} />
-          <div className="min-w-0">
-            <h3 className="truncate font-semibold">{provider.name || providerId}</h3>
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span>{total} connection{total === 1 ? "" : "s"}</span>
-              {allDisabled ? <Badge size="sm">Disabled</Badge> : provider.noAuth ? <Badge variant="success" size="sm" dot>Ready</Badge> : getStatusDisplay(connected, error, errorCode)}
-              {errorTime && <span className="text-text-muted">{errorTime}</span>}
+    <Link href={href} className="group min-w-0">
+      <Card padding="xs" className={`h-full cursor-pointer transition-colors hover:bg-black/[0.01] dark:hover:bg-white/[0.01] ${allDisabled ? "opacity-50" : ""}`}>
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <ProviderIcon src={iconSrc} alt={provider.name} size={32} fallbackText={provider.textIcon || providerId.slice(0, 2).toUpperCase()} fallbackColor={provider.color} />
+            <div className="min-w-0">
+              <h3 className="truncate font-semibold">{provider.name || providerId}</h3>
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
+                {allDisabled ? <Badge size="sm">Disabled</Badge> : provider.noAuth ? <Badge variant="success" size="sm" dot>Ready</Badge> : getStatusDisplay(connected, error, errorCode)}
+                {errorTime && <span className="text-text-muted">{errorTime}</span>}
+              </div>
             </div>
           </div>
-        </Link>
-        {total > 0 && <Toggle size="sm" checked={!allDisabled} onChange={() => onToggle(allDisabled)} title={allDisabled ? "Enable provider" : "Disable provider"} />}
-      </div>
-    </Card>
+          {total > 0 && (
+            // Toggle lives inside the Link: stop the click from navigating.
+            <div className="shrink-0 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggle(allDisabled); }}>
+              <Toggle size="sm" checked={!allDisabled} onChange={() => {}} title={allDisabled ? "Enable provider" : "Disable provider"} />
+            </div>
+          )}
+        </div>
+      </Card>
+    </Link>
   );
 }
 

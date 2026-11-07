@@ -1,46 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import PropTypes from "prop-types";
 import { Badge, Button, Input, Modal, Select } from "@/shared/components";
+import { API_TYPE_OPTIONS, resolveApiType } from "./customApiTypes";
 
-const VARIANT_CONFIG = {
-  openai: {
-    title: "Add OpenAI Compatible",
-    type: "openai-compatible",
-    defaultBaseUrl: "https://api.openai.com/v1",
-    namePlaceholder: "OpenAI Compatible (Prod)",
-    prefixPlaceholder: "oc-prod",
-    baseUrlHint: "Use the base URL (ending in /v1) for your OpenAI-compatible API.",
-    modelIdPlaceholder: "e.g. gpt-4, claude-3-opus",
-    errorLabel: "OpenAI Compatible",
-    hasApiType: true,
-  },
-  anthropic: {
-    title: "Add Anthropic Compatible",
-    type: "anthropic-compatible",
-    defaultBaseUrl: "https://api.anthropic.com/v1",
-    namePlaceholder: "Anthropic Compatible (Prod)",
-    prefixPlaceholder: "ac-prod",
-    baseUrlHint: "Use the base URL (ending in /v1) for your Anthropic-compatible API. The system will append /messages.",
-    modelIdPlaceholder: "e.g. claude-3-opus",
-    errorLabel: "Anthropic Compatible",
-    hasApiType: false,
-  },
-};
-
-const API_TYPE_OPTIONS = [
-  { value: "chat", label: "Chat Completions" },
-  { value: "responses", label: "Responses API" },
-];
-
-function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
-  const config = VARIANT_CONFIG[variant];
+function AddCompatibleModal({ isOpen, onClose, onCreated, embedded = false }) {
   const initialFormData = () => ({
     name: "",
     prefix: "",
-    ...(config.hasApiType ? { apiType: "chat" } : {}),
-    baseUrl: config.defaultBaseUrl,
+    apiType: "openai-chat",
+    baseUrl: resolveApiType("openai-chat").defaultBaseUrl,
   });
 
   const [formData, setFormData] = useState(initialFormData);
@@ -50,16 +20,19 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
   const [validating, setValidating] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
 
-  // openai: reset baseUrl when apiType changes; anthropic: reset checks when opened
-  useEffect(() => {
-    if (config.hasApiType) {
-      setFormData((prev) => ({ ...prev, baseUrl: config.defaultBaseUrl }));
-    } else if (isOpen) {
-      setValidationResult(null);
-      setCheckKey("");
-      setCheckModelId("");
-    }
-  }, [config.hasApiType ? formData.apiType : isOpen]);
+  const config = resolveApiType(formData.apiType);
+
+  const handleApiTypeChange = (e) => {
+    const value = e.target.value;
+    setFormData((prev) => ({
+      ...prev,
+      apiType: value,
+      baseUrl: prev.baseUrl === resolveApiType(prev.apiType).defaultBaseUrl
+        ? resolveApiType(value).defaultBaseUrl
+        : prev.baseUrl,
+    }));
+    setValidationResult(null);
+  };
 
   const handleSubmit = async () => {
     if (!formData.name.trim() || !formData.prefix.trim() || !formData.baseUrl.trim()) return;
@@ -71,7 +44,7 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
         body: JSON.stringify({
           name: formData.name,
           prefix: formData.prefix,
-          ...(config.hasApiType ? { apiType: formData.apiType } : {}),
+          ...(config.apiType ? { apiType: config.apiType } : {}),
           baseUrl: formData.baseUrl,
           type: config.type,
         }),
@@ -133,8 +106,7 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
     );
   };
 
-  return (
-    <Modal isOpen={isOpen} title={config.title} onClose={onClose}>
+  const form = (
       <div className="flex flex-col gap-4">
         <Input
           label="Name"
@@ -150,14 +122,12 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
           placeholder={config.prefixPlaceholder}
           hint="Required. Used as the provider prefix for model IDs."
         />
-        {config.hasApiType && (
-          <Select
-            label="API Type"
-            options={API_TYPE_OPTIONS}
-            value={formData.apiType}
-            onChange={(e) => setFormData({ ...formData, apiType: e.target.value })}
-          />
-        )}
+        <Select
+          label="API Type"
+          options={API_TYPE_OPTIONS}
+          value={formData.apiType}
+          onChange={handleApiTypeChange}
+        />
         <Input
           label="Base URL"
           value={formData.baseUrl}
@@ -207,12 +177,17 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
           </Button>
         </div>
       </div>
+  );
+
+  return embedded ? form : (
+    <Modal isOpen={isOpen} title="Add custom provider" onClose={onClose}>
+      {form}
     </Modal>
   );
 }
 
 AddCompatibleModal.propTypes = {
-  variant: PropTypes.oneOf(["openai", "anthropic"]).isRequired,
+  embedded: PropTypes.bool,
   isOpen: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
   onCreated: PropTypes.func.isRequired,
