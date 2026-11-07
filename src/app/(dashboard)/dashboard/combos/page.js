@@ -1,22 +1,16 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { restrictToVerticalAxis, restrictToParentElement } from "@dnd-kit/modifiers";
-import { Card, Button, Modal, Input, CardSkeleton, ConfirmModal, CapacityBadges, Select, Toggle, Badge, SmartPolicyModal } from "@/shared/components";
-import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { Card, Button, Modal, Input, CardSkeleton, ConfirmModal, CapacityBadges, Toggle } from "@/shared/components";
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
-import { aggregateComboCapabilities } from "open-sse/providers/capabilities.js";
-import { resolveProviderId, AI_PROVIDERS } from "@/shared/constants/providers";
 
 import { InlineModelSelect } from "@/shared/components/ModelSelectModal";
-import { checkAll } from "./checkAll";
-
-// Validate combo name: only a-z, A-Z, 0-9, -, _
-const VALID_NAME_REGEX = /^[a-zA-Z0-9_.\-]+$/;
+import ComboRow from "./ComboRow";
+import { validateComboAlias } from "./comboRowHelpers";
 
 // Capacity adapter: global fallback pools of models per input-modality capability.
 // A request needing a capability the target model/combo lacks switches straight
@@ -51,40 +45,16 @@ function normalizeCapEntry(entry) {
   return { ...EMPTY_CAP_ENTRY };
 }
 
-const STRATEGY_OPTIONS = [
-  { value: "fallback", label: "Fallback — try in order" },
-  { value: "round-robin", label: "Round Robin — rotate" },
-  { value: "smart", label: "Smart Router — System One" },
-  { value: "fusion", label: "Fusion — panel + judge" },
-];
-
-function getPolicyBadgeLabel(strategy = {}) {
-  const policy = strategy.smartPolicy || (strategy.sessionSticky === false ? "per-turn" : "smart");
-  if (policy === "strict") return "Strict Lock";
-  if (policy === "per-turn") return "Per-Turn";
-  if (policy === "custom") {
-    const raw = strategy.confidenceThreshold;
-    const pct = Math.round((raw || 0.8) * (raw && raw <= 1 ? 100 : 1));
-    return `Custom (≥${pct || 80}%)`;
-  }
-  return "Smart (≥80%)";
-}
-
 export default function CombosPage() {
   const [combos, setCombos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [editingCombo, setEditingCombo] = useState(null);
   const [activeProviders, setActiveProviders] = useState([]);
   const [comboStrategies, setComboStrategies] = useState({});
   const [capacityAdapter, setCapacityAdapter] = useState(EMPTY_CAPACITY_ADAPTER);
   const { getCaps } = useModelCaps();
   const [confirmState, setConfirmState] = useState(null);
-   // "cursor" | "claude" | null
-  const [selectedIds, setSelectedIds] = useState([]);
-  const [bulkBusy, setBulkBusy] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const { copied, copy } = useCopyToClipboard();
   const [orderError, setOrderError] = useState("");
   const [reordering, setReordering] = useState(false);
   const comboSensors = useSensors(
@@ -116,15 +86,6 @@ export default function CombosPage() {
     fetchData();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Drop stale selection when the combo list changes (delete / refresh).
-  useEffect(() => {
-    const alive = new Set(combos.map((c) => c.id));
-    setSelectedIds((prev) => prev.filter((id) => alive.has(id)));
-  }, [combos]);
-
-  const selectedCombos = combos.filter((c) => selectedIds.includes(c.id));
-  const someSelected = selectedIds.length > 0;
-
   // Case-insensitive search over the combo name and its model ids, so both
   // "deepseek" and "deepseek-v4.1-flash" find the right rows.
   const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -134,22 +95,6 @@ export default function CombosPage() {
         return (c.models || []).some((m) => String(m).toLowerCase().includes(normalizedQuery));
       })
     : combos;
-
-  // Select-all follows the search: with a query active it must only reach the
-  // rows on screen, otherwise the bulk Delete would take out hidden combos.
-  const allSelected = filteredCombos.length > 0 && filteredCombos.every((c) => selectedIds.includes(c.id));
-
-  const toggleSelect = (id) => {
-    setSelectedIds((prev) => (
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    ));
-  };
-
-  const toggleSelectAll = () => {
-    setSelectedIds(allSelected ? [] : filteredCombos.map((c) => c.id));
-  };
-
-  const clearSelection = () => setSelectedIds([]);
 
   const fetchData = async () => {
     try {
@@ -213,21 +158,34 @@ export default function CombosPage() {
   };
 
   const handleUpdate = async (id, data) => {
+    const res = await fetch(`/api/combos/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || "Failed to update combo");
+    }
+    await fetchData();
+  };
+
+  const handleModelsChange = async (id, models) => {
+    const previousModels = combos.find((combo) => combo.id === id)?.models || [];
+    setCombos((prev) => prev.map((combo) => combo.id === id ? { ...combo, models } : combo));
     try {
       const res = await fetch(`/api/combos/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ models }),
       });
-      if (res.ok) {
-        await fetchData();
-        setEditingCombo(null);
-      } else {
+      if (!res.ok) {
         const err = await res.json();
-        alert(err.error || "Failed to update combo");
+        throw new Error(err.error || "Failed to update models");
       }
     } catch (error) {
-      console.log("Error updating combo:", error);
+      setCombos((prev) => prev.map((combo) => combo.id === id ? { ...combo, models: previousModels } : combo));
+      throw error;
     }
   };
 
@@ -260,7 +218,6 @@ export default function CombosPage() {
               await persistComboStrategies(pruneStrategiesForNames([combo.name]));
             }
             setCombos((prev) => prev.filter((c) => c.id !== id));
-            setSelectedIds((prev) => prev.filter((x) => x !== id));
           }
           setConfirmState(null);
         } catch (error) {
@@ -268,40 +225,6 @@ export default function CombosPage() {
           setConfirmState((prev) => prev ? { ...prev, loading: false } : null);
         }
       }
-    });
-  };
-
-  const handleBulkDelete = () => {
-    if (selectedCombos.length === 0) return;
-    const count = selectedCombos.length;
-    setConfirmState({
-      title: "Delete Selected Combos",
-      message: `Delete ${count} selected combo${count === 1 ? "" : "s"}? This cannot be undone.`,
-      confirmText: "Delete",
-      variant: "danger",
-      onConfirm: async () => {
-        setConfirmState((prev) => prev ? { ...prev, loading: true } : null);
-        setBulkBusy(true);
-        try {
-          const ids = selectedCombos.map((c) => c.id);
-          const names = selectedCombos.map((c) => c.name);
-          const results = await Promise.all(
-            ids.map((id) => fetch(`/api/combos/${id}`, { method: "DELETE" }))
-          );
-          const failed = results.filter((r) => !r.ok).length;
-          await persistComboStrategies(pruneStrategiesForNames(names));
-          setCombos((prev) => prev.filter((c) => !ids.includes(c.id)));
-          clearSelection();
-          setConfirmState(null);
-          if (failed > 0) alert(`Deleted with ${failed} failure${failed === 1 ? "" : "s"}.`);
-        } catch (error) {
-          console.log("Error bulk deleting combos:", error);
-          alert("Failed to delete selected combos");
-          setConfirmState((prev) => prev ? { ...prev, loading: false } : null);
-        } finally {
-          setBulkBusy(false);
-        }
-      },
     });
   };
 
@@ -321,30 +244,6 @@ export default function CombosPage() {
       await persistComboStrategies(updated);
     } catch (error) {
       console.log("Error updating combo strategy:", error);
-    }
-  };
-
-  const handleBulkSetStrategy = async (strategy) => {
-    if (selectedCombos.length === 0 || !strategy) return;
-    setBulkBusy(true);
-    try {
-      const updated = { ...comboStrategies };
-      for (const combo of selectedCombos) {
-        if (!strategy || strategy === "fallback") {
-          delete updated[combo.name];
-        } else {
-          updated[combo.name] = {
-            ...(updated[combo.name] || {}),
-            fallbackStrategy: strategy,
-          };
-        }
-      }
-      await persistComboStrategies(updated);
-    } catch (error) {
-      console.log("Error bulk updating combo strategy:", error);
-      alert("Failed to update strategy for selected combos");
-    } finally {
-      setBulkBusy(false);
     }
   };
 
@@ -426,69 +325,9 @@ export default function CombosPage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-3">
-          {/* Selection toolbar */}
-          <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-black/5 bg-black/[0.015] px-3 py-2 dark:border-white/5 dark:bg-white/[0.02] sm:flex-row sm:items-center sm:justify-between">
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-text-muted hover:text-primary select-none">
-              <input
-                type="checkbox"
-                checked={allSelected}
-                ref={(el) => {
-                  if (el) el.indeterminate = someSelected && !allSelected;
-                }}
-                onChange={toggleSelectAll}
-                className="h-3.5 w-3.5 rounded border-gray-300 text-primary focus:ring-primary"
-              />
-              <span>
-                {someSelected
-                  ? `${selectedIds.length} selected`
-                  : `Select all (${filteredCombos.length})`}
-              </span>
-            </label>
-
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              {normalizedQuery && (
-                <span className="text-xs text-text-muted">
-                  {filteredCombos.length} of {combos.length} shown
-                </span>
-              )}
-              {someSelected && (
-                <>
-                  <div className="w-full min-w-[160px] sm:w-[200px]">
-                    <Select
-                      options={STRATEGY_OPTIONS}
-                      value=""
-                      placeholder="Set strategy…"
-                      disabled={bulkBusy}
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        if (v) handleBulkSetStrategy(v);
-                      }}
-                      selectClassName="py-1.5 text-xs"
-                    />
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    icon="delete"
-                    disabled={bulkBusy}
-                    loading={bulkBusy}
-                    onClick={handleBulkDelete}
-                    className="whitespace-nowrap"
-                  >
-                    Delete ({selectedIds.length})
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={clearSelection}
-                    disabled={bulkBusy}
-                  >
-                    Clear
-                  </Button>
-                </>
-              )}
-            </div>
-          </div>
+          {normalizedQuery && (
+            <p className="text-xs text-text-muted">{filteredCombos.length} of {combos.length} shown</p>
+          )}
 
           <DndContext sensors={comboSensors} collisionDetection={closestCenter} onDragEnd={handleComboDragEnd} modifiers={[restrictToVerticalAxis]}>
           <SortableContext items={filteredCombos.map((c) => c.id)} strategy={verticalListSortingStrategy}>
@@ -509,21 +348,18 @@ export default function CombosPage() {
                 );
               }
               return filteredCombos.map((combo) => (
-                <ComboCard
+                <ComboRow
                   key={combo.id}
                   combo={combo}
                   reorderDisabled={reordering}
                   getCaps={getCaps}
                   comboByName={comboByName}
                   activeProviders={activeProviders}
-                  copied={copied}
-                  onCopy={copy}
-                  onEdit={() => setEditingCombo(combo)}
+                  onSave={(data) => handleUpdate(combo.id, data)}
+                  onModelsChange={(models) => handleModelsChange(combo.id, models)}
                   onDelete={() => handleDelete(combo.id)}
                   strategy={comboStrategies[combo.name] || {}}
                   onSetStrategy={(patch) => handleSetComboStrategy(combo.name, patch)}
-                  selected={selectedIds.includes(combo.id)}
-                  onToggleSelect={() => toggleSelect(combo.id)}
                 />
               ));
             })()}
@@ -552,18 +388,6 @@ export default function CombosPage() {
         />
       )}
 
-      {editingCombo && (
-        <ComboFormModal
-          key={editingCombo.id}
-          isOpen={!!editingCombo}
-          combo={editingCombo}
-          kindFilter={editingCombo.kind || "llm"}
-          onClose={() => setEditingCombo(null)}
-          onSave={(data) => handleUpdate(editingCombo.id, data)}
-          activeProviders={activeProviders}
-        />
-      )}
-
       {/* Confirm (delete / generate presets) */}
       <ConfirmModal
         isOpen={!!confirmState}
@@ -575,280 +399,6 @@ export default function CombosPage() {
         variant={confirmState?.variant || "danger"}
         loading={!!confirmState?.loading}
       />
-    </div>
-  );
-}
-
-const fmtK = (n) => {
-  if (!n) return "?";
-  if (n >= 1000000) {
-    const m = n / 1000000;
-    return `${Number.isInteger(m) ? m : m.toFixed(1)}M`;
-  }
-  return `${Math.round(n / 1000)}k`;
-};
-
-function getRouterModelStatus(routerModel, activeProviders) {
-  const effectiveModel = (typeof routerModel === "string" && routerModel.trim())
-    ? routerModel.trim()
-    : "oc/jev-1.13-free";
-  const slashIdx = effectiveModel.indexOf("/");
-  const prefix = slashIdx !== -1 ? effectiveModel.slice(0, slashIdx) : effectiveModel;
-  const providerId = resolveProviderId(prefix);
-  const providerDef = AI_PROVIDERS[providerId];
-  const isNoAuth = !!providerDef?.noAuth;
-
-  if (isNoAuth) {
-    return { ready: true, label: "Ready (Free)", providerId };
-  }
-
-  const isConnected = (activeProviders || []).some((c) => c.provider === providerId && c.isActive !== false);
-  if (isConnected) {
-    return { ready: true, label: "Connected", providerId };
-  }
-
-  return { ready: false, label: "Not configured", providerId };
-}
-
-function ComboCard({ combo, reorderDisabled, getCaps, comboByName = {}, activeProviders = [], copied, onCopy, onEdit, onDelete, strategy = {}, onSetStrategy, selected = false, onToggleSelect }) {
-  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: combo.id, disabled: reorderDisabled });
-  const [checking, setChecking] = useState(false);
-  const [checkResults, setCheckResults] = useState(null);
-  const runChecks = async () => {
-    setChecking(true);
-    try {
-      setCheckResults(await checkAll(combo.models, combo.kind || "llm"));
-    } finally {
-      setChecking(false);
-    }
-  };
-  const [showJudgeSelect, setShowJudgeSelect] = useState(false);
-  const [showRouterSelect, setShowRouterSelect] = useState(false);
-  const [showPolicyModal, setShowPolicyModal] = useState(false);
-  const current = strategy.fallbackStrategy || "fallback";
-  const judge = strategy.judgeModel || "";
-  const routerModel = strategy.routerModel || "";
-  const isFusion = current === "fusion";
-  const isSmart = current === "smart";
-  // The synced catalog is server-only, so resolving here would fall back to the
-  // generic patterns and under-report the limits. getCaps carries the server's
-  // answer for /api/models.
-  const comboCaps = aggregateComboCapabilities(combo.models, comboByName, getCaps);
-
-  return (
-    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}>
-    <Card padding="sm" className={`group ${selected ? "ring-1 ring-primary/40 bg-primary/[0.03]" : ""}`}>
-      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
-          <button type="button" {...attributes} {...listeners} disabled={reorderDisabled} aria-label={`Reorder ${combo.name}`} className="touch-none cursor-grab text-text-muted">⠿</button>
-          <label className="flex shrink-0 items-center pt-1 sm:pt-0 cursor-pointer" title="Select combo">
-            <input
-              type="checkbox"
-              checked={selected}
-              onChange={onToggleSelect}
-              onClick={(e) => e.stopPropagation()}
-              className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-              aria-label={`Select ${combo.name}`}
-            />
-          </label>
-          <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-primary text-[18px]">layers</span>
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2"><span className="truncate text-sm font-medium">{combo.displayName || combo.name}</span><Badge>{combo.kind || "llm"}</Badge></div>
-            <p className="text-xs text-text-muted">Alias: <code className="font-mono">{combo.name}</code></p>
-            {combo.notes && <p className="mt-1 whitespace-pre-wrap text-xs text-text-muted">{combo.notes}</p>}
-            <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1">
-              {combo.models.length === 0 ? (
-                <span className="text-xs text-text-muted italic">No models</span>
-              ) : (
-                combo.models.slice(0, 3).map((model, index) => (
-                  <code key={index} className="inline-flex items-center gap-1 rounded bg-black/5 px-1.5 py-0.5 font-mono text-xs text-text-muted dark:bg-white/5">
-                    <span>{model}</span>
-                    <CapacityBadges caps={
-                      comboByName[model]
-                        ? aggregateComboCapabilities(comboByName[model], comboByName, getCaps)
-                        : getCaps?.(model)
-                    } />
-                  </code>
-                ))
-              )}
-              {combo.models.length > 3 && (
-                <span className="text-[10px] text-text-muted">+{combo.models.length - 3} more</span>
-              )}
-            </div>
-            {comboCaps && (
-              <div className="mt-1 flex items-center gap-2 text-[10px] text-text-muted">
-                <span>ctx {fmtK(comboCaps.contextWindow)}</span>
-                <span className="opacity-40">·</span>
-                <span>max {fmtK(comboCaps.maxOutput)}</span>
-              </div>
-            )}
-            {/* Fusion: judge picker (Auto = first model) */}
-            {isFusion && (
-              <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-medium text-text-muted">Judge</span>
-                <button
-                  onClick={() => setShowJudgeSelect(true)}
-                  className="inline-flex max-w-full items-center gap-1 rounded border border-dashed border-primary/40 px-1.5 py-0.5 font-mono text-[11px] text-primary hover:border-primary hover:bg-primary/5 transition-colors"
-                  title="Pick the model that fuses panel answers"
-                >
-                  <span className="material-symbols-outlined text-[13px]">gavel</span>
-                  <span className="truncate">{judge || `Auto — ${combo.models[0] || "first model"}`}</span>
-                </button>
-                {judge && (
-                  <button
-                    onClick={() => onSetStrategy({ judgeModel: "" })}
-                    className="p-0.5 rounded text-text-muted hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                    title="Reset judge to Auto"
-                  >
-                    <span className="material-symbols-outlined text-[13px]">close</span>
-                  </button>
-                )}
-              </div>
-            )}
-            {/* Smart: System One router picker and policy modal trigger */}
-            {isSmart && (() => {
-              const routerStatus = getRouterModelStatus(routerModel, activeProviders);
-              const policyLabel = getPolicyBadgeLabel(strategy);
-              return (
-                <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-medium text-text-muted">Router</span>
-                  <button
-                    onClick={() => setShowRouterSelect(true)}
-                    className="inline-flex max-w-full items-center gap-1 rounded border border-dashed border-primary/40 px-1.5 py-0.5 font-mono text-[11px] text-primary hover:border-primary hover:bg-primary/5 transition-colors"
-                    title="Pick the System One model that decides model routing"
-                  >
-                    <span className="material-symbols-outlined text-[13px]">psychology</span>
-                    <span className="truncate">{routerModel || "Auto — oc/jev-1.13-free"}</span>
-                  </button>
-                  {routerStatus.ready ? (
-                    <Badge variant="success" size="sm" dot>{routerStatus.label}</Badge>
-                  ) : (
-                    <span className="inline-flex items-center gap-1">
-                      <Badge variant="error" size="sm" dot>{routerStatus.label}</Badge>
-                      <Link
-                        href={`/dashboard/media-providers/systemone/${routerStatus.providerId}`}
-                        className="text-[10px] text-primary hover:underline font-medium"
-                        title="Configure in Media Providers"
-                      >
-                        Configure
-                      </Link>
-                    </span>
-                  )}
-                  <button
-                    onClick={() => setShowPolicyModal(true)}
-                    className="inline-flex items-center gap-1 rounded border border-border/70 bg-black/[0.02] dark:bg-white/[0.02] px-2 py-0.5 text-[11px] text-text-main hover:border-primary/50 hover:bg-primary/5 transition-colors"
-                    title="Configure routing policy and prompt cache retention"
-                  >
-                    <span className="material-symbols-outlined text-[13px] text-text-muted">tune</span>
-                    <span className="font-medium">{policyLabel}</span>
-                  </button>
-                  {routerModel && (
-                    <button
-                      onClick={() => onSetStrategy({ routerModel: "" })}
-                      className="p-0.5 rounded text-text-muted hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                      title="Reset router to Auto"
-                    >
-                      <span className="material-symbols-outlined text-[13px]">close</span>
-                    </button>
-                  )}
-                </div>
-              );
-            })()}
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3 sm:shrink-0">
-          {/* Strategy selector — always visible */}
-          <div className="w-full sm:w-[200px]">
-            <Select
-              options={STRATEGY_OPTIONS}
-              value={current}
-              onChange={(e) => onSetStrategy({ fallbackStrategy: e.target.value })}
-              selectClassName="py-1.5 text-xs"
-            />
-          </div>
-
-          <div className="grid grid-cols-3 gap-1 sm:flex">
-            <button
-              onClick={(e) => { e.stopPropagation(); onCopy(combo.name, `combo-${combo.id}`); }}
-              className="flex flex-col items-center rounded px-2 py-1 text-text-muted transition-colors hover:bg-black/5 hover:text-primary dark:hover:bg-white/5"
-              title="Copy combo alias"
-            >
-              <span className="material-symbols-outlined text-[18px]">
-                {copied === `combo-${combo.id}` ? "check" : "content_copy"}
-              </span>
-              <span className="text-[10px] leading-tight">Copy</span>
-            </button>
-            <button
-              onClick={onEdit}
-              className="flex flex-col items-center rounded px-2 py-1 text-text-muted transition-colors hover:bg-black/5 hover:text-primary dark:hover:bg-white/5"
-              title="Edit"
-            >
-              <span className="material-symbols-outlined text-[18px]">edit</span>
-              <span className="text-[10px] leading-tight">Edit</span>
-            </button>
-            <button
-              onClick={onDelete}
-              className="flex flex-col items-center rounded px-2 py-1 text-red-500 transition-colors hover:bg-red-500/10"
-              title="Delete"
-            >
-              <span className="material-symbols-outlined text-[18px]">delete</span>
-              <span className="text-[10px] leading-tight">Delete</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <Button size="sm" variant="ghost" loading={checking} disabled={checking} onClick={runChecks}>Check all</Button>
-      {checkResults && <div className="mt-2 overflow-x-auto"><table className="w-full text-left text-xs">
-        <thead><tr><th>Model</th><th>OK/Error</th><th>Latency ms</th><th>Error</th></tr></thead>
-        <tbody>{checkResults.map((row, index) => <tr key={index}>
-          <td className="font-mono">{row.model}</td><td className={row.ok ? "text-green-500" : "text-red-500"}>{row.ok ? "OK" : "Error"}</td><td>{row.latencyMs ?? "—"}</td><td>{row.error || ""}</td>
-        </tr>)}</tbody>
-      </table></div>}
-
-      {/* Judge model picker (single-select; combo members make natural judges too) */}
-      {showJudgeSelect && (
-        <InlineModelSelect
-          isOpen={showJudgeSelect}
-          onClose={() => setShowJudgeSelect(false)}
-          onSelect={(m) => { onSetStrategy({ judgeModel: m?.value || "" }); setShowJudgeSelect(false); }}
-          activeProviders={activeProviders}
-          title="Select Judge Model"
-          addedModelValues={judge ? [judge] : []}
-          closeOnSelect={true}
-        />
-      )}
-
-      {/* System One Router model picker (single-select from systemone kind) */}
-      {showRouterSelect && (
-        <InlineModelSelect
-          isOpen={showRouterSelect}
-          onClose={() => setShowRouterSelect(false)}
-          onSelect={(m) => { onSetStrategy({ routerModel: m?.value || "" }); setShowRouterSelect(false); }}
-          activeProviders={activeProviders}
-          title="Select System One Router Model"
-          kindFilter="systemone"
-          addedModelValues={routerModel ? [routerModel] : []}
-          closeOnSelect={true}
-        />
-      )}
-
-      {/* Smart Router Policy Settings Modal */}
-      {showPolicyModal && (
-        <SmartPolicyModal
-          isOpen={showPolicyModal}
-          onClose={() => setShowPolicyModal(false)}
-          comboName={combo.name}
-          currentPolicy={strategy.smartPolicy || (strategy.sessionSticky === false ? "per-turn" : "smart")}
-          currentThreshold={strategy.confidenceThreshold ?? 80}
-          onSave={onSetStrategy}
-        />
-      )}
-    </Card>
     </div>
   );
 }
@@ -1156,12 +706,11 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
   );
 }
 
-function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindFilter = null }) {
-  // Initialize state with combo values - key prop on parent handles reset on remount
-  const [name, setName] = useState(combo?.name || "");
-  const [displayName, setDisplayName] = useState(combo?.displayName || "");
-  const [notes, setNotes] = useState(combo?.notes || "");
-  const [models, setModels] = useState(combo?.models || []);
+function ComboFormModal({ isOpen, onClose, onSave, activeProviders }) {
+  const [name, setName] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [notes, setNotes] = useState("");
+  const [models, setModels] = useState([]);
   const [showModelSelect, setShowModelSelect] = useState(false);
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState("");
@@ -1202,16 +751,9 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
   }, [isOpen]);
 
   const validateName = (value) => {
-    if (!value.trim()) {
-      setNameError("Alias is required");
-      return false;
-    }
-    if (!VALID_NAME_REGEX.test(value)) {
-      setNameError("Only letters, numbers, -, _ and . allowed");
-      return false;
-    }
-    setNameError("");
-    return true;
+    const error = validateComboAlias(value);
+    setNameError(error);
+    return !error;
   };
 
   const handleNameChange = (e) => {
@@ -1256,14 +798,12 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
     setSaving(false);
   };
 
-  const isEdit = !!combo;
-
   return (
     <>
       <Modal
         isOpen={isOpen}
         onClose={onClose}
-        title={isEdit ? "Edit Combo" : "Create Combo"}
+        title="Create Combo"
       >
         <div className="flex flex-col gap-3">
           {/* Name */}
@@ -1339,7 +879,6 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
                 activeProviders={activeProviders}
                 modelAliases={modelAliases}
                 title="Add Model to Combo"
-                kindFilter={kindFilter}
                 addedModelValues={models}
                 closeOnSelect={false}
               />
@@ -1357,7 +896,7 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
               size="sm"
               disabled={!name.trim() || !!nameError || saving}
             >
-              {saving ? "Saving..." : isEdit ? "Save" : "Create"}
+              {saving ? "Saving..." : "Create"}
             </Button>
           </div>
         </div>
