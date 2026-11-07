@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getAddedProviders, getCatalogGroups, getServiceKinds, getMediaHref } from '../../src/app/(dashboard)/dashboard/providers/addedProviders.js';
+import { getAddedProviders, getCatalogGroups, getServiceKinds, getMediaHref, groupByKind } from '../../src/app/(dashboard)/dashboard/providers/addedProviders.js';
 
 const catalog = {
   chat: { id: 'chat', name: 'Chat' },
@@ -23,5 +23,11 @@ describe('added providers', () => {
     expect(getServiceKinds({})).toEqual(['llm']);
     expect(getMediaHref('webFetch', 'multi')).toBe('/dashboard/media-providers/web');
     expect(getMediaHref('tts', 'multi')).toBe('/dashboard/media-providers/tts/multi');
+  });
+  it('groups added providers into one section per kind', () => {
+    const groups = groupByKind([catalog.chat, catalog.multi, { id: 'node', type: 'openai-compatible' }]);
+    expect(groups.map(g => [g.id, g.providers.map(p => p.id)])).toEqual([
+      ['llm', ['chat', 'multi', 'node']], ['tts', ['multi']], ['webSearch', ['multi']],
+    ]);
   });
 });

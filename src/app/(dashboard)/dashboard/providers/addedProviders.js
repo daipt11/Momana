@@ -23,3 +23,11 @@ export function getMediaHref(kind, providerId) {
     ? '/dashboard/media-providers/web'
     : `/dashboard/media-providers/${kind}/${providerId}`;
 }
+
+// One section per service kind; a provider serving several kinds shows in each.
+export function groupByKind(providers) {
+  return [{ id: 'llm', label: 'Chat' }, ...MEDIA_PROVIDER_KINDS].map(kind => ({
+    ...kind,
+    providers: providers.filter(p => getServiceKinds(p).includes(kind.id)),
+  })).filter(group => group.providers.length > 0);
+}

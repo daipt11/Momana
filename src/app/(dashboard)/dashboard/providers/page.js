@@ -11,8 +11,8 @@ import {
 } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
-import { AI_PROVIDERS, MEDIA_PROVIDER_KINDS } from "@/shared/constants/providers";
-import { getAddedProviders, getServiceKinds, getMediaHref } from "./addedProviders";
+import { AI_PROVIDERS } from "@/shared/constants/providers";
+import { getAddedProviders, getMediaHref, groupByKind } from "./addedProviders";
 import Link from "next/link";
 import { getErrorCode, getRelativeTime } from "@/shared/utils";
 import { useNotificationStore } from "@/store/notificationStore";
@@ -241,11 +241,20 @@ export default function ProvidersPage() {
           <Button onClick={() => setShowAddProvider(true)}>Add provider</Button>
         </Card>
       ) : visibleProviders.length === 0 ? <p className="text-text-muted">No providers match your search.</p> : (
-        <div className="flex flex-col gap-3">
-          {visibleProviders.map(provider => (
-            <ProviderCard key={provider.id} providerId={provider.id} provider={provider} stats={getProviderStats(provider.id)} onToggle={active => handleToggleProvider(provider.id, active)} />
-          ))}
-        </div>
+        groupByKind(visibleProviders).map(group => (
+          <section key={group.id} className="flex flex-col gap-3">
+            <h2 className="flex items-center gap-2 text-lg font-semibold">
+              {group.icon && <span className="material-symbols-outlined text-[20px]">{group.icon}</span>}
+              {group.label}
+              <span className="text-sm font-normal text-text-muted">({group.providers.length})</span>
+            </h2>
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+              {group.providers.map(provider => (
+                <ProviderCard key={provider.id} providerId={provider.id} provider={provider} href={group.id === "llm" ? `/dashboard/providers/${provider.id}` : getMediaHref(group.id, provider.id)} stats={getProviderStats(provider.id)} onToggle={active => handleToggleProvider(provider.id, active)} />
+              ))}
+            </div>
+          </section>
+        ))
       )}
       {showAddProvider && <AddProviderModal connections={connections} onClose={() => setShowAddProvider(false)} onCreated={node => {
         setProviderNodes(prev => [...prev, node]);
@@ -283,16 +292,15 @@ export default function ProvidersPage() {
   );
 }
 
-function ProviderCard({ providerId, provider, stats, onToggle }) {
+function ProviderCard({ providerId, provider, href, stats, onToggle }) {
   const { connected, error, errorCode, errorTime, allDisabled, total } = stats;
-  const kinds = getServiceKinds(provider);
   const iconSrc = provider.type === "anthropic-compatible" ? "/providers/anthropic-m.png"
     : provider.type === "openai-compatible" ? (provider.apiType === "responses" ? "/providers/oai-r.png" : "/providers/oai-cc.png")
     : getProviderIconSrc(providerId);
   return (
     <Card padding="sm" className={allDisabled ? "opacity-50" : ""}>
       <div className="flex items-center gap-3">
-        <Link href={`/dashboard/providers/${providerId}`} className="flex min-w-0 flex-1 items-center gap-3">
+        <Link href={href} className="flex min-w-0 flex-1 items-center gap-3">
           <ProviderIcon src={iconSrc} alt={provider.name} size={32} fallbackText={provider.textIcon || providerId.slice(0, 2).toUpperCase()} fallbackColor={provider.color} />
           <div className="min-w-0">
             <h3 className="truncate font-semibold">{provider.name || providerId}</h3>
@@ -305,13 +313,6 @@ function ProviderCard({ providerId, provider, stats, onToggle }) {
         </Link>
         {total > 0 && <Toggle size="sm" checked={!allDisabled} onChange={() => onToggle(allDisabled)} title={allDisabled ? "Enable provider" : "Disable provider"} />}
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {kinds.map(kind => kind === "llm" ? <Badge key={kind} size="sm">chat</Badge> : (
-          <Link key={kind} href={getMediaHref(kind, providerId)} className="rounded-lg border border-border px-2 py-1 text-xs text-primary hover:bg-primary/10">
-            {MEDIA_PROVIDER_KINDS.find(k => k.id === kind)?.label || kind}
-          </Link>
-        ))}
-      </div>
     </Card>
   );
 }
@@ -319,6 +320,7 @@ function ProviderCard({ providerId, provider, stats, onToggle }) {
 ProviderCard.propTypes = {
   providerId: PropTypes.string.isRequired,
   provider: PropTypes.object.isRequired,
+  href: PropTypes.string.isRequired,
   stats: PropTypes.object.isRequired,
   onToggle: PropTypes.func.isRequired,
 };
