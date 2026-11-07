@@ -94,3 +94,10 @@ describe("checkAll", () => {
     expect(max).toBeGreaterThan(1);
   });
 });
+
+describe("localDb shim", () => {
+  it("re-exports reorderCombos for the order route", async () => {
+    const localDb = await import("@/lib/localDb");
+    expect(typeof localDb.reorderCombos).toBe("function");
+  });
+});
