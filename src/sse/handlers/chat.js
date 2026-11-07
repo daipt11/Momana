@@ -1,3 +1,4 @@
+import { isSupportedProvider } from "open-sse/services/provider.js";
 import "open-sse/index.js";
 
 import {
@@ -261,6 +262,9 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
   }
 
   const { provider, model } = modelInfo;
+  if (!isSupportedProvider(provider)) {
+    return errorResponse(HTTP_STATUS.BAD_REQUEST, `Provider ${provider} is not supported`);
+  }
 
   // Routing shown in the unified "▶" line (client model → provider/model)
 

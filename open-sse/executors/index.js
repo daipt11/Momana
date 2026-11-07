@@ -10,13 +10,13 @@ const executors = {
 const defaultCache = new Map();
 
 export function getExecutor(provider) {
-  if (executors[provider]) return executors[provider];
+  if (Object.hasOwn(executors, provider)) return executors[provider];
   if (!defaultCache.has(provider)) defaultCache.set(provider, new DefaultExecutor(provider));
   return defaultCache.get(provider);
 }
 
 export function hasSpecializedExecutor(provider) {
-  return !!executors[provider];
+  return Object.hasOwn(executors, provider);
 }
 
 export { BaseExecutor } from "./base.js";

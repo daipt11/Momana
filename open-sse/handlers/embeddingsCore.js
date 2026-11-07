@@ -1,3 +1,4 @@
+import { isSupportedProvider } from "../services/provider.js";
 import { createErrorResult, parseUpstreamError, formatProviderError } from "../utils/error.js";
 import { HTTP_STATUS, FETCH_CONNECT_TIMEOUT_MS } from "../config/runtimeConfig.js";
 import { getExecutor } from "../executors/index.js";
@@ -19,6 +20,9 @@ export async function handleEmbeddingsCore({
   onRequestSuccess,
 }) {
   const { provider, model } = modelInfo;
+  if (!isSupportedProvider(provider)) {
+    return createErrorResult(HTTP_STATUS.BAD_REQUEST, `Provider ${provider} is not supported`);
+  }
 
   // Validate input
   const input = body.input;

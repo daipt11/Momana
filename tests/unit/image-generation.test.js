@@ -47,7 +47,7 @@ describe("handleImageGenerationCore", () => {
 
     expect(result.success).toBe(false);
     expect(result.status).toBe(400);
-    expect(result.error).toContain("does not support image generation");
+    expect(result.error).toBe("Provider unknown-provider is not supported");
   });
 
   it("generates image with OpenAI format", async () => {

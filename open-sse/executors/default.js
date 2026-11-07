@@ -2,7 +2,7 @@ import { BaseExecutor } from "./base.js";
 
 import { PROVIDERS, PROVIDER_OAUTH } from "../config/providers.js";
 import { ANTHROPIC_API_VERSION, OPENAI_COMPAT_BASE, ANTHROPIC_COMPAT_BASE, selectAnthropicBeta, mergeAnthropicBeta } from "../providers/shared.js";
-import { resolveOpenAICompatibleApiType } from "../services/provider.js";
+import { isSupportedProvider, resolveOpenAICompatibleApiType } from "../services/provider.js";
 import {   NOUS_ATTRIBUTION } from "../config/appConstants.js";
 
 import { proxyAwareFetch } from "../utils/proxyFetch.js";
@@ -79,7 +79,8 @@ const REFRESH_GRANTS = Object.fromEntries(
 
 export class DefaultExecutor extends BaseExecutor {
   constructor(provider) {
-    super(provider, PROVIDERS[provider] || PROVIDERS.openai);
+    if (!isSupportedProvider(provider)) throw new Error(`Provider ${provider} is not supported`);
+    super(provider, Object.hasOwn(PROVIDERS, provider) ? PROVIDERS[provider] : {});
   }
 
   transformRequest(model, body, stream, credentials) {

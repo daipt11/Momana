@@ -344,7 +344,7 @@ describe("buildEmbeddingsUrl", () => {
     expect(vi.mocked(fetch)).not.toHaveBeenCalled();
     expect(result.success).toBe(false);
     expect(result.status).toBe(400);
-    expect(result.error).toMatch(/does not support embeddings/i);
+    expect(result.error).toBe("Provider gemini-cli is not supported");
   });
 
   it("antigravity (non-openai-compatible, no URL mapping) → 400", async () => {

@@ -19,14 +19,8 @@ describe("DefaultExecutor.buildHeaders() forwards client anthropic-beta", () => 
     ({ DefaultExecutor } = await import("open-sse/executors/default.js"));
   });
 
-  it("keeps unknown client flags alongside the pinned set on claude", () => {
-    const executor = new DefaultExecutor("claude");
-    const rawHeaders = { "anthropic-beta": "safeguards-2026-09-01,context-1m-2025-08-07" };
-    const flags = betaFlags(executor.buildHeaders({ apiKey: "k", rawHeaders }, true, undefined, "claude-opus-5"));
-    expect(flags).toContain("safeguards-2026-09-01");
-    expect(flags).toContain("context-1m-2025-08-07");
-    expect(flags).toContain("context-management-2025-06-27");
-    expect(new Set(flags).size).toBe(flags.length);
+  it("rejects the removed claude provider before handling credentials", () => {
+    expect(() => new DefaultExecutor("claude")).toThrow("Provider claude is not supported");
   });
 
   it("forwards client flags on anthropic-compatible Claude models", () => {

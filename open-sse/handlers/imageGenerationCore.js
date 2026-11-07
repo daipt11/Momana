@@ -1,3 +1,4 @@
+import { isSupportedProvider } from "../services/provider.js";
 import { createErrorResult, parseUpstreamError, formatProviderError } from "../utils/error.js";
 import { HTTP_STATUS } from "../config/runtimeConfig.js";
 import { refreshWithRetry } from "../services/tokenRefresh.js";
@@ -39,6 +40,9 @@ export async function handleImageGenerationCore({
   onUsage,
 }) {
   const { provider, model } = modelInfo;
+  if (!isSupportedProvider(provider)) {
+    return createErrorResult(HTTP_STATUS.BAD_REQUEST, `Provider ${provider} is not supported`);
+  }
 
   if (!body.prompt) {
     return createErrorResult(HTTP_STATUS.BAD_REQUEST, "Missing required field: prompt");
