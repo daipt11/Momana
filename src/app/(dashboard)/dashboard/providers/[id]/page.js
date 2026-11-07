@@ -8,7 +8,6 @@ import { getProviderIconSrc, markProviderIconMissing } from "@/shared/utils/prov
 import { Card, Button, Modal, CardSkeleton, OAuthModal, EditConnectionModal, ConfirmModal, Toggle, NoAuthProxyCard } from "@/shared/components";
 import { OAUTH_PROVIDERS, APIKEY_PROVIDERS, FREE_PROVIDERS, FREE_TIER_PROVIDERS, WEB_COOKIE_PROVIDERS, getProviderAlias, isOpenAICompatibleProvider, isAnthropicCompatibleProvider } from "@/shared/constants/providers";
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
-import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
 import { translate } from "@/i18n/runtime";
@@ -60,7 +59,6 @@ export default function ProviderDetailPage() {
   const [bulkUpdatingProxy, setBulkUpdatingProxy] = useState(false);
   const [providerStrategy, setProviderStrategy] = useState(null);
   const [providerStickyLimit, setProviderStickyLimit] = useState("");
-  const [modelThinking, setModelThinking] = useState({});
 
   const [suggestedModels, setSuggestedModels] = useState([]);
   const [liveModels, setLiveModels] = useState([]);
@@ -152,13 +150,6 @@ export default function ProviderDetailPage() {
   const apiKeyConnectionLabel =
     providerId === "xai" ? "xAI API Key"
     : "API Key";
-  // Resolve suffix "(level)" for a model when a thinking level is picked and the model supports it.
-  const resolveThinkingSuffix = (modelId) => {
-    const thinkingMode = modelThinking[modelId];
-    if (!thinkingMode || thinkingMode === "auto") return null;
-    const levels = getThinkingLevels(providerId, modelId);
-    return levels && levels.includes(thinkingMode) ? thinkingMode : null;
-  };
   const providerStorageAlias = isCompatible ? providerId : providerAlias;
   const providerDisplayAlias = isCompatible
     ? (providerNode?.prefix || providerId)
@@ -283,9 +274,6 @@ export default function ProviderDetailPage() {
       const override = (settingsData.providerStrategies || {})[providerId] || {};
       setProviderStrategy(override.fallbackStrategy || null);
       setProviderStickyLimit(override.stickyRoundRobinLimit != null ? String(override.stickyRoundRobinLimit) : "1");
-      // Load per-model thinking config
-      const thinkingCfg = (settingsData.providerThinking || {})[providerId] || {};
-      setModelThinking(thinkingCfg.models || {});
 
       if (nodesRes.ok) {
         let node = (nodesData.nodes || []).find((entry) => entry.id === providerId) || null;
@@ -371,37 +359,6 @@ export default function ProviderDetailPage() {
   const handleStickyLimitChange = (value) => {
     setProviderStickyLimit(value);
     saveProviderStrategy("round-robin", value);
-  };
-
-  const saveThinkingConfig = async (modelId, mode) => {
-    try {
-      const settingsRes = await fetch("/api/settings", { cache: "no-store" });
-      const settingsData = settingsRes.ok ? await settingsRes.json() : {};
-      const current = settingsData.providerThinking || {};
-      const updated = { ...current };
-      const models = { ...current[providerId]?.models };
-      if (!mode || mode === "auto") delete models[modelId];
-      else models[modelId] = mode;
-      if (Object.keys(models).length) updated[providerId] = { models };
-      else delete updated[providerId];
-      await fetch("/api/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ providerThinking: updated }),
-      });
-    } catch (error) {
-      console.log("Error saving thinking config:", error);
-    }
-  };
-
-  const handleThinkingModeChange = (modelId, mode) => {
-    setModelThinking((prev) => {
-      const updated = { ...prev };
-      if (mode === "auto") delete updated[modelId];
-      else updated[modelId] = mode;
-      return updated;
-    });
-    saveThinkingConfig(modelId, mode);
   };
 
   useEffect(() => {
@@ -1032,9 +989,6 @@ export default function ProviderDetailPage() {
           onDeleteCustomModel={(modelId) => handleDeleteCustomModel(modelId, "llm", providerStorageAlias)}
           connections={connections}
           isAnthropic={isAnthropicCompatible}
-          providerId={providerId}
-          modelThinking={modelThinking}
-          onThinkingChange={handleThinkingModeChange}
         />
       );
     }
@@ -1080,9 +1034,6 @@ export default function ProviderDetailPage() {
             isCustom
             isFree={false}
             caps={getCaps(`${providerId}/${model.id}`)}
-            thinkingSuffix={resolveThinkingSuffix(model.id)}
-            thinkingLevels={(getThinkingLevels(providerId, model.id) || []).filter((level) => level !== "none")}
-            onThinkingChange={(level) => handleThinkingModeChange(model.id, level)}
           />
         ))}
 
@@ -1108,9 +1059,6 @@ export default function ProviderDetailPage() {
               isFree={model.isFree}
               onDisable={() => handleDisableModel(model.id)}
               caps={getCaps(`${providerId}/${model.id}`)}
-              thinkingSuffix={resolveThinkingSuffix(model.id)}
-              thinkingLevels={(getThinkingLevels(providerId, model.id) || []).filter((level) => level !== "none")}
-              onThinkingChange={(level) => handleThinkingModeChange(model.id, level)}
             />
           );
         })}

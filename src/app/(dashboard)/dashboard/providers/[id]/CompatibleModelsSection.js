@@ -1,12 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import PropTypes from "prop-types";
 import { Button } from "@/shared/components";
 import { getProviderCustomModelRows } from "@/shared/utils/providerCustomModels";
-function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias, onTest, testStatus, isTesting, thinkingSuffix, thinkingLevels, onThinkingChange }) {
-  const displayModel = thinkingSuffix ? `${fullModel}(${thinkingSuffix})` : fullModel;
+function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias, onTest, testStatus, isTesting }) {
   const borderColor = testStatus === "ok"
     ? "border-green-500/40"
     : testStatus === "error"
@@ -30,19 +28,9 @@ function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias,
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate">{modelId}</p>
         <div className="flex items-center gap-1 mt-1">
-          <code className="text-xs text-text-muted font-mono bg-sidebar px-1.5 py-0.5 rounded break-all">{displayModel}</code>
+          <code className="text-xs text-text-muted font-mono bg-sidebar px-1.5 py-0.5 rounded break-all">{fullModel}</code>
         </div>
       </div>
-      {thinkingLevels.length > 0 && (
-        <select
-          aria-label={`Thinking level for ${modelId}`}
-          value={thinkingSuffix || "auto"}
-          onChange={(event) => onThinkingChange(event.target.value)}
-          className="shrink-0 rounded-md border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
-        >
-          {["auto", ...thinkingLevels].map((level) => <option key={level} value={level}>{level}</option>)}
-        </select>
-      )}
       <div className="flex shrink-0 items-center gap-1">
         {onTest && (
           <div className="relative group/btn">
@@ -62,7 +50,7 @@ function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias,
         )}
         <div className="relative group/btn">
           <button
-            onClick={() => onCopy(displayModel, `model-${modelId}`)}
+            onClick={() => onCopy(fullModel, `model-${modelId}`)}
             className="p-0.5 hover:bg-sidebar rounded text-text-muted hover:text-primary"
           >
             <span className="material-symbols-outlined text-sm">
@@ -85,7 +73,7 @@ function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias,
   );
 }
 
-export default function CompatibleModelsSection({ providerStorageAlias, providerDisplayAlias, modelAliases, customModels, copied, onCopy, onDeleteAlias, onAddCustomModel, onDeleteCustomModel, connections, isAnthropic, providerId, modelThinking = {}, onThinkingChange }) {
+export default function CompatibleModelsSection({ providerStorageAlias, providerDisplayAlias, modelAliases, customModels, copied, onCopy, onDeleteAlias, onAddCustomModel, onDeleteCustomModel, connections, isAnthropic }) {
   const [newModel, setNewModel] = useState("");
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -228,9 +216,6 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
               onTest={connections.length > 0 ? () => handleTestModel(id) : undefined}
               testStatus={modelTestResults[id]}
               isTesting={testingModelId === id}
-              thinkingLevels={(getThinkingLevels(providerId, id) || []).filter((level) => level !== "none")}
-              thinkingSuffix={(getThinkingLevels(providerId, id) || []).includes(modelThinking[id]) ? modelThinking[id] : null}
-              onThinkingChange={(level) => onThinkingChange(id, level)}
             />
           ))}
         </div>
@@ -261,7 +246,4 @@ CompatibleModelsSection.propTypes = {
     isActive: PropTypes.bool,
   })).isRequired,
   isAnthropic: PropTypes.bool,
-  providerId: PropTypes.string.isRequired,
-  modelThinking: PropTypes.object,
-  onThinkingChange: PropTypes.func.isRequired,
 };
