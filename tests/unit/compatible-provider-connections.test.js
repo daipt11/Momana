@@ -165,5 +165,7 @@ describe("compatible provider connections API", () => {
     expect(storedConnections).toHaveLength(2);
     expectCompatibleConnection(storedConnections[0], ctx.node, { apiType: "chat" });
     expectCompatibleConnection(storedConnections[1], ctx.node, { apiType: "chat" });
+    // Without an explicit priority each new key goes to the end (#1, #2), not all #1.
+    expect(storedConnections.map((c) => c.priority)).toEqual([1, 2]);
   });
 });

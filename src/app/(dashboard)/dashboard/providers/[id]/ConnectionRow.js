@@ -204,38 +204,44 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
           {authIcon}
         </span>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium truncate">{displayName}</p>
-          {secondaryDisplayName && (
-            <p className="text-xs text-text-muted truncate">{secondaryDisplayName}</p>
-          )}
-          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+            <div className="flex min-w-0 max-w-full items-center gap-1.5 sm:gap-2">
+              <span className="shrink-0 text-xs text-text-muted">#{connection.priority}</span>
+              <p className="min-w-0 truncate text-sm font-medium">{displayName}</p>
+            </div>
             <Badge variant={getStatusVariant()} size="sm" dot>
               {connection.isActive === false ? "disabled" : (effectiveStatus || "Unknown")}
             </Badge>
             <Badge variant="default" size="sm">
               {authLabel}
             </Badge>
-            {hasAnyProxy && (
-              <Badge variant={proxyBadgeVariant} size="sm">
-                Proxy
-              </Badge>
-            )}
-            {isCooldown && connection.isActive !== false && <CooldownTimer until={modelLockUntil} />}
-            {connection.lastError && connection.isActive !== false && (
-              <span className="max-w-full truncate text-xs text-red-500 sm:max-w-[300px]" title={connection.lastError}>
-                {connection.lastError}
-              </span>
-            )}
-            <span className="text-xs text-text-muted">#{connection.priority}</span>
-            {connection.globalPriority && (
-              <span className="text-xs text-text-muted">Auto: {connection.globalPriority}</span>
-            )}
-            {getOneByOneLabel() && (
-              <Badge variant={getOneByOneVariant()} size="sm">
-                {getOneByOneLabel()}
-              </Badge>
-            )}
           </div>
+          {secondaryDisplayName && (
+            <p className="text-xs text-text-muted truncate">{secondaryDisplayName}</p>
+          )}
+          {(hasAnyProxy || (isCooldown && connection.isActive !== false) || (connection.lastError && connection.isActive !== false) || !!connection.globalPriority || !!getOneByOneLabel()) && (
+            <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+              {hasAnyProxy && (
+                <Badge variant={proxyBadgeVariant} size="sm">
+                  Proxy
+                </Badge>
+              )}
+              {isCooldown && connection.isActive !== false && <CooldownTimer until={modelLockUntil} />}
+              {connection.lastError && connection.isActive !== false && (
+                <span className="max-w-full truncate text-xs text-red-500 sm:max-w-[300px]" title={connection.lastError}>
+                  {connection.lastError}
+                </span>
+              )}
+              {connection.globalPriority && (
+                <span className="text-xs text-text-muted">Auto: {connection.globalPriority}</span>
+              )}
+              {getOneByOneLabel() && (
+                <Badge variant={getOneByOneVariant()} size="sm">
+                  {getOneByOneLabel()}
+                </Badge>
+              )}
+            </div>
+          )}
           {hasAnyProxy && (
             <div className="mt-1 flex items-center gap-2 flex-wrap">
               <span className="max-w-full truncate text-[11px] text-text-muted sm:max-w-[420px]" title={proxyDisplayText}>
