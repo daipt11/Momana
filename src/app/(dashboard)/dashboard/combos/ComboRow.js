@@ -215,6 +215,7 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
             {combo.notes && <p className="mt-0.5 truncate text-xs text-text-muted" title={combo.notes}>{combo.notes}</p>}
           </div>
           <div className="flex w-full min-w-0 items-center gap-2 lg:w-auto lg:shrink-0">
+            <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-text-muted">{combo.models.length} {combo.models.length === 1 ? "model" : "models"}</span>
             <Select
               aria-label={`Routing strategy for ${combo.name}`}
               options={STRATEGY_OPTIONS}
