@@ -176,6 +176,9 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
       ) : (
         <div className="flex min-w-0 cursor-pointer flex-wrap items-center gap-2 lg:flex-nowrap" onClick={toggleFromHeader}>
           <button type="button" {...attributes} {...listeners} disabled={reorderDisabled || busy} aria-label={`Reorder ${combo.name}`} className="shrink-0 touch-none cursor-grab text-text-muted hover:text-text-main disabled:opacity-50"><span className="material-symbols-outlined text-[16px]">drag_indicator</span></button>
+          <button type="button" onClick={() => setExpanded((prev) => !prev)} aria-expanded={expanded} aria-controls={detailsId} aria-label={`${expanded ? "Collapse" : "Expand"} ${combo.name}`} className="shrink-0 rounded-md p-1 text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors">
+            <span className="material-symbols-outlined text-[18px]">{expanded ? "expand_less" : "expand_more"}</span>
+          </button>
           <div className="min-w-0 flex-1">
             {(() => {
               const hasDistinctDisplayName = Boolean(
@@ -209,19 +212,8 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
                 </div>
               );
             })()}
-            <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-text-muted" aria-label="Model fallback chain">
-              {combo.models.map((model, index) => (
-                <span key={`${model}-${index}`} className="inline-flex min-w-0 max-w-full items-center gap-1.5">
-                  {index > 0 && <span className="material-symbols-outlined text-[14px] text-text-muted" aria-hidden="true">arrow_forward</span>}
-                  <span className="truncate font-mono" title={model}>{model}</span>
-                </span>
-              ))}
-            </div>
             {combo.notes && <p className="mt-0.5 truncate text-xs text-text-muted" title={combo.notes}>{combo.notes}</p>}
           </div>
-          <button type="button" onClick={() => setExpanded((prev) => !prev)} aria-expanded={expanded} aria-controls={detailsId} aria-label={`${expanded ? "Collapse" : "Expand"} ${combo.name}`} className="shrink-0 rounded-md p-1 text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors">
-            <span className="material-symbols-outlined text-[18px]">{expanded ? "expand_less" : "expand_more"}</span>
-          </button>
           <div className="flex w-full min-w-0 items-center gap-2 lg:w-auto lg:shrink-0">
             <Select
               aria-label={`Routing strategy for ${combo.name}`}
