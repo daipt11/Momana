@@ -722,7 +722,7 @@ export default function APIPageClient({ machineId }) {
 
   if (loading) {
     return (
-      <div className="flex max-w-4xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <CardSkeleton />
         <CardSkeleton />
       </div>
@@ -733,9 +733,7 @@ export default function APIPageClient({ machineId }) {
   const tunnelFullUrl = `${tunnelPublicUrl || tunnelUrl}/v1`;
 
   return (
-    // max-w keeps label/value rows and right-edge switches within reach on wide screens; no min-height,
-    // so the sheet ends where the content ends.
-    <div className="flex max-w-4xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       {/* Endpoint Card */}
       <Card padding="none" className="p-4 sm:p-6">
         <h2 className="mb-4 text-base font-semibold text-text-main">API Endpoint</h2>
@@ -1360,7 +1358,7 @@ function SettingRow({ title, description, hint, checked, onChange, className = "
           <p className="text-sm font-medium text-text-main">{title}</p>
           {hint}
         </div>
-        {description && <p className="mt-0.5 text-[13px] text-text-muted">{description}</p>}
+        {description && <p className="max-w-prose mt-0.5 text-[13px] text-text-muted">{description}</p>}
       </div>
       {/* label names the switch for screen readers (Toggle renders no aria-label) */}
       <label className="shrink-0 cursor-pointer">

@@ -30,21 +30,19 @@ function PassthroughModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate">{modelId}</p>
 
-        <div className="flex items-center gap-1 mt-1">
-        <code className="text-xs text-text-muted font-mono bg-surface-2 px-1.5 py-0.5 rounded-md">{fullModel}</code>
-          <div className="relative group/btn">
-            <button
-              onClick={() => onCopy(fullModel, `model-${modelId}`)}
-              className="p-0.5 hover:bg-surface-2 rounded-md text-text-muted hover:text-text-main"
-            >
-              <span className="material-symbols-outlined text-sm">
-                {copied === `model-${modelId}` ? "check" : "content_copy"}
-              </span>
-            </button>
-            <span className="pointer-events-none absolute top-5 left-1/2 -translate-x-1/2 text-[11px] text-text-muted whitespace-nowrap opacity-0 group-hover/btn:opacity-100 transition-opacity">
-              {copied === `model-${modelId}` ? "Copied!" : "Copy"}
+        <div className="flex items-center gap-1.5 mt-1">
+          <code className="text-xs text-text-muted font-mono bg-surface-2 px-1.5 py-0.5 rounded-md">{fullModel}</code>
+          <button
+            type="button"
+            onClick={() => onCopy(fullModel, `model-${modelId}`)}
+            aria-label={`Copy ${fullModel}`}
+            title={copied === `model-${modelId}` ? "Copied" : `Copy ${fullModel}`}
+            className="inline-flex size-7 shrink-0 items-center justify-center rounded-[6px] text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors"
+          >
+            <span className="material-symbols-outlined text-[16px]">
+              {copied === `model-${modelId}` ? "check" : "content_copy"}
             </span>
-          </div>
+          </button>
           {onTest && (
             <div className="relative group/btn">
               <button

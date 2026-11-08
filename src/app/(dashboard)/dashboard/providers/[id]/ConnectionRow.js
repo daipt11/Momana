@@ -268,7 +268,7 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
               {authLabel}
             </Badge>
             {showApiKeyPreview && (
-              <span className="inline-flex items-center gap-1">
+              <span className="inline-flex items-center gap-1.5">
                 <span className="font-mono text-xs text-text-muted">
                   {connection.apiKeyPreview}
                 </span>
@@ -276,10 +276,10 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
                   type="button"
                   onClick={handleCopyApiKey}
                   aria-label="Copy API key"
-                  title="Copy API key"
-                  className="inline-flex size-6 items-center justify-center rounded-md text-text-muted hover:text-text-main hover:bg-surface-3 transition-colors"
+                  title={copiedKey ? "Copied" : "Copy API key"}
+                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-[6px] text-text-muted hover:text-text-main hover:bg-surface-3 transition-colors"
                 >
-                  <span className="material-symbols-outlined text-[14px]">
+                  <span className="material-symbols-outlined text-[16px]">
                     {copiedKey ? "check" : "content_copy"}
                   </span>
                 </button>

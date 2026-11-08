@@ -188,9 +188,9 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
                       <span className="min-w-0 truncate text-sm font-medium text-text-main" title={combo.displayName}>
                         {combo.displayName}
                       </span>
-                      <span className="inline-flex min-w-0 max-w-full items-center gap-1 text-text-muted">
+                      <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-text-muted">
                         <code className="truncate font-mono text-xs" title={combo.name}>{combo.name}</code>
-                        <button type="button" onClick={() => copy(combo.name, combo.id)} className="shrink-0 rounded-md p-0.5 hover:bg-surface-2 hover:text-text-main transition-colors" title="Copy combo alias" aria-label={`Copy alias ${combo.name}`}>
+                        <button type="button" onClick={() => copy(combo.name, combo.id)} className="inline-flex size-7 shrink-0 items-center justify-center rounded-[6px] hover:bg-surface-2 hover:text-text-main transition-colors" title={copied === combo.id ? "Copied" : "Copy combo alias"} aria-label={`Copy alias ${combo.name}`}>
                           <span className="material-symbols-outlined text-[16px]">{copied === combo.id ? "check" : "content_copy"}</span>
                         </button>
                       </span>
@@ -200,7 +200,7 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
                       <code className="min-w-0 truncate font-mono text-sm font-medium text-text-main" title={combo.name}>
                         {combo.name}
                       </code>
-                      <button type="button" onClick={() => copy(combo.name, combo.id)} className="shrink-0 rounded-md p-0.5 text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors" title="Copy combo alias" aria-label={`Copy alias ${combo.name}`}>
+                      <button type="button" onClick={() => copy(combo.name, combo.id)} className="inline-flex size-7 shrink-0 items-center justify-center rounded-[6px] text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors" title={copied === combo.id ? "Copied" : "Copy combo alias"} aria-label={`Copy alias ${combo.name}`}>
                         <span className="material-symbols-outlined text-[16px]">{copied === combo.id ? "check" : "content_copy"}</span>
                       </button>
                     </span>

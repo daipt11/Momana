@@ -205,7 +205,7 @@ export default function TranslatorPage() {
     }
   };
 
-  const { copy } = useCopyToClipboard();
+  const { copied, copy } = useCopyToClipboard();
 
   const handleCopy = async (id) => {
     if (!contents[id]) return;
@@ -289,7 +289,7 @@ export default function TranslatorPage() {
                 {/* Expanded content */}
                 {isExpanded && (
                   <>
-                    <div className="border border-border rounded-[6px] overflow-hidden">
+                    <div className="relative border border-border rounded-[6px] overflow-hidden">
                       <Editor
                         height="400px"
                         defaultLanguage={step.lang === "text" ? "plaintext" : "json"}
@@ -301,11 +301,22 @@ export default function TranslatorPage() {
                         theme="vs-dark"
                         options={EDITOR_OPTIONS}
                       />
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(step.id)}
+                        disabled={!content}
+                        aria-label={`Copy ${step.label} payload`}
+                        title={copied === `translator-step-${step.id}` ? "Copied" : `Copy ${step.label} payload`}
+                        className="absolute right-2 top-2 z-10 inline-flex size-7 items-center justify-center rounded-[6px] bg-surface-2 border border-border text-text-muted hover:text-text-main hover:bg-surface-3 transition-colors disabled:opacity-50"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">
+                          {copied === `translator-step-${step.id}` ? "check" : "content_copy"}
+                        </span>
+                      </button>
                     </div>
                     <div className="flex gap-2 flex-wrap">
                       <Button size="sm" variant="secondary" icon="folder_open" loading={loading[`load-${step.id}`]} onClick={() => handleLoad(step.id)}>Load</Button>
                       <Button size="sm" variant="secondary" icon="data_object" onClick={() => handleFormat(step.id)}>Format</Button>
-                      <Button size="sm" variant="secondary" icon="content_copy" onClick={() => handleCopy(step.id)}>Copy</Button>
                       {action}
                     </div>
                   </>

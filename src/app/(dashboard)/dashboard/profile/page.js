@@ -234,13 +234,13 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="w-full max-w-3xl">
+    <div className="w-full">
       <div className="flex flex-col divide-y divide-border">
         {/* Appearance & Language */}
         <section className="flex flex-col gap-4 pb-6">
           <div>
             <h2 className="text-sm font-semibold text-text-main">Appearance &amp; Language</h2>
-            <p className="text-xs text-text-muted mt-0.5">
+            <p className="max-w-prose text-xs text-text-muted mt-0.5">
               Customize how the dashboard looks and which language it uses.
             </p>
           </div>
@@ -249,7 +249,7 @@ export default function ProfilePage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-text-main">Theme</p>
-                <p className="text-xs text-text-muted mt-0.5">Switch between light, dark, or system appearance.</p>
+                <p className="max-w-prose text-xs text-text-muted mt-0.5">Switch between light, dark, or system appearance.</p>
               </div>
               <div className="inline-flex p-0.5 rounded-[6px] bg-surface-2 border border-border w-full sm:w-auto shrink-0">
                 {["light", "dark", "system"].map((option) => (
@@ -276,7 +276,7 @@ export default function ProfilePage() {
             <div className="flex flex-col gap-3 pt-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-text-main">Display language</p>
-                <p className="text-xs text-text-muted mt-0.5">Interface language for navigation and labels.</p>
+                <p className="max-w-prose text-xs text-text-muted mt-0.5">Interface language for navigation and labels.</p>
               </div>
               <button
                 type="button"
@@ -298,7 +298,7 @@ export default function ProfilePage() {
         <section className="flex flex-col gap-4 py-6">
           <div>
             <h2 className="text-sm font-semibold text-text-main">Data &amp; Storage</h2>
-            <p className="text-xs text-text-muted mt-0.5">
+            <p className="max-w-prose text-xs text-text-muted mt-0.5">
               {isRemoteHost ? "Remote instance storage and portable JSON backups." : "LocalMode SQLite database stored on this machine."}
             </p>
           </div>
@@ -312,7 +312,7 @@ export default function ProfilePage() {
             <div className="flex flex-col gap-3 pt-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-text-main">Database Backup</p>
-                <p className="text-xs text-text-muted mt-0.5">Export or restore provider connections, combos, and settings.</p>
+                <p className="max-w-prose text-xs text-text-muted mt-0.5">Export or restore provider connections, combos, and settings.</p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <Button
@@ -354,7 +354,7 @@ export default function ProfilePage() {
         <section className="flex flex-col gap-4 py-6">
           <div>
             <h2 className="text-sm font-semibold text-text-main">Security &amp; Diagnostics</h2>
-            <p className="text-xs text-text-muted mt-0.5">
+            <p className="max-w-prose text-xs text-text-muted mt-0.5">
               Control dashboard authentication and request logging.
             </p>
           </div>
@@ -363,7 +363,7 @@ export default function ProfilePage() {
             <div className="flex items-start sm:items-center justify-between gap-4">
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm text-text-main">Require login</p>
-                <p className="text-xs text-text-muted mt-0.5">
+                <p className="max-w-prose text-xs text-text-muted mt-0.5">
                   When ON, dashboard requires password. When OFF, access without login.
                 </p>
               </div>
@@ -428,7 +428,7 @@ export default function ProfilePage() {
             <div className="flex items-start sm:items-center justify-between gap-4 pt-3">
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm text-text-main">Enable Observability</p>
-                <p className="text-xs text-text-muted mt-0.5">
+                <p className="max-w-prose text-xs text-text-muted mt-0.5">
                   Record request details for inspection in the logs view.
                 </p>
               </div>
@@ -445,7 +445,7 @@ export default function ProfilePage() {
         <section className="flex flex-col gap-4 py-6">
           <div>
             <h2 className="text-sm font-semibold text-text-main">Session &amp; Process</h2>
-            <p className="text-xs text-text-muted mt-0.5">
+            <p className="max-w-prose text-xs text-text-muted mt-0.5">
               Sign out of this browser or stop the local proxy server.
             </p>
           </div>
@@ -454,7 +454,7 @@ export default function ProfilePage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-text-main">Session</p>
-                <p className="text-xs text-text-muted mt-0.5">Sign out of the dashboard on this device.</p>
+                <p className="max-w-prose text-xs text-text-muted mt-0.5">Sign out of the dashboard on this device.</p>
               </div>
               <Button
                 variant="secondary"
@@ -470,7 +470,7 @@ export default function ProfilePage() {
             <div className="flex flex-col gap-3 pt-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-text-main">Stop Proxy Server</p>
-                <p className="text-xs text-text-muted mt-0.5">Gracefully terminate the running llmcheck process.</p>
+                <p className="max-w-prose text-xs text-text-muted mt-0.5">Gracefully terminate the running llmcheck process.</p>
               </div>
               <Button
                 variant="secondary"

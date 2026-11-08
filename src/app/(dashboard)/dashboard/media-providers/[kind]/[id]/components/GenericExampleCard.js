@@ -528,27 +528,30 @@ export function GenericExampleCard({ providerId, kind }) {
         <div className="mt-1">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-1.5">
             <span className="text-xs font-semibold text-text-muted">Request</span>
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-              <button
-                onClick={() => copyCurl(curlSnippet)}
-                className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-text-main transition-colors"
-              >
-                <span className="material-symbols-outlined text-[14px]">{copiedCurl ? "check" : "content_copy"}</span>
-                {copiedCurl ? "Copied" : "Copy"}
-              </button>
             <button
+              type="button"
               onClick={handleRun}
               disabled={running || !input.trim() || !modelFull}
               className="flex w-full sm:w-auto items-center justify-center gap-1.5 px-3 py-1 rounded-md bg-surface-2 text-text-main text-xs font-medium hover:bg-surface-3 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-                <span className="material-symbols-outlined text-[14px]" style={running ? { animation: "spin 1s linear infinite" } : undefined}>
-                  play_arrow
-                </span>
-                {running ? "Running..." : "Run"}
-              </button>
-            </div>
+              <span className="material-symbols-outlined text-[14px]" style={running ? { animation: "spin 1s linear infinite" } : undefined}>
+                play_arrow
+              </span>
+              {running ? "Running..." : "Run"}
+            </button>
           </div>
-          <pre className="bg-surface-2 rounded-lg px-3 py-2.5 text-xs font-mono text-text-main overflow-x-auto whitespace-pre-wrap break-all">{curlSnippet}</pre>
+          <div className="relative">
+            <pre className="bg-surface-2 rounded-lg pl-3 pr-10 py-2.5 text-xs font-mono text-text-main overflow-x-auto whitespace-pre-wrap break-all">{curlSnippet}</pre>
+            <button
+              type="button"
+              onClick={() => copyCurl(curlSnippet)}
+              aria-label="Copy request curl"
+              title={copiedCurl ? "Copied" : "Copy request curl"}
+              className="absolute right-1.5 top-1.5 inline-flex size-7 items-center justify-center rounded-[6px] text-text-muted hover:bg-surface-3 hover:text-text-main transition-colors"
+            >
+              <span className="material-symbols-outlined text-[16px]">{copiedCurl ? "check" : "content_copy"}</span>
+            </button>
+          </div>
         </div>
 
         {/* Streaming progress */}
@@ -583,19 +586,10 @@ export function GenericExampleCard({ providerId, kind }) {
 
         {/* Response */}
         <div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-1.5">
+          <div className="flex items-center justify-between mb-1.5">
             <span className="text-xs font-semibold text-text-muted">
               Response {result && <span className="font-normal tabular-nums">{result.latencyMs}ms</span>}
             </span>
-            {result && (
-              <button
-                onClick={() => copyRes(resultJson)}
-                className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-text-main transition-colors"
-              >
-                <span className="material-symbols-outlined text-[14px]">{copiedRes ? "check" : "content_copy"}</span>
-                {copiedRes ? "Copied" : "Copy"}
-              </button>
-            )}
           </div>
           {kind === "image" && (binaryImageUrl || result?.data?.data?.[0]) && (
             <div className="mb-2">
@@ -637,9 +631,22 @@ export function GenericExampleCard({ providerId, kind }) {
               />
             </div>
           )}
-          <pre className="bg-surface-2 rounded-lg px-3 py-2.5 text-xs font-mono text-text-main overflow-x-auto whitespace-pre-wrap break-all opacity-70">
-            {result ? resultJson : exConfig.defaultResponse}
-          </pre>
+          <div className="relative">
+            <pre className="bg-surface-2 rounded-lg pl-3 pr-10 py-2.5 text-xs font-mono text-text-main overflow-x-auto whitespace-pre-wrap break-all opacity-70">
+              {result ? resultJson : exConfig.defaultResponse}
+            </pre>
+            {result && (
+              <button
+                type="button"
+                onClick={() => copyRes(resultJson)}
+                aria-label="Copy response JSON"
+                title={copiedRes ? "Copied" : "Copy response JSON"}
+                className="absolute right-1.5 top-1.5 inline-flex size-7 items-center justify-center rounded-[6px] text-text-muted hover:bg-surface-3 hover:text-text-main transition-colors"
+              >
+                <span className="material-symbols-outlined text-[16px]">{copiedRes ? "check" : "content_copy"}</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </Card>

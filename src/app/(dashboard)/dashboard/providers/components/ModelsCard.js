@@ -19,7 +19,18 @@ export function ModelRow({ model, fullModel, copied, onCopy, testStatus, isCusto
           {testStatus === "ok" ? "check_circle" : testStatus === "error" ? "cancel" : "smart_toy"}
         </span>
         <div className="flex flex-col gap-1">
-          <code className="text-xs text-text-muted font-mono bg-surface-2 px-1.5 py-0.5 rounded-md">{fullModel}</code>
+          <div className="flex items-center gap-1.5">
+            <code className="text-xs text-text-muted font-mono bg-surface-2 px-1.5 py-0.5 rounded-md">{fullModel}</code>
+            <button
+              type="button"
+              aria-label={`Copy ${fullModel}`}
+              title={copied === `model-${model.id}` ? "Copied" : `Copy ${fullModel}`}
+              onClick={() => onCopy(fullModel, `model-${model.id}`)}
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-[6px] text-text-muted hover:bg-surface-3 hover:text-text-main transition-colors"
+            >
+              <span className="material-symbols-outlined text-[16px]">{copied === `model-${model.id}` ? "check" : "content_copy"}</span>
+            </button>
+          </div>
           {model.name && <span className="text-xs text-text-muted/70 italic pl-1">{model.name}</span>}
         </div>
         {onTest && (
@@ -34,14 +45,6 @@ export function ModelRow({ model, fullModel, copied, onCopy, testStatus, isCusto
             </span>
           </div>
         )}
-        <div className="relative group/btn">
-          <button type="button" aria-label={`Copy ${model.id}`} onClick={() => onCopy(fullModel, `model-${model.id}`)} className="p-1 hover:bg-surface-3 rounded-md text-text-muted hover:text-text-main">
-            <span className="material-symbols-outlined text-[16px]">{copied === `model-${model.id}` ? "check" : "content_copy"}</span>
-          </button>
-          <span className="pointer-events-none absolute mt-1 top-6 left-1/2 -translate-x-1/2 text-xs text-text-muted whitespace-nowrap opacity-0 group-hover/btn:opacity-100 transition-opacity">
-            {copied === `model-${model.id}` ? "Copied!" : "Copy"}
-          </span>
-        </div>
         {isFree && <Badge variant="success">Free</Badge>}
         {isCustom && (
           <button onClick={onDeleteAlias} className="p-0.5 hover:bg-surface-2 rounded-md text-text-muted hover:text-danger opacity-0 group-hover:opacity-100 transition-opacity ml-auto" title="Remove custom model">

@@ -26,8 +26,19 @@ export default function ModelListRow({ modelId, fullModel, copied, onCopy, onRem
       </span>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-mono font-medium truncate">{modelId}</p>
-        <div className="flex min-w-0 items-center gap-1 mt-1">
+        <div className="flex min-w-0 items-center gap-1.5 mt-1">
           <code className="min-w-0 text-xs text-text-muted font-mono bg-surface-2 px-1.5 py-0.5 rounded-md break-all">{fullModel}</code>
+          <button
+            type="button"
+            onClick={() => onCopy(fullModel, `model-${modelId}`)}
+            aria-label={`Copy ${fullModel}`}
+            title={copied === `model-${modelId}` ? "Copied" : `Copy ${fullModel}`}
+            className="inline-flex size-7 shrink-0 items-center justify-center hover:bg-surface-3 rounded-[6px] text-text-muted hover:text-text-main transition-colors"
+          >
+            <span className="material-symbols-outlined text-[16px]">
+              {copied === `model-${modelId}` ? "check" : "content_copy"}
+            </span>
+          </button>
         </div>
         {(name && name !== modelId || caps) && (
           <div className="flex flex-wrap items-center gap-1 mt-1 text-xs text-text-muted/70">
@@ -55,21 +66,6 @@ export default function ModelListRow({ modelId, fullModel, copied, onCopy, onRem
             </span>
           </div>
         )}
-        <div className="relative group/btn">
-          <button
-            type="button"
-            onClick={() => onCopy(fullModel, `model-${modelId}`)}
-            aria-label={`Copy ${modelId}`}
-            className="inline-flex size-8 items-center justify-center hover:bg-surface-3 rounded-md text-text-muted hover:text-text-main transition-colors"
-          >
-            <span className="material-symbols-outlined text-[16px]">
-              {copied === `model-${modelId}` ? "check" : "content_copy"}
-            </span>
-          </button>
-          <span className="pointer-events-none absolute top-7 left-1/2 -translate-x-1/2 text-xs text-text-muted whitespace-nowrap opacity-0 group-hover/btn:opacity-100 transition-opacity">
-            {copied === `model-${modelId}` ? "Copied!" : "Copy"}
-          </span>
-        </div>
         <button
           type="button"
           onClick={onRemove}

@@ -825,11 +825,24 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
                 <p className="text-sm font-medium mb-2">
                   Step 1: Open this {isXaiProvider ? "Grok Build OAuth URL" : "URL"} in your browser
                 </p>
-                <div className="flex gap-2">
-                  <Input value={authData?.authUrl || ""} readOnly className="flex-1" inputClassName="font-mono text-xs" />
-                  <Button variant="secondary" icon={copied === "auth_url" ? "check" : "content_copy"} onClick={() => copy(authData?.authUrl, "auth_url")} disabled={!authData?.authUrl}>
-                    Copy
-                  </Button>
+                <div className="relative">
+                  <input
+                    value={authData?.authUrl || ""}
+                    readOnly
+                    className="w-full h-8 pl-3 pr-9 font-mono text-xs text-text-main bg-surface rounded-[6px] border border-border select-all focus:outline-none focus:border-brand-500 focus:shadow-[var(--shadow-focus)]"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Copy authorization URL"
+                    title={copied === "auth_url" ? "Copied" : "Copy authorization URL"}
+                    onClick={() => copy(authData?.authUrl, "auth_url")}
+                    disabled={!authData?.authUrl}
+                    className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex size-7 items-center justify-center rounded-[6px] text-text-muted hover:text-text-main hover:bg-surface-2 transition-colors disabled:opacity-50"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">
+                      {copied === "auth_url" ? "check" : "content_copy"}
+                    </span>
+                  </button>
                 </div>
               </div>
 
@@ -873,15 +886,20 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
               </p>
               <div className="bg-surface-2 p-4 rounded-lg mb-4">
                 <p className="text-xs text-text-muted mb-1">Login URL</p>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 text-sm font-mono break-all">{deviceLoginUrl}</code>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    icon={copied === "login_url" ? "check" : "content_copy"}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <code className="text-sm font-mono break-all">{deviceLoginUrl}</code>
+                  <button
+                    type="button"
+                    aria-label="Copy login URL"
+                    title={copied === "login_url" ? "Copied" : "Copy login URL"}
                     onClick={() => copy(deviceLoginUrl, "login_url")}
                     disabled={!deviceLoginUrl}
-                  />
+                    className="inline-flex size-7 shrink-0 items-center justify-center rounded-[6px] text-text-muted hover:text-text-main hover:bg-surface-3 transition-colors disabled:opacity-50"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">
+                      {copied === "login_url" ? "check" : "content_copy"}
+                    </span>
+                  </button>
                   <Button
                     size="sm"
                     variant="ghost"
@@ -898,12 +916,17 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
                   <p className="text-xs text-text-muted mb-1">Your Code</p>
                   <div className="flex items-center justify-center gap-2">
                     <p className="text-2xl font-mono font-bold text-brand-500">{deviceData.user_code}</p>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      icon={copied === "user_code" ? "check" : "content_copy"}
+                    <button
+                      type="button"
+                      aria-label="Copy user code"
+                      title={copied === "user_code" ? "Copied" : "Copy user code"}
                       onClick={() => copy(deviceData.user_code, "user_code")}
-                    />
+                      className="inline-flex size-8 shrink-0 items-center justify-center rounded-[6px] text-text-muted hover:text-text-main hover:bg-surface-2 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">
+                        {copied === "user_code" ? "check" : "content_copy"}
+                      </span>
+                    </button>
                   </div>
                 </div>
               )}

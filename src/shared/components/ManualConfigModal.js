@@ -20,22 +20,25 @@ export default function ManualConfigModal({ isOpen, onClose, title = "Manual Con
       <div className="flex flex-col gap-4">
         {configs.map((config, index) => (
           <div key={index} className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
+            <div>
               <span className="text-sm font-medium text-text-main">{config.filename}</span>
-              <Button
-                variant="ghost"
-                size="sm"
+            </div>
+            <div className="relative">
+              <pre className="px-3 py-2 pr-10 bg-surface-2 rounded-md font-mono text-xs overflow-x-auto whitespace-pre-wrap break-all max-h-60 overflow-y-auto border border-border">
+                {config.content}
+              </pre>
+              <button
+                type="button"
                 onClick={() => copyConfig(config.content, index)}
+                aria-label={`Copy ${config.filename}`}
+                title={copiedIndex === index ? "Copied" : `Copy ${config.filename}`}
+                className="absolute right-1.5 top-1.5 inline-flex size-7 items-center justify-center rounded-[6px] text-text-muted hover:bg-surface-3 hover:text-text-main transition-colors"
               >
-                <span className="material-symbols-outlined text-[14px] mr-1">
+                <span className="material-symbols-outlined text-[16px]">
                   {copiedIndex === index ? "check" : "content_copy"}
                 </span>
-                {copiedIndex === index ? "Copied!" : "Copy"}
-              </Button>
+              </button>
             </div>
-            <pre className="px-3 py-2 bg-surface-2 rounded-md font-mono text-xs overflow-x-auto whitespace-pre-wrap break-all max-h-60 overflow-y-auto border border-border">
-              {config.content}
-            </pre>
           </div>
         ))}
       </div>

@@ -451,15 +451,17 @@ export default function HermesToolCard({
                       {profiles.find((p) => p.name === activeProfile)?.command || "hermes"}
                     </code>
                     <button
+                      type="button"
                       onClick={() => copyCommand(profiles.find((p) => p.name === activeProfile)?.command || "hermes")}
-                      className={`p-0.5 rounded-md transition-colors ${
+                      aria-label="Copy command"
+                      title={copiedCommand === (profiles.find((p) => p.name === activeProfile)?.command || "hermes") ? "Copied" : "Copy command"}
+                      className={`inline-flex size-7 shrink-0 items-center justify-center rounded-[6px] transition-colors ${
                         copiedCommand === (profiles.find((p) => p.name === activeProfile)?.command || "hermes")
                           ? "text-success"
-                          : "text-text-muted hover:text-text-main"
+                          : "text-text-muted hover:text-text-main hover:bg-surface-2"
                       }`}
-                      title="Copy command"
                     >
-                      <span className="material-symbols-outlined text-[16px] text-text-muted">
+                      <span className="material-symbols-outlined text-[16px]">
                         {copiedCommand === (profiles.find((p) => p.name === activeProfile)?.command || "hermes") ? "check" : "content_copy"}
                       </span>
                     </button>
