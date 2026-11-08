@@ -128,7 +128,7 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
             onChange={(e) => setNewModel(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleAdd()}
             placeholder={isAnthropic ? "claude-3-opus-20240229" : "gpt-4o"}
-            className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
+            className="w-full px-3 py-2 text-sm border border-border rounded-md bg-surface focus:outline-none focus:border-brand-500"
           />
         </div>
         <Button size="sm" icon="add" onClick={handleAdd} disabled={!newModel.trim() || adding}>
@@ -146,7 +146,7 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
       )}
 
       {visibleModels.length > 0 && (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           {visibleModels.map(({ id, alias, source, name }) => (
             <ModelListRow
               key={`${source}-${providerStorageAlias}/${id}`}
@@ -167,10 +167,12 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
       )}
       {children}
       {Object.entries(modelTestErrors).map(([modelId, error]) => (
-        <div key={modelId}>
-          <button type="button" aria-label={`Dismiss error for ${modelId}`} className="float-right px-2 text-text-muted" onClick={() => setModelTestErrors((prev) => { const next = { ...prev }; delete next[modelId]; return next; })}>×</button>
-          <p className="text-xs font-medium break-words">{modelId}</p>
-          <p className="text-xs text-red-500 break-words whitespace-pre-wrap">{error}</p>
+        <div key={modelId} className="rounded-lg border border-border bg-surface-2 p-3">
+          <button type="button" aria-label={`Dismiss error for ${modelId}`} className="float-right p-1 rounded-md text-text-muted hover:text-text-main hover:bg-surface-3 transition-colors" onClick={() => setModelTestErrors((prev) => { const next = { ...prev }; delete next[modelId]; return next; })}>
+            <span className="material-symbols-outlined text-[16px]">close</span>
+          </button>
+          <p className="text-xs font-mono font-medium break-words">{modelId}</p>
+          <p className="text-xs text-danger break-words whitespace-pre-wrap mt-0.5">{error}</p>
         </div>
       ))}
     </div>

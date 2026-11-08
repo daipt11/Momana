@@ -122,7 +122,7 @@ export default function ProviderDetailPage() {
     ? {
         id: providerNode.id,
         name: providerNode.name || (providerNode.type === "anthropic-compatible" ? "Anthropic Compatible" : "OpenAI Compatible"),
-        color: providerNode.type === "anthropic-compatible" ? "#D97757" : "#10A37F",
+        color: providerNode.type === "anthropic-compatible" ? "var(--color-brand-500)" : "var(--color-text-muted)",
         textIcon: providerNode.type === "anthropic-compatible" ? "AC" : "OC",
         apiType: providerNode.apiType,
         baseUrl: providerNode.baseUrl,
@@ -615,10 +615,12 @@ export default function ProviderDetailPage() {
           [connection.id]: { state: "testing", error: null },
         }));
 
+        const startedAt = Date.now();
         try {
           const res = await fetch(`/api/providers/${connection.id}/test`, { method: "POST" });
           const data = await res.json();
           const valid = !!data.valid;
+          const latencyMs = data.latencyMs ?? (Date.now() - startedAt);
 
           if (valid) {
             passed += 1;
@@ -626,11 +628,25 @@ export default function ProviderDetailPage() {
             failed += 1;
           }
 
+          setConnections((prev) =>
+            prev.map((c) =>
+              c.id === connection.id
+                ? {
+                    ...c,
+                    testStatus: valid ? "active" : "error",
+                    lastError: valid ? null : (data.error || c.lastError),
+                    latencyMs,
+                  }
+                : c,
+            ),
+          );
+
           setOneByOneResults((prev) => ({
             ...prev,
             [connection.id]: {
               state: valid ? "success" : "failed",
               error: valid ? null : (data.error || null),
+              latencyMs,
             },
           }));
         } catch (error) {
@@ -848,7 +864,7 @@ export default function ProviderDetailPage() {
   };
 
   const connectionsList = (
-    <div className="flex min-w-0 flex-col divide-y divide-black/[0.03] dark:divide-white/[0.03] max-h-[500px] overflow-y-auto pr-1">
+    <div className="flex min-w-0 flex-col divide-y divide-border-subtle max-h-[500px] overflow-y-auto pr-1">
       {connections
         .map((conn, index) => (
           <div key={conn.id} className="flex min-w-0 items-stretch">
@@ -902,12 +918,12 @@ export default function ProviderDetailPage() {
       onClose={closeBulkProxyModal}
       title={`Apply Proxy (${connections.length} connections)`}
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <div className="flex flex-col">
           <button
             onClick={handleApplyOneToOne}
             disabled={bulkUpdatingProxy || activePools.length === 0}
-            className="flex items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center gap-2 rounded-md px-3 py-2 text-left transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span className="material-symbols-outlined text-text-muted text-[18px]">sync_alt</span>
             <span className="text-sm text-text-main">One-to-one (rotate)</span>
@@ -915,7 +931,7 @@ export default function ProviderDetailPage() {
           <button
             onClick={() => handleApplySinglePool(null)}
             disabled={bulkUpdatingProxy}
-            className="flex items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center gap-2 rounded-md px-3 py-2 text-left transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span className="material-symbols-outlined text-text-muted text-[18px]">link_off</span>
             <span className="text-sm text-text-main">None (unbind all)</span>
@@ -925,12 +941,12 @@ export default function ProviderDetailPage() {
               key={pool.id}
               onClick={() => handleApplySinglePool(pool.id)}
               disabled={bulkUpdatingProxy || pool.isActive !== true}
-              className="flex items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex items-center gap-2 rounded-md px-3 py-2 text-left transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-text-muted text-[18px]">lan</span>
               <span className="truncate text-sm text-text-main">{pool.name}</span>
               {pool.isActive !== true && (
-                <span className="text-[10px] text-text-muted">(inactive)</span>
+                <span className="text-xs text-text-muted">(inactive)</span>
               )}
             </button>
           ))}
@@ -1035,10 +1051,10 @@ export default function ProviderDetailPage() {
                     onClick={async () => {
                       await handleAddCustomModel(m.id, "llm", providerStorageAlias);
                     }}
-                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-black/10 dark:border-white/10 text-xs text-text-muted hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-colors"
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-border-subtle text-xs font-mono text-text-muted hover:text-text-main hover:border-brand-500/40 hover:bg-surface-3 transition-colors"
                     title={`${m.name} · ${(m.contextLength / 1000).toFixed(0)}k ctx`}
                   >
-                    <span className="material-symbols-outlined text-[13px]">add</span>
+                    <span className="material-symbols-outlined text-[14px]">add</span>
                     {m.id.split("/").pop()}
                   </button>
                 ))}
@@ -1050,16 +1066,16 @@ export default function ProviderDetailPage() {
         {/* Disabled models — restorable */}
         {disabledDisplayModels.length > 0 && (
           <div className="w-full mt-2">
-            <p className="text-xs text-text-muted mb-2">Disabled models ({disabledDisplayModels.length}):</p>
+            <p className="text-xs text-text-muted mb-2 tabular-nums">Disabled models ({disabledDisplayModels.length}):</p>
             <div className="flex flex-wrap gap-2">
               {disabledDisplayModels.map((m) => (
                 <button
                   key={m.id}
                   onClick={() => handleEnableModel(m.id)}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-dashed border-black/10 dark:border-white/10 text-xs text-text-muted hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-colors"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-dashed border-border-subtle text-xs font-mono text-text-muted hover:text-text-main hover:border-brand-500/40 hover:bg-surface-3 transition-colors"
                   title="Restore model"
                 >
-                  <span className="material-symbols-outlined text-[13px]">add</span>
+                  <span className="material-symbols-outlined text-[14px]">add</span>
                   {m.id}
                 </button>
               ))}
@@ -1083,7 +1099,7 @@ export default function ProviderDetailPage() {
     return (
       <div className="text-center py-20">
         <p className="text-text-muted">Provider not found</p>
-        <Link href="/dashboard/providers" className="text-primary mt-4 inline-block">
+        <Link href="/dashboard/providers" className="text-brand-500 mt-4 inline-block">
           Back to Providers
         </Link>
       </div>
@@ -1107,15 +1123,14 @@ export default function ProviderDetailPage() {
       <div className="min-w-0">
         <Link
           href="/dashboard/providers"
-          className="inline-flex items-center gap-1 text-sm text-text-muted hover:text-primary transition-colors mb-4"
+          className="inline-flex items-center gap-1 text-sm text-text-muted hover:text-text-main transition-colors mb-4"
         >
-          <span className="material-symbols-outlined text-lg">arrow_back</span>
+          <span className="material-symbols-outlined text-[18px]">arrow_back</span>
           Back to Providers
         </Link>
         <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-4">
           <div
             className="flex size-12 shrink-0 items-center justify-center rounded-lg"
-            style={{ backgroundColor: `${providerInfo.color}15` }}
           >
             {headerImgError || !getHeaderIconPath() ? (
               <span className="text-sm font-bold" style={{ color: providerInfo.color }}>
@@ -1140,24 +1155,36 @@ export default function ProviderDetailPage() {
           </div>
           <div className="min-w-0 flex-[1_1_220px]">
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">{providerInfo.name}</h1>
+              <span className="text-base font-semibold text-text-main">{providerInfo.name}</span>
               {(providerInfo.notice?.apiKeyUrl || providerInfo.notice?.signupUrl || providerInfo.website) && (
                 <a
                   href={providerInfo.notice?.apiKeyUrl || providerInfo.notice?.signupUrl || providerInfo.website}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs text-primary hover:underline inline-flex items-center gap-1"
+                  className="text-xs text-brand-500 hover:underline inline-flex items-center gap-1"
                 >
-                  <span className="material-symbols-outlined text-sm">open_in_new</span>
+                  <span className="material-symbols-outlined text-[14px]">open_in_new</span>
                   {providerInfo.notice?.apiKeyUrl ? "Get API Key" : "Sign up / Learn more"}
                 </a>
               )}
             </div>
-            <p className="break-all text-text-muted">
-              {isCompatible && providerNode
-                ? `${isAnthropicCompatible ? "Messages API" : (providerNode.apiType === "responses" ? "Responses API" : "Chat Completions")} · ${(providerNode.baseUrl || "").replace(/\/$/, "")}/${isAnthropicCompatible ? "messages" : (providerNode.apiType === "responses" ? "responses" : "chat/completions")}`
-                : `${connections.length} connection${connections.length === 1 ? "" : "s"}`}
-            </p>
+            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-text-muted">
+              {isCompatible && providerNode ? (
+                <>
+                  <span>
+                    {isAnthropicCompatible ? "Messages API" : (providerNode.apiType === "responses" ? "Responses API" : "Chat Completions")}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <code className="font-mono break-all text-text-muted">
+                    {(providerNode.baseUrl || "").replace(/\/$/, "")}/{isAnthropicCompatible ? "messages" : (providerNode.apiType === "responses" ? "responses" : "chat/completions")}
+                  </code>
+                </>
+              ) : (
+                <span className="tabular-nums">
+                  {connections.length} connection{connections.length === 1 ? "" : "s"}
+                </span>
+              )}
+            </div>
           </div>
           {isCompatible && providerNode && (
             <div className="flex shrink-0 items-center gap-2 sm:ml-auto">
@@ -1173,24 +1200,25 @@ export default function ProviderDetailPage() {
       </div>
 
       {providerInfo.deprecated && (
-        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-yellow-500/10 border border-yellow-500/30">
-          <span className="material-symbols-outlined text-[16px] text-yellow-500 mt-0.5 shrink-0">warning</span>
-          <p className="text-xs text-red-600 dark:text-yellow-400 leading-relaxed">{providerInfo.deprecationNotice}</p>
+        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-2 border border-border">
+          <span className="material-symbols-outlined text-[16px] text-warning mt-0.5 shrink-0">warning</span>
+          <p className="text-xs text-text-muted leading-relaxed">{providerInfo.deprecationNotice}</p>
         </div>
       )}
 
       {providerInfo.notice?.text && !providerInfo.deprecated && (
-        <div className="flex flex-col gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 sm:flex-row sm:items-center">
-          <span className="material-symbols-outlined text-[16px] text-blue-500 shrink-0">info</span>
-          <p className="min-w-0 flex-1 text-xs leading-relaxed text-blue-600 dark:text-blue-400">{providerInfo.notice.text}</p>
+        <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2 sm:flex-row sm:items-center">
+          <span className="material-symbols-outlined text-[16px] text-info shrink-0">info</span>
+          <p className="min-w-0 flex-1 text-xs leading-relaxed text-info">{providerInfo.notice.text}</p>
           {providerInfo.notice.apiKeyUrl && (
             <a
               href={providerInfo.notice.apiKeyUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex justify-center rounded bg-blue-500 px-2 py-1 text-xs font-medium text-white transition-colors hover:bg-blue-600 sm:py-0.5"
+              className="inline-flex items-center justify-center gap-1 rounded-md bg-surface-3 px-2.5 py-1 text-xs font-medium text-text-main transition-colors hover:bg-surface-2"
             >
-              Get API Key →
+              <span>Get API Key</span>
+              <span className="material-symbols-outlined text-[14px]">open_in_new</span>
             </a>
           )}
         </div>
@@ -1202,8 +1230,11 @@ export default function ProviderDetailPage() {
       ) : (
         <Card>
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-lg font-semibold">Connections</h2>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-base font-semibold">Connections</h2>
+              <span className="text-xs text-text-muted tabular-nums">({connections.length})</span>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3 tabular-nums">
               {connections.length > 0 && proxyPools.length > 0 && (
                 <Button size="sm" variant="secondary" icon="lan" onClick={() => setShowBulkProxyModal(true)}>
                   Apply Proxy
@@ -1212,7 +1243,7 @@ export default function ProviderDetailPage() {
               {connections.length > 0 && (
                 <>
                   <Button size="sm" variant="secondary" icon="sync" onClick={handleRunOneByOneTest} disabled={oneByOneRunning}>
-                    {oneByOneRunning ? "Testing Connection One-by-One..." : "Test Connection One-by-One"}
+                    {oneByOneRunning ? "Testing..." : "Test Connections"}
                   </Button>
                   {oneByOneRunning && (
                     <Button size="sm" variant="ghost" icon="stop" onClick={handleStopOneByOneTest} disabled={oneByOneStopping}>
@@ -1233,7 +1264,7 @@ export default function ProviderDetailPage() {
                       value={providerStickyLimit}
                       onChange={(e) => handleStickyLimitChange(e.target.value)}
                       placeholder="1"
-                      className="w-14 px-2 py-1 text-xs border border-border rounded-md bg-background focus:outline-none focus:border-primary"
+                      className="w-14 px-2 py-1 text-xs border border-border rounded-md bg-surface focus:outline-none focus:border-brand-500 tabular-nums"
                     />
                   </div>
                 )}
@@ -1244,13 +1275,13 @@ export default function ProviderDetailPage() {
           {connections.length > 0 && (
             <>
               {oneByOneSummary && (
-                <div className="mb-4 rounded-lg border border-black/10 bg-black/[0.02] px-3 py-2 text-xs text-text-muted dark:border-white/10 dark:bg-white/[0.03]">
+                <div className="mb-4 rounded-lg border border-border-subtle bg-surface-2 px-3 py-2 text-xs text-text-muted tabular-nums">
                   <div className="flex flex-wrap items-center gap-3">
                     <span>Total: {oneByOneSummary.total}</span>
                     <span>Completed: {oneByOneSummary.completed}</span>
-                    <span>Passed: {oneByOneSummary.passed}</span>
-                    <span>Failed: {oneByOneSummary.failed}</span>
-                    {oneByOneSummary.stopped && <span className="text-amber-600 dark:text-amber-400">Stopped</span>}
+                    <span className="text-success">Passed: {oneByOneSummary.passed}</span>
+                    {oneByOneSummary.failed > 0 && <span className="text-danger">Failed: {oneByOneSummary.failed}</span>}
+                    {oneByOneSummary.stopped && <span className="text-warning">Stopped</span>}
                     {oneByOneRunning && oneByOneCurrentConnectionId && (
                       <span>Running: {connections.find((conn) => conn.id === oneByOneCurrentConnectionId)?.name || oneByOneCurrentConnectionId}</span>
                     )}
@@ -1261,7 +1292,7 @@ export default function ProviderDetailPage() {
             </>
           )}
 
-          <div className={`${connections.length > 0 ? "mt-4" : ""} grid grid-cols-1 gap-2 sm:flex`}>
+          <div className={`${connections.length > 0 ? "mt-4 pt-3 border-t border-border-subtle" : ""} grid grid-cols-1 gap-2 sm:flex`}>
             {connections.length === 0 && <p className="text-sm text-text-muted sm:mr-auto sm:self-center">No connections yet</p>}
             {hasDualAuthModes ? (
               <>
@@ -1288,7 +1319,7 @@ export default function ProviderDetailPage() {
       <Card>
         <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <h2 className="text-lg font-semibold">
+            <h2 className="text-base font-semibold">
               {"Available Models"}
             </h2>
           </div>
@@ -1316,10 +1347,12 @@ export default function ProviderDetailPage() {
         </div>
         {renderModelsSection()}
         {Object.entries(modelsTestErrors).map(([modelId, modelsTestError]) => (
-          <div key={modelId} className="mt-3">
-            <button type="button" aria-label={`Dismiss error for ${modelId}`} className="float-right px-2 text-text-muted" onClick={() => setModelsTestErrors((prev) => { const next = { ...prev }; delete next[modelId]; return next; })}>×</button>
-            <p className="text-xs font-medium break-words">{modelId}</p>
-            <p className="text-xs text-red-500 break-words whitespace-pre-wrap">{modelsTestError}</p>
+          <div key={modelId} className="mt-3 rounded-lg border border-border bg-surface-2 p-3">
+            <button type="button" aria-label={`Dismiss error for ${modelId}`} className="float-right p-1 rounded-md text-text-muted hover:text-text-main hover:bg-surface-3 transition-colors" onClick={() => setModelsTestErrors((prev) => { const next = { ...prev }; delete next[modelId]; return next; })}>
+              <span className="material-symbols-outlined text-[16px]">close</span>
+            </button>
+            <p className="text-xs font-mono font-medium break-words">{modelId}</p>
+            <p className="text-xs text-danger break-words whitespace-pre-wrap mt-0.5">{modelsTestError}</p>
             {/RegionError|hosted in China|regionNotAllowed/i.test(modelsTestError) && (() => {
               const str = typeof modelsTestError === "string" ? modelsTestError : JSON.stringify(modelsTestError);
               const linkMatch = str.match(/https:\/\/opencode\.ai\/workspace\/[^\s"')]+/);
@@ -1336,10 +1369,10 @@ export default function ProviderDetailPage() {
                     href={targetUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-600 hover:bg-amber-500/20 dark:text-amber-400 transition-colors"
+                    className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-0.5 text-xs font-medium text-warning hover:bg-surface-2 dark:text-warning transition-colors"
                   >
                     <span>Allow China-hosted models</span>
-                    <span className="material-symbols-outlined text-[13px]">open_in_new</span>
+                    <span className="material-symbols-outlined text-[14px]">open_in_new</span>
                   </a>
                 </div>
               );

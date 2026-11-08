@@ -1,21 +1,21 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Card, Button } from "@/shared/components";
+import { Card, Button, Badge } from "@/shared/components";
 import { CONSOLE_LOG_CONFIG } from "@/shared/constants/config";
 
 const LOG_LEVEL_COLORS = {
-  LOG: "text-green-400",
-  INFO: "text-blue-400",
-  WARN: "text-yellow-400",
-  ERROR: "text-red-400",
-  DEBUG: "text-purple-400",
+  LOG: "text-zinc-300",
+  INFO: "text-info",
+  WARN: "text-warning",
+  ERROR: "text-danger",
+  DEBUG: "text-zinc-400",
 };
 
 function colorLine(line) {
   const match = line.match(/\[(\w+)\]/g);
   const levelTag = match ? match[1]?.replace(/\[|\]/g, "") : null;
-  const color = LOG_LEVEL_COLORS[levelTag] || "text-green-400";
+  const color = LOG_LEVEL_COLORS[levelTag] || "text-zinc-300";
   return <span className={color}>{line}</span>;
 }
 
@@ -69,19 +69,32 @@ export default function ConsoleLogClient() {
   }, [logs]);
 
   return (
-    <div className="">
-      <Card>
-        <div className="flex items-center justify-end px-4 pt-3 pb-2">
-          <Button size="sm" variant="outline" icon="delete" onClick={handleClear}>
-            Clear
-          </Button>
+    <div className="flex flex-col gap-4">
+      <Card padding="none" className="overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+          <div className="flex items-center gap-2 text-xs text-text-muted tabular-nums">
+            <span className="material-symbols-outlined text-[16px] text-text-muted">terminal</span>
+            <span>{logs.length} lines</span>
+            <span aria-hidden="true">·</span>
+            <span>Max {CONSOLE_LOG_CONFIG.maxLines}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant={connected ? "success" : "default"} dot size="md">
+              {connected ? "Connected" : "Disconnected"}
+            </Badge>
+            <Button size="sm" variant="secondary" icon="delete" onClick={handleClear}>
+              Clear
+            </Button>
+          </div>
         </div>
+
+        {/* taste-skill-ignore: literal server console log output requires monospace */}
         <div
           ref={logRef}
-          className="bg-black rounded-b-lg p-4 text-xs font-mono h-[calc(100vh-220px)] overflow-y-auto"
+          className="bg-[#0f1113] p-4 text-xs font-mono h-[calc(100vh-230px)] overflow-y-auto custom-scrollbar"
         >
           {logs.length === 0 ? (
-            <span className="text-text-muted">No console logs yet.</span>
+            <span className="text-zinc-400 font-sans">No console logs yet.</span>
           ) : (
             <div className="space-y-0.5">
               {logs.map((line, i) => (

@@ -1,3 +1,14 @@
+# Unreleased
+
+## Features
+- **Dashboard**: redesign the dashboard as "llmcheck" — framed-sheet shell (tinted sidebar + top bar, content on a bordered sheet, no resting shadows), IBM Plex Sans/Mono, teal accent replacing the orange brand, light and dark tokens with text contrast >= 4.5:1
+- **Dashboard**: collapsible sidebar (228px ↔ 60px icon rail), persisted in localStorage and applied before first paint
+- **Dashboard**: restyle every page — provider rows with worded status, account and model counts; usage by provider shows display names instead of node ids; combos show the fallback chain inline with a collapsible strategy reference; endpoint and API keys as aligned rows
+
+## Fixes
+- **Dashboard**: icon size classes were ignored because the Material Symbols rule sat outside a Tailwind layer; move global rules into `@layer base`
+- **Dashboard**: accessibility — inputs/selects associate their labels and errors, modals trap focus, close on Escape and restore focus, decorative icons are hidden from screen readers, emoji glyphs replaced with icons
+
 # v0.5.112 (2026-10-28)
 
 ## Features

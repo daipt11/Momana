@@ -167,9 +167,9 @@ export default function ToolDetailClient({ toolId, machineId }) {
   // Guard removed/unknown tools (e.g. disabled Cowork) to avoid crash on direct URL.
   if (!tool) {
     return (
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-1 sm:px-0">
+      <div className="flex w-full flex-col gap-6">
         <Link href="/dashboard/cli-tools" className="inline-flex items-center gap-1 text-sm text-text-muted hover:text-primary w-fit">
-          <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+          <span className="material-symbols-outlined text-[18px] text-text-muted">arrow_back</span>
           Back to CLI Tools
         </Link>
         <p className="text-sm text-text-muted">Tool not found or disabled.</p>
@@ -178,14 +178,13 @@ export default function ToolDetailClient({ toolId, machineId }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-1 sm:px-0">
-      <Link href="/dashboard/cli-tools" className="inline-flex items-center gap-1 text-sm text-text-muted hover:text-primary w-fit">
-        <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-        Back to CLI Tools
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold text-text-main sm:text-2xl">{tool.name}</h1>
-        <p className="text-sm text-text-muted">{tool.description}</p>
+    <div className="flex w-full flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link href="/dashboard/cli-tools" className="inline-flex items-center gap-1 text-xs font-medium text-text-muted hover:text-text-main transition-colors w-fit">
+          <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+          Back to CLI Tools
+        </Link>
+        <span className="text-xs text-text-muted">{tool.name}</span>
       </div>
       {loading ? <CardSkeleton /> : renderToolCard()}
     </div>

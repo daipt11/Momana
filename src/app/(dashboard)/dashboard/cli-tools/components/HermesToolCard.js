@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Card, Button, ModelSelectModal, ManualConfigModal } from "@/shared/components";
+import { Badge, Card, Button, ModelSelectModal, ManualConfigModal } from "@/shared/components";
 import Image from "next/image";
 import BaseUrlSelect from "./BaseUrlSelect";
 import { rememberEndpoint, readPresets } from "./cliEndpointPresets";
@@ -70,9 +70,9 @@ export default function HermesToolCard({
   };
 
   const STATUS_DOT = {
-    configured: "bg-green-500",
-    other: "bg-blue-500",
-    not_configured: "bg-yellow-500",
+    configured: "bg-success",
+    other: "bg-info",
+    not_configured: "bg-warning",
   };
   const STATUS_LABEL = {
     configured: "Connected",
@@ -166,7 +166,7 @@ export default function HermesToolCard({
       } else {
         setMessage({ type: "error", text: data.error || "Failed to load Hermes settings" });
         if (res.status === 404) {
-          // Profile disappeared (e.g. deleted in another tab) — fall back to default.
+          // Profile disappeared (e.g. deleted in another tab), fall back to default.
           fetchProfiles();
           setActiveProfile("default");
         }
@@ -237,10 +237,10 @@ export default function HermesToolCard({
     }
   };
 
-  // Endpoint + API key across every profile. Each profile keeps its own model — only
+  // Endpoint + API key across every profile. Each profile keeps its own model; only
   // profiles already routed through 9router are refreshed, the rest are reported.
   // The endpoint field mirrors whatever the active profile currently points at, so it can
-  // hold a foreign provider URL (openrouter, ...) — propagating that to every profile would
+  // hold a foreign provider URL (openrouter, ...) so propagating that to every profile would
   // be a mistake, hence the known-endpoint guard.
   const handleApplyAll = async () => {
     const endpoint = getEffectiveBaseUrl();
@@ -250,7 +250,7 @@ export default function HermesToolCard({
     if (!isKnown) {
       setMessage({
         type: "error",
-        text: `"${endpoint}" is not a 9router endpoint. Select the local, tunnel, Tailscale or a saved 9router endpoint before applying to all profiles.`,
+        text: `"${endpoint}" is not a llmcheck endpoint. Select the local, tunnel, Tailscale or a saved llmcheck endpoint before applying to all profiles.`,
       });
       return;
     }
@@ -275,7 +275,7 @@ export default function HermesToolCard({
         if (skipped.length === 0) {
           setMessage({ type: "success", text: `Endpoint and API key applied to ${data.updated} profile(s).` });
         } else {
-          const detail = skipped.map((r) => `${r.profile} — ${r.reason || r.status}`).join("; ");
+          const detail = skipped.map((r) => `${r.profile}: ${r.reason || r.status}`).join("; ");
           setMessage({
             type: data.updated > 0 ? "success" : "error",
             text: `Updated ${data.updated} profile(s), skipped ${skipped.length}: ${detail}`,
@@ -367,7 +367,7 @@ export default function HermesToolCard({
   };
 
   return (
-    <Card padding="xs" className="overflow-hidden">
+    <Card padding="xs" className="overflow-hidden p-5 text-sm tabular-nums">
       <div className="flex items-start justify-between gap-3 hover:cursor-pointer sm:items-center" onClick={onToggle}>
         <div className="flex min-w-0 items-center gap-3">
           <div className="size-8 flex items-center justify-center shrink-0">
@@ -375,42 +375,42 @@ export default function HermesToolCard({
           </div>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h3 className="font-medium text-sm">{tool.name}</h3>
-              {configStatus === "configured" && <span className="px-1.5 py-0.5 text-[10px] font-medium bg-green-500/10 text-green-600 dark:text-green-400 rounded-full">Connected</span>}
-              {configStatus === "not_configured" && <span className="px-1.5 py-0.5 text-[10px] font-medium bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 rounded-full">Not configured</span>}
-              {configStatus === "other" && <span className="px-1.5 py-0.5 text-[10px] font-medium bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-full">Other</span>}
+              <h3 className="font-semibold text-base">{tool.name}</h3>
+              {configStatus === "configured" && <Badge variant="success">Connected</Badge>}
+              {configStatus === "not_configured" && <Badge variant="warning">Not configured</Badge>}
+              {configStatus === "other" && <Badge variant="neutral">Other</Badge>}
               {activeProfile !== "default" && (
-                <span className="px-1.5 py-0.5 text-[10px] font-medium bg-primary/10 text-primary rounded-full font-mono" title="Hermes profile shown below">{activeProfile}</span>
+                <span className="px-1.5 py-0.5 text-xs font-medium bg-surface-3 text-text-main rounded-full" title="Hermes profile shown below">{activeProfile}</span>
               )}
             </div>
             <p className="text-xs text-text-muted truncate">{tool.description}</p>
           </div>
         </div>
-        <span className={`material-symbols-outlined text-text-muted text-[20px] transition-transform ${isExpanded ? "rotate-180" : ""}`}>expand_more</span>
+        <span className={`material-symbols-outlined text-text-muted text-[18px] transition-transform ${isExpanded ? "rotate-180" : ""}`}>expand_more</span>
       </div>
 
       {isExpanded && (
-        <div className="mt-4 pt-4 border-t border-border flex flex-col gap-4">
+        <div className="mt-6 pt-6 border-t border-border flex flex-col gap-4">
           {checking && (
             <div className="flex items-center gap-2 text-text-muted">
-              <span className="material-symbols-outlined animate-spin">progress_activity</span>
+              <span className="material-symbols-outlined animate-spin text-[16px] text-text-muted">progress_activity</span>
               <span>Checking Hermes Agent...</span>
             </div>
           )}
 
           {!checking && hermesStatus && !hermesStatus.installed && (
             <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-3 p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
+              <div className="flex flex-col gap-3 p-4 bg-surface-2 border border-border rounded-lg">
                 <div className="flex items-start gap-3">
-                  <span className="material-symbols-outlined text-yellow-500">warning</span>
+                  <span className="material-symbols-outlined text-warning text-[16px]">warning</span>
                   <div className="flex-1">
-                    <p className="font-medium text-yellow-600 dark:text-yellow-400">Hermes Agent not detected locally</p>
-                    <p className="text-sm text-text-muted">Install: curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash</p>
+                    <p className="font-medium text-text-main">Hermes Agent not detected locally</p>
+                    <p className="text-sm text-text-muted">Install: <code className="font-mono bg-surface-2 border border-border rounded-md px-1">curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash</code></p>
                   </div>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 pl-0 sm:pl-9">
-                  <Button variant="secondary" size="sm" onClick={() => setShowManualConfigModal(true)} className="w-full sm:w-auto !bg-yellow-500/20 !border-yellow-500/40 !text-yellow-700 dark:!text-yellow-300 hover:!bg-yellow-500/30">
-                    <span className="material-symbols-outlined text-[18px] mr-1">content_copy</span>
+                  <Button variant="secondary" size="sm" onClick={() => setShowManualConfigModal(true)} className="w-full sm:w-auto text-text-main">
+                    <span className="material-symbols-outlined text-[18px] mr-1 text-text-muted">content_copy</span>
                     Manual Config
                   </Button>
                 </div>
@@ -431,47 +431,47 @@ export default function HermesToolCard({
                         <button
                           key={p.name}
                           onClick={() => selectProfile(p.name)}
-                          title={p.isDefault ? `Default profile — ${STATUS_LABEL[status]}` : `${p.command} — ${STATUS_LABEL[status]}`}
-                          className={`flex items-center gap-1.5 px-2 py-1 rounded border text-xs transition-colors ${
+                          title={p.isDefault ? `Default profile (${STATUS_LABEL[status]})` : `${p.command} (${STATUS_LABEL[status]})`}
+                          className={`flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs transition-colors ${
                             active
                               ? "border-primary bg-primary/10 text-primary cursor-pointer"
-                              : "bg-surface border-border text-text-muted hover:text-text-main hover:border-border-hover cursor-pointer"
+                              : "bg-surface border-border text-text-muted hover:text-text-main hover:border-border cursor-pointer"
                           }`}
                         >
                           <span className={`size-1.5 rounded-full shrink-0 ${STATUS_DOT[status]}`} />
                           <span className="font-medium">{p.displayName || p.name}</span>
-                          {p.displayName && !p.isDefault && <span className="font-mono text-[10px] opacity-60">{p.name}</span>}
+                          {p.displayName && !p.isDefault && <span className="font-mono text-xs opacity-60">{p.name}</span>}
                         </button>
                       );
                     })}
                   </div>
                   <div className="flex items-center gap-2 text-xs text-text-muted">
-                    <span className="material-symbols-outlined text-[14px]">terminal</span>
-                    <code className="px-1.5 py-0.5 bg-surface/60 rounded font-mono text-[11px]">
+                    <span className="material-symbols-outlined text-[16px] text-text-muted">terminal</span>
+                    <code className="px-1.5 py-0.5 font-mono text-xs bg-surface-2 border border-border rounded-md">
                       {profiles.find((p) => p.name === activeProfile)?.command || "hermes"}
                     </code>
                     <button
                       onClick={() => copyCommand(profiles.find((p) => p.name === activeProfile)?.command || "hermes")}
-                      className={`p-0.5 rounded transition-colors ${
+                      className={`p-0.5 rounded-md transition-colors ${
                         copiedCommand === (profiles.find((p) => p.name === activeProfile)?.command || "hermes")
-                          ? "text-green-600"
+                          ? "text-success"
                           : "text-text-muted hover:text-text-main"
                       }`}
                       title="Copy command"
                     >
-                      <span className="material-symbols-outlined text-[14px]">
+                      <span className="material-symbols-outlined text-[16px] text-text-muted">
                         {copiedCommand === (profiles.find((p) => p.name === activeProfile)?.command || "hermes") ? "check" : "content_copy"}
                       </span>
                     </button>
-                    <span className="hidden sm:inline">— every profile runs as its own agent with its own model.</span>
+                    <span className="hidden sm:inline">Every profile runs as its own agent with its own model.</span>
                   </div>
                 </div>
               )}
 
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-4">
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
                   <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Select Endpoint</span>
-                  <span className="material-symbols-outlined hidden text-text-muted text-[14px] sm:inline">arrow_forward</span>
+                  <span className="material-symbols-outlined hidden text-text-muted text-[16px] sm:inline">arrow_forward</span>
                   <BaseUrlSelect
                     value={customBaseUrl || getEffectiveBaseUrl()}
                     onChange={setCustomBaseUrl}
@@ -487,8 +487,8 @@ export default function HermesToolCard({
                 {hermesStatus?.settings?.model?.base_url && (
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
                     <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Current</span>
-                    <span className="material-symbols-outlined hidden text-text-muted text-[14px] sm:inline">arrow_forward</span>
-                    <span className="min-w-0 truncate rounded bg-surface/40 px-2 py-2 text-xs text-text-muted sm:py-1.5">
+                    <span className="material-symbols-outlined hidden text-text-muted text-[16px] sm:inline">arrow_forward</span>
+                    <span className="min-w-0 truncate font-mono rounded-md bg-surface-2 px-2 py-2 text-xs text-text-muted sm:py-1.5">
                       {hermesStatus.settings.model.base_url}
                     </span>
                   </div>
@@ -496,26 +496,26 @@ export default function HermesToolCard({
 
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
                   <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">API Key</span>
-                  <span className="material-symbols-outlined hidden text-text-muted text-[14px] sm:inline">arrow_forward</span>
+                  <span className="material-symbols-outlined hidden text-text-muted text-[16px] sm:inline">arrow_forward</span>
                   <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
                 </div>
 
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
                   <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Default Model</span>
-                  <span className="material-symbols-outlined hidden text-text-muted text-[14px] sm:inline">arrow_forward</span>
+                  <span className="material-symbols-outlined hidden text-text-muted text-[16px] sm:inline">arrow_forward</span>
                   <div className="relative w-full min-w-0">
-                    <input type="text" value={selectedModel} onChange={(e) => setSelectedModel(e.target.value)} placeholder="provider/model-id" className="w-full min-w-0 pl-2 pr-7 py-2 bg-surface rounded border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5" />
-                    {selectedModel && <button onClick={() => setSelectedModel("")} className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 text-text-muted hover:text-red-500 rounded transition-colors" title="Clear"><span className="material-symbols-outlined text-[14px]">close</span></button>}
+                    <input type="text" value={selectedModel} onChange={(e) => setSelectedModel(e.target.value)} placeholder="provider/model-id" className="w-full min-w-0 pl-2 pr-7 py-2 bg-surface rounded-md border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5 font-mono" />
+                    {selectedModel && <button onClick={() => setSelectedModel("")} className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 text-text-muted hover:text-danger rounded-md transition-colors" title="Clear"><span className="material-symbols-outlined text-[16px] text-text-muted">close</span></button>}
                   </div>
-                  <button onClick={() => openModelModal("default")} disabled={!hasActiveProviders} className={`w-full sm:w-auto rounded border px-2 py-2 text-xs transition-colors sm:py-1.5 whitespace-nowrap sm:shrink-0 ${hasActiveProviders ? "bg-surface border-border text-text-main hover:border-primary cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}>Select</button>
+                  <button onClick={() => openModelModal("default")} disabled={!hasActiveProviders} className={`w-full sm:w-auto rounded-md border px-2 py-2 text-xs transition-colors sm:py-1.5 whitespace-nowrap sm:shrink-0 ${hasActiveProviders ? "bg-surface border-border text-text-main hover:border-primary cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}>Select</button>
                 </div>
 
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
                   <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Audio STT</span>
-                  <span className="material-symbols-outlined hidden text-text-muted text-[14px] sm:inline">arrow_forward</span>
-                  <label className="flex items-center gap-2 text-xs text-text-muted cursor-pointer" title="Route Hermes voice & audio transcription through 9router's /v1/audio/transcriptions — usage is tracked on this instance">
+                  <span className="material-symbols-outlined hidden text-text-muted text-[16px] sm:inline">arrow_forward</span>
+                  <label className="flex items-center gap-2 text-xs text-text-muted cursor-pointer" title="Route Hermes voice & audio transcription through llmcheck's /v1/audio/transcriptions (usage is tracked on this instance)">
                     <input type="checkbox" checked={audioEnabled} onChange={(e) => setAudioEnabled(e.target.checked)} className="w-3.5 h-3.5 accent-primary cursor-pointer shrink-0" />
-                    <span>Transcribe voice &amp; audio via 9router (per-profile)</span>
+                    <span>Transcribe voice &amp; audio via llmcheck (per-profile)</span>
                   </label>
                   <span />
                 </div>
@@ -523,12 +523,12 @@ export default function HermesToolCard({
                 {audioEnabled && (
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
                     <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">STT Model</span>
-                    <span className="material-symbols-outlined hidden text-text-muted text-[14px] sm:inline">arrow_forward</span>
+                    <span className="material-symbols-outlined hidden text-text-muted text-[16px] sm:inline">arrow_forward</span>
                     <div className="relative w-full min-w-0">
-                      <input type="text" value={sttModel} onChange={(e) => setSttModel(e.target.value)} placeholder="provider/whisper-model-id" className="w-full min-w-0 pl-2 pr-7 py-2 bg-surface rounded border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5" />
-                      {sttModel && <button onClick={() => setSttModel("")} className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 text-text-muted hover:text-red-500 rounded transition-colors" title="Clear"><span className="material-symbols-outlined text-[14px]">close</span></button>}
+                      <input type="text" value={sttModel} onChange={(e) => setSttModel(e.target.value)} placeholder="provider/whisper-model-id" className="w-full min-w-0 pl-2 pr-7 py-2 bg-surface rounded-md border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5 font-mono" />
+                      {sttModel && <button onClick={() => setSttModel("")} className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 text-text-muted hover:text-danger rounded-md transition-colors" title="Clear"><span className="material-symbols-outlined text-[16px] text-text-muted">close</span></button>}
                     </div>
-                    <button onClick={() => openModelModal("stt")} disabled={!hasActiveProviders} className={`w-full sm:w-auto rounded border px-2 py-2 text-xs transition-colors sm:py-1.5 whitespace-nowrap sm:shrink-0 ${hasActiveProviders ? "bg-surface border-border text-text-main hover:border-primary cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}>Select</button>
+                    <button onClick={() => openModelModal("stt")} disabled={!hasActiveProviders} className={`w-full sm:w-auto rounded-md border px-2 py-2 text-xs transition-colors sm:py-1.5 whitespace-nowrap sm:shrink-0 ${hasActiveProviders ? "bg-surface border-border text-text-main hover:border-primary cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}>Select</button>
                   </div>
                 )}
 
@@ -541,29 +541,29 @@ export default function HermesToolCard({
                     {HERMES_ROLES.map((role) => (
                       <div key={role.id} className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
                         <span className="truncate text-xs font-semibold text-text-main sm:text-right sm:text-sm" title={role.label}>{role.label}</span>
-                        <span className="material-symbols-outlined hidden text-text-muted text-[14px] sm:inline">arrow_forward</span>
+                        <span className="material-symbols-outlined hidden text-text-muted text-[16px] sm:inline">arrow_forward</span>
                         <div className="relative w-full min-w-0">
                           <input
                             type="text"
                             value={roleModels[role.id] || ""}
                             onChange={(e) => setRoleModels((prev) => ({ ...prev, [role.id]: e.target.value }))}
                             placeholder="inherit default"
-                            className="w-full min-w-0 pl-2 pr-7 py-2 bg-surface rounded border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5"
+                            className="w-full min-w-0 pl-2 pr-7 py-2 bg-surface rounded-md border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5"
                           />
                           {roleModels[role.id] && (
                             <button
                               onClick={() => setRoleModels((prev) => ({ ...prev, [role.id]: "" }))}
-                              className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 text-text-muted hover:text-red-500 rounded transition-colors"
+                              className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 text-text-muted hover:text-danger rounded-md transition-colors"
                               title="Clear"
                             >
-                              <span className="material-symbols-outlined text-[14px]">close</span>
+                              <span className="material-symbols-outlined text-[16px] text-text-muted">close</span>
                             </button>
                           )}
                         </div>
                         <button
                           onClick={() => openModelModal(role.id)}
                           disabled={!hasActiveProviders}
-                          className={`w-full sm:w-auto rounded border px-2 py-2 text-xs transition-colors sm:py-1.5 whitespace-nowrap sm:shrink-0 ${hasActiveProviders ? "bg-surface border-border text-text-main hover:border-primary cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}
+                          className={`w-full sm:w-auto rounded-md border px-2 py-2 text-xs transition-colors sm:py-1.5 whitespace-nowrap sm:shrink-0 ${hasActiveProviders ? "bg-surface border-border text-text-main hover:border-primary cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}
                         >
                           Select
                         </button>
@@ -575,15 +575,15 @@ export default function HermesToolCard({
               </div>
 
               {message && (
-                <div className={`flex items-center gap-2 px-2 py-1.5 rounded text-xs ${message.type === "success" ? "bg-green-500/10 text-green-600" : "bg-red-500/10 text-red-600"}`}>
-                  <span className="material-symbols-outlined text-[14px]">{message.type === "success" ? "check_circle" : "error"}</span>
+                <div className={`flex items-center gap-2 px-2 py-1.5 rounded-md text-xs ${message.type === "success" ? "bg-surface-2 text-success" : "bg-surface-2 text-danger"}`}>
+                  <span className="material-symbols-outlined text-[16px] text-text-muted">{message.type === "success" ? "check_circle" : "error"}</span>
                   <span>{message.text}</span>
                 </div>
               )}
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <Button variant="primary" size="sm" onClick={handleApply} disabled={!selectedModel || (audioEnabled && !sttModel.trim())} title={audioEnabled && !sttModel.trim() ? "Select an STT model first" : undefined} loading={applying} className="w-full sm:w-auto">
-                  <span className="material-symbols-outlined text-[14px] mr-1">save</span>Apply
+                  <span className="material-symbols-outlined text-[16px] mr-1 text-text-muted">save</span>Apply
                 </Button>
                 {profiles.length > 1 && (
                   <Button
@@ -591,17 +591,17 @@ export default function HermesToolCard({
                     size="sm"
                     onClick={handleApplyAll}
                     loading={applyingAll}
-                    title="Set the endpoint and API key on every profile that routes through 9router. Each profile keeps its own model."
+                    title="Set the endpoint and API key on every profile that routes through llmcheck. Each profile keeps its own model."
                     className="w-full sm:w-auto"
                   >
-                    <span className="material-symbols-outlined text-[14px] mr-1">groups</span>Apply to All Profiles
+                    <span className="material-symbols-outlined text-[16px] mr-1 text-text-muted">groups</span>Apply to All Profiles
                   </Button>
                 )}
                 <Button variant="outline" size="sm" onClick={handleReset} disabled={!hermesStatus?.has9Router && !hermesStatus?.has9RouterStt} loading={restoring} className="w-full sm:w-auto">
-                  <span className="material-symbols-outlined text-[14px] mr-1">restore</span>Reset
+                  <span className="material-symbols-outlined text-[16px] mr-1 text-text-muted">restore</span>Reset
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => setShowManualConfigModal(true)} className="w-full sm:w-auto">
-                  <span className="material-symbols-outlined text-[14px] mr-1">content_copy</span>Manual Config
+                  <span className="material-symbols-outlined text-[16px] mr-1 text-text-muted">content_copy</span>Manual Config
                 </Button>
               </div>
             </>
@@ -618,7 +618,7 @@ export default function HermesToolCard({
           activeProviders={activeProviders}
           modelAliases={modelAliases}
           kindFilter={modalTarget === "stt" ? "stt" : undefined}
-          title={modalTarget === "stt" ? "Select STT Model — audio transcription via 9router" : `Select Model for Hermes Agent${modalTarget !== "default" ? ` — ${HERMES_ROLES.find((r) => r.id === modalTarget)?.label || modalTarget}` : ""}`}
+          title={modalTarget === "stt" ? "Select STT Model (audio transcription via llmcheck)" : `Select Model for Hermes Agent${modalTarget !== "default" ? `: ${HERMES_ROLES.find((r) => r.id === modalTarget)?.label || modalTarget}` : ""}`}
         />
       )}
 

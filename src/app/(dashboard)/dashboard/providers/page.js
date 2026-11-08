@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import PropTypes from "prop-types";
 import {
-  Card,
   CardSkeleton,
   Badge,
   Button,
@@ -12,6 +11,7 @@ import {
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
+import { getModelsByProviderId } from "@/shared/constants/models";
 import { getAddedProviders, getMediaHref, groupByKind } from "./addedProviders";
 import Link from "next/link";
 import { getErrorCode, getRelativeTime } from "@/shared/utils";
@@ -19,27 +19,44 @@ import { useNotificationStore } from "@/store/notificationStore";
 import { useHeaderSearchStore } from "@/store/headerSearchStore";
 import AddProviderModal from "./components/AddProviderModal";
 
-function getStatusDisplay(connected, error, errorCode) {
+function getStatusDisplay(connected, error, errorCode, allDisabled, noAuth) {
+  if (allDisabled) {
+    return (
+      <Badge className="text-xs" variant="default" size="md">
+        Disabled
+      </Badge>
+    );
+  }
+  if (noAuth) {
+    return (
+      <Badge className="text-xs" variant="success" size="md" dot>
+        Connected
+      </Badge>
+    );
+  }
   const parts = [];
   if (connected > 0) {
     parts.push(
-      <Badge key="connected" variant="success" size="sm" dot>
-        {connected} Connected
+      <Badge className="text-xs" key="connected" variant="success" size="md" dot>
+        {connected > 1 ? `${connected} Connected` : "Connected"}
       </Badge>,
     );
   }
   if (error > 0) {
-    const errText = errorCode
-      ? `${error} Error (${errorCode})`
-      : `${error} Error`;
+    const errBase = error > 1 ? `${error} Error` : "Error";
+    const errText = errorCode ? `${errBase} (${errorCode})` : errBase;
     parts.push(
-      <Badge key="error" variant="error" size="sm" dot>
+      <Badge className="text-xs" key="error" variant="error" size="md" dot>
         {errText}
       </Badge>,
     );
   }
   if (parts.length === 0) {
-    return <span className="text-text-muted">No connections</span>;
+    return (
+      <Badge className="text-xs" variant="default" size="md">
+        Not tested
+      </Badge>
+    );
   }
   return parts;
 }
@@ -170,7 +187,24 @@ export default function ProvidersPage() {
       ? getRelativeTime(latestError.lastErrorAt)
       : null;
 
-    return { connected, error, total, errorCode, errorTime, allDisabled };
+    const builtInModels = getModelsByProviderId(providerId);
+    const connModels = new Set(
+      providerConnections
+        .map((c) => c.defaultModel || c.providerSpecificData?.defaultModel)
+        .filter(Boolean),
+    );
+    const modelCount =
+      builtInModels.length > 0 ? builtInModels.length : connModels.size;
+
+    return {
+      connected,
+      error,
+      total,
+      errorCode,
+      errorTime,
+      allDisabled,
+      modelCount,
+    };
   };
 
   const handleToggleProvider = async (providerId, newActive) => {
@@ -218,9 +252,14 @@ export default function ProvidersPage() {
   const addedProviders = getAddedProviders(AI_PROVIDERS, connections, providerNodes);
   const visibleProviders = addedProviders.filter(p => matchSearch(p.name));
 
+  const allStats = visibleProviders.map((p) => getProviderStats(p.id));
+  const totalAccounts = allStats.reduce((sum, s) => sum + s.total, 0);
+  const providersWithError = allStats.filter((s) => s.error > 0 && !s.allDisabled).length;
+  const connectedProviders = allStats.filter((s) => s.connected > 0 && !s.allDisabled).length;
+
   if (loading) {
     return (
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-6">
         <CardSkeleton />
         <CardSkeleton />
       </div>
@@ -229,28 +268,64 @@ export default function ProvidersPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6 px-1 sm:px-0">
-      <div className="flex justify-end gap-2">
-        <Button variant="secondary" disabled={!!testingMode || connections.length === 0} onClick={() => handleBatchTest("all")}>
-          {testingMode ? "Testing..." : "Test All"}
-        </Button>
-        <Button icon="add" onClick={() => setShowAddProvider(true)}>Add provider</Button>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
+          <span className="font-medium text-text-main tabular-nums">
+            {visibleProviders.length} provider{visibleProviders.length === 1 ? "" : "s"}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className="tabular-nums">
+            {totalAccounts} account{totalAccounts === 1 ? "" : "s"}
+          </span>
+          {connectedProviders > 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="text-success tabular-nums">
+                {connectedProviders} connected
+              </span>
+            </>
+          )}
+          {providersWithError > 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="text-danger font-medium tabular-nums">
+                {providersWithError} with error{providersWithError === 1 ? "" : "s"}
+              </span>
+            </>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" disabled={!!testingMode || connections.length === 0} onClick={() => handleBatchTest("all")}>
+            {testingMode ? "Testing..." : "Test all"}
+          </Button>
+          <Button icon="add" onClick={() => setShowAddProvider(true)}>Add provider</Button>
+        </div>
       </div>
       {addedProviders.length === 0 ? (
-        <Card className="text-center">
-          <p className="mb-4 text-text-muted">No providers added yet.</p>
-          <Button onClick={() => setShowAddProvider(true)}>Add provider</Button>
-        </Card>
-      ) : visibleProviders.length === 0 ? <p className="text-text-muted">No providers match your search.</p> : (
+        <div className="rounded-lg border border-border bg-surface p-8 text-center">
+          <p className="mb-4 text-sm text-text-muted">No providers added yet.</p>
+          <Button variant="secondary" onClick={() => setShowAddProvider(true)}>Add provider</Button>
+        </div>
+      ) : visibleProviders.length === 0 ? (
+        <div className="rounded-lg border border-border bg-surface p-8 text-center">
+          <p className="text-sm text-text-muted">No providers match your search.</p>
+        </div>
+      ) : (
         groupByKind(visibleProviders).map(group => (
-          <section key={group.id} className="flex flex-col gap-3">
-            <h2 className="flex items-center gap-2 text-lg font-semibold">
-              {group.icon && <span className="material-symbols-outlined text-[20px]">{group.icon}</span>}
-              {group.label}
-              <span className="text-sm font-normal text-text-muted">({group.providers.length})</span>
+          <section key={group.id} className="flex flex-col gap-2.5">
+            <h2 className="text-xs font-medium text-text-muted px-1">
+              {group.label} <span className="tabular-nums">({group.providers.length})</span>
             </h2>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border bg-surface overflow-hidden">
               {group.providers.map(provider => (
-                <ProviderCard key={provider.id} providerId={provider.id} provider={provider} href={group.id === "llm" ? `/dashboard/providers/${provider.id}` : getMediaHref(group.id, provider.id)} stats={getProviderStats(provider.id)} onToggle={active => handleToggleProvider(provider.id, active)} />
+                <ProviderCard
+                  key={provider.id}
+                  providerId={provider.id}
+                  provider={provider}
+                  href={group.id === "llm" ? `/dashboard/providers/${provider.id}` : getMediaHref(group.id, provider.id)}
+                  stats={getProviderStats(provider.id)}
+                  onToggle={active => handleToggleProvider(provider.id, active)}
+                />
               ))}
             </div>
           </section>
@@ -267,19 +342,19 @@ export default function ProvidersPage() {
           className="fixed inset-0 z-50 flex items-start justify-center px-3 pt-[6vh] sm:pt-[10vh]"
           onClick={() => setTestResults(null)}
         >
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+          <div className="absolute inset-0 bg-text-main/50" />
           <div
-            className="relative bg-surface border border-border rounded-xl w-full max-w-[600px] max-h-[86vh] sm:max-h-[80vh] overflow-y-auto shadow-2xl"
+            className="relative bg-surface border border-border rounded-lg w-full max-w-[600px] max-h-[86vh] sm:max-h-[80vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-3 border-b border-border bg-surface/95 backdrop-blur-sm rounded-t-xl">
-              <h3 className="font-semibold">Test Results</h3>
+            <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-3 border-b border-border bg-surface rounded-t-lg">
+              <h3 className="font-semibold text-base">Test Results</h3>
               <button
                 onClick={() => setTestResults(null)}
-                className="p-1 rounded-lg hover:bg-bg text-text-muted hover:text-text-main transition-colors"
+                className="p-1 rounded-md hover:bg-surface-2 text-text-muted hover:text-text-main transition-colors"
                 aria-label="Close test results"
               >
-                <span className="material-symbols-outlined text-lg">close</span>
+                <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             </div>
             <div className="p-5">
@@ -293,32 +368,44 @@ export default function ProvidersPage() {
 }
 
 function ProviderCard({ providerId, provider, href, stats, onToggle }) {
-  const { connected, error, errorCode, errorTime, allDisabled, total } = stats;
+  const { connected, error, errorCode, errorTime, allDisabled, total, modelCount } = stats;
   const iconSrc = provider.type === "anthropic-compatible" ? "/providers/anthropic-m.png"
     : provider.type === "openai-compatible" ? (provider.apiType === "responses" ? "/providers/oai-r.png" : "/providers/oai-cc.png")
     : getProviderIconSrc(providerId);
   return (
-    <Link href={href} className="group min-w-0">
-      <Card padding="xs" className={`h-full cursor-pointer transition-colors hover:bg-black/[0.01] dark:hover:bg-white/[0.01] ${allDisabled ? "opacity-50" : ""}`}>
-        <div className="flex min-w-0 items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <ProviderIcon src={iconSrc} alt={provider.name} size={32} fallbackText={provider.textIcon || providerId.slice(0, 2).toUpperCase()} fallbackColor={provider.color} />
-            <div className="min-w-0">
-              <h3 className="truncate font-semibold">{provider.name || providerId}</h3>
-              <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
-                {allDisabled ? <Badge size="sm">Disabled</Badge> : provider.noAuth ? <Badge variant="success" size="sm" dot>Ready</Badge> : getStatusDisplay(connected, error, errorCode)}
+    <Link href={href} className="group block min-w-0">
+      <div className={`min-w-0 px-4 py-3.5 transition-colors hover:bg-surface-2 ${allDisabled ? "opacity-55" : ""}`}>
+        <div className="flex min-w-0 items-center justify-between gap-4">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="size-8 shrink-0 flex items-center justify-center rounded-md">
+              <ProviderIcon src={iconSrc} alt={provider.name} size={28} fallbackText={provider.textIcon || providerId.slice(0, 2).toUpperCase()} fallbackColor={provider.color} />
+            </div>
+            <div className="min-w-0 flex flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+              <h3 className="truncate text-sm font-medium text-text-main">{provider.name || providerId}</h3>
+              <div className="flex items-center gap-1.5 text-xs">
+                {getStatusDisplay(connected, error, errorCode, allDisabled, provider.noAuth)}
                 {errorTime && <span className="text-text-muted">{errorTime}</span>}
               </div>
             </div>
           </div>
-          {total > 0 && (
-            // Toggle lives inside the Link: stop the click from navigating.
-            <div className="shrink-0 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggle(allDisabled); }}>
-              <Toggle size="sm" checked={!allDisabled} onChange={() => {}} title={allDisabled ? "Enable provider" : "Disable provider"} />
-            </div>
-          )}
+          <div className="flex shrink-0 items-center gap-4 sm:gap-6">
+            <span className="text-xs text-text-muted tabular-nums text-right min-w-[68px]">
+              {total} account{total === 1 ? "" : "s"}
+            </span>
+            <span className="hidden xs:inline-block sm:inline-block text-xs text-text-muted tabular-nums text-right min-w-[64px]">
+              {modelCount} model{modelCount === 1 ? "" : "s"}
+            </span>
+            {total > 0 ? (
+              // Toggle lives inside the Link: stop the click from navigating.
+              <div className="shrink-0 flex items-center" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggle(allDisabled); }}>
+                <Toggle size="sm" checked={!allDisabled} onChange={() => {}} title={allDisabled ? "Enable provider" : "Disable provider"} />
+              </div>
+            ) : (
+              <div className="w-9 shrink-0" />
+            )}
+          </div>
         </div>
-      </Card>
+      </div>
     </Link>
   );
 }
@@ -335,10 +422,10 @@ function ProviderTestResultsView({ results }) {
   if (results.error && !results.results) {
     return (
       <div className="text-center py-6">
-        <span className="material-symbols-outlined text-red-500 text-[32px] mb-2 block">
+        <span className="material-symbols-outlined text-danger text-[18px] mb-2 block">
           error
         </span>
-        <p className="text-sm text-red-400">{results.error}</p>
+        <p className="text-sm text-danger">{results.error}</p>
       </div>
     );
   }
@@ -359,15 +446,15 @@ function ProviderTestResultsView({ results }) {
       {summary && (
         <div className="flex flex-wrap items-center gap-2 text-xs mb-1 sm:gap-3">
           <span className="text-text-muted">{modeLabel} Test</span>
-          <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-medium">
+          <Badge variant="success">
             {summary.passed} passed
-          </span>
+          </Badge>
           {summary.failed > 0 && (
-            <span className="px-2 py-0.5 rounded bg-red-500/15 text-red-400 font-medium">
+            <Badge variant="error">
               {summary.failed} failed
-            </span>
+            </Badge>
           )}
-          <span className="text-text-muted sm:ml-auto">
+          <span className="text-text-muted sm:ml-auto tabular-nums">
             {summary.total} tested
           </span>
         </div>
@@ -375,10 +462,10 @@ function ProviderTestResultsView({ results }) {
       {items.map((r, i) => (
         <div
           key={r.connectionId || i}
-          className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-black/[0.03] px-3 py-2 text-xs dark:bg-white/[0.03] sm:flex-nowrap"
+          className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-surface-2 px-3 py-2 text-xs sm:flex-nowrap"
         >
           <span
-            className={`material-symbols-outlined text-[16px] ${r.valid ? "text-emerald-500" : "text-red-500"}`}
+            className={`material-symbols-outlined text-[16px] ${r.valid ? "text-success" : "text-danger"}`}
           >
             {r.valid ? "check_circle" : "error"}
           </span>
@@ -391,19 +478,13 @@ function ProviderTestResultsView({ results }) {
             </span>
           </div>
           {r.latencyMs !== undefined && (
-            <span className="shrink-0 text-text-muted font-mono tabular-nums">
+            <span className="shrink-0 text-text-muted tabular-nums">
               {r.latencyMs}ms
             </span>
           )}
-          <span
-            className={`shrink-0 text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ${
-              r.valid
-                ? "bg-emerald-500/15 text-emerald-400"
-                : "bg-red-500/15 text-red-400"
-            }`}
-          >
+          <Badge variant={r.valid ? "success" : "error"}>
             {r.valid ? "OK" : r.diagnosis?.type || "ERROR"}
-          </span>
+          </Badge>
         </div>
       ))}
       {items.length === 0 && (

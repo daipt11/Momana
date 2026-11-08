@@ -80,7 +80,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
     }
     if (usesAwsCredentialForm) {
       // Only send what the user filled in: an empty `profile` would otherwise select profile
-      // mode and shadow static keys, since detectCredentialMode prefers a profile.
+      // mode and override static keys, since detectCredentialMode prefers a profile.
       const data = {};
       if (bedrockData.profile.trim()) data.profile = bedrockData.profile.trim();
       if (bedrockData.region.trim()) data.region = bedrockData.region.trim();
@@ -232,7 +232,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
         )}
 
         {mode === "bulk" && (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             <p className="text-xs text-text-muted">
               {isCloudflareAi
                 ? <>One key per line. Format: <code>name|apiKey|accountId</code> or just <code>apiKey</code> (auto-named by index).</>
@@ -240,14 +240,19 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
               }
             </p>
             <textarea
-              className="w-full rounded border border-accent/30 bg-sidebar p-2 text-sm font-mono resize-y min-h-[140px] focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border bg-surface-2 p-2 text-sm font-mono resize-y min-h-[140px] focus:outline-none focus:border-brand-500"
               placeholder={bulkPlaceholder}
               value={bulkText}
               onChange={(e) => setBulkText(e.target.value)}
             />
             {bulkResult && (
-              <div className={`text-sm font-medium ${bulkResult.failed > 0 ? "text-yellow-400" : "text-green-400"}`}>
-                ✓ {bulkResult.success} added{bulkResult.failed > 0 ? `, ✗ ${bulkResult.failed} failed` : ""}
+              <div className={`flex items-center gap-1.5 text-sm font-medium ${bulkResult.failed > 0 ? "text-warning" : "text-success"}`}>
+                <span className="material-symbols-outlined text-[16px]">
+                  {bulkResult.failed > 0 ? "warning" : "check_circle"}
+                </span>
+                <span>
+                  {bulkResult.success} added{bulkResult.failed > 0 ? `, ${bulkResult.failed} failed` : ""}
+                </span>
               </div>
             )}
             <div className="flex gap-2">
@@ -310,7 +315,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
             {website && (
               <>
                 {" "}
-                <a href={website} target="_blank" rel="noopener noreferrer" className="text-primary underline">
+                <a href={website} target="_blank" rel="noopener noreferrer" className="text-brand-500 underline">
                   Open {website.replace(/^https?:\/\//, "")}
                 </a>
               </>
@@ -339,12 +344,12 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
           </p>
         )}
         {validationResult && (
-          <Badge variant={validationResult === "success" ? "success" : "error"}>
+          <Badge className="text-xs" variant={validationResult === "success" ? "success" : "error"}>
             {validationResult === "success" ? "Valid" : "Invalid"}
           </Badge>
         )}
         {error && (
-          <p className="text-xs text-red-500 break-words">{error}</p>
+          <p className="text-xs text-danger break-words">{error}</p>
         )}
         {isCompatible && (
           <p className="text-xs text-text-muted">
@@ -352,8 +357,8 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
           </p>
         )}
         {isCloudflareAi && (
-          <div className="bg-sidebar/50 p-4 rounded-lg border border-accent/20">
-            <h3 className="font-semibold mb-3 text-sm">Cloudflare Workers AI</h3>
+          <div className="bg-surface-2 p-5 rounded-lg border border-border">
+            <h3 className="font-semibold mb-3 text-base">Cloudflare Workers AI</h3>
             <Input
               label="Account ID"
               value={cloudflareData.accountId}
@@ -361,14 +366,14 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
               placeholder="abc123def456..."
             />
             <p className="text-xs text-text-muted mt-2">
-              Find your Account ID in the right sidebar of <a href="https://dash.cloudflare.com" target="_blank" rel="noopener noreferrer" className="text-primary underline">dash.cloudflare.com</a>
+              Find your Account ID in the right sidebar of <a href="https://dash.cloudflare.com" target="_blank" rel="noopener noreferrer" className="text-brand-500 underline">dash.cloudflare.com</a>
             </p>
           </div>
         )}
         {usesAwsCredentialForm && (
-          <div className="bg-sidebar/50 p-4 rounded-lg border border-accent/20">
-            <h3 className="font-semibold mb-3 text-sm">AWS Bedrock Credentials</h3>
-            <div className="flex flex-col gap-3">
+          <div className="bg-surface-2 p-5 rounded-lg border border-border">
+            <h3 className="font-semibold mb-3 text-base">AWS Bedrock Credentials</h3>
+            <div className="flex flex-col gap-4">
               <Input
                 label="AWS Profile (SSO — recommended)"
                 value={bedrockData.profile}
@@ -400,6 +405,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
                 value={bedrockData.sessionToken}
                 onChange={(e) => setBedrockData({ ...bedrockData, sessionToken: e.target.value })}
                 placeholder="FwoGZXIvYXdz..."
+                inputClassName="font-mono"
               />
             </div>
             <p className="text-xs text-text-muted mt-2">
@@ -409,9 +415,9 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
           </div>
         )}
         {isAzure && (
-          <div className="bg-sidebar/50 p-4 rounded-lg border border-accent/20">
-            <h3 className="font-semibold mb-3 text-sm">Azure OpenAI Configuration</h3>
-            <div className="flex flex-col gap-3">
+          <div className="bg-surface-2 p-5 rounded-lg border border-border">
+            <h3 className="font-semibold mb-3 text-base">Azure OpenAI Configuration</h3>
+            <div className="flex flex-col gap-4">
               <Input
                 label="Azure Endpoint"
                 value={azureData.azureEndpoint}

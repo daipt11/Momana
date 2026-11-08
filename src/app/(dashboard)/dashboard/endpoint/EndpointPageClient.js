@@ -1,5 +1,7 @@
 "use client";
 
+import Badge from "@/shared/components/Badge";
+
 import { useState, useEffect, useRef, useCallback } from "react";
 import PropTypes from "prop-types";
 import { Card, Button, Input, Modal, CardSkeleton, Toggle, ConfirmModal } from "@/shared/components";
@@ -696,7 +698,8 @@ export default function APIPageClient({ machineId }) {
 
   const maskKey = (fullKey) => {
     if (!fullKey || fullKey.length <= 10) return fullKey || "";
-    return fullKey.slice(0, 6) + "•".repeat(fullKey.length - 10) + fullKey.slice(-4);
+    // Fixed-length mask so the row fits a phone width; the full key is still one click away (eye button).
+    return fullKey.slice(0, 6) + "•".repeat(8) + fullKey.slice(-4);
   };
 
   const toggleKeyVisibility = (keyId) => {
@@ -719,7 +722,7 @@ export default function APIPageClient({ machineId }) {
 
   if (loading) {
     return (
-      <div className="flex flex-col gap-8">
+      <div className="flex max-w-4xl flex-col gap-6">
         <CardSkeleton />
         <CardSkeleton />
       </div>
@@ -727,18 +730,18 @@ export default function APIPageClient({ machineId }) {
   }
 
   const currentEndpoint = baseUrl;
+  const tunnelFullUrl = `${tunnelPublicUrl || tunnelUrl}/v1`;
 
   return (
-    <div className="flex flex-col gap-8">
+    // max-w keeps label/value rows and right-edge switches within reach on wide screens; no min-height,
+    // so the sheet ends where the content ends.
+    <div className="flex max-w-4xl flex-col gap-6">
       {/* Endpoint Card */}
-      <Card>
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary">api</span>
-          API Endpoint
-        </h2>
+      <Card padding="none" className="p-4 sm:p-6">
+        <h2 className="mb-4 text-base font-semibold text-text-main">API Endpoint</h2>
 
-        {/* Endpoint rows */}
-        <div className="flex flex-col gap-2">
+        {/* Endpoint rows: label column + value (mono URL or Enable) */}
+        <div className="flex flex-col">
           {/* Local */}
           <EndpointRow
             label="Local"
@@ -748,181 +751,153 @@ export default function APIPageClient({ machineId }) {
             onCopy={copy}
           />
           {/* Cloudflare Tunnel */}
-          <div className="flex items-center gap-2">
-            <span className={`text-xs font-mono px-1.5 py-0.5 rounded shrink-0 min-w-[88px] text-center ${
-              tunnelEnabled ? "bg-primary/10 text-primary" : "bg-surface-2 text-text-muted"
-            }`}>Tunnel</span>
-            {tunnelEnabled && !tunnelLoading && tunnelReachable ? (
-              <>
-                <Input value={`${tunnelPublicUrl || tunnelUrl}/v1`} readOnly className="flex-1 font-mono text-sm" />
-                <button
-                  onClick={() => copy(`${tunnelPublicUrl || tunnelUrl}/v1`, "tunnel_url")}
-                  className="p-2 hover:bg-black/5 dark:hover:bg-white/5 rounded text-text-muted hover:text-primary transition-colors shrink-0"
-                >
-                  <span className="material-symbols-outlined text-[18px]">{copied === "tunnel_url" ? "check" : "content_copy"}</span>
-                </button>
-                <button
+          {tunnelEnabled && !tunnelLoading && tunnelReachable ? (
+            <EndpointRow
+              label="Tunnel"
+              url={tunnelFullUrl}
+              copyId="tunnel_url"
+              copied={copied}
+              onCopy={copy}
+              actions={
+                <IconButton
+                  icon="power_settings_new"
+                  label="Disable Tunnel"
+                  tone="danger"
                   onClick={() => setShowDisableTunnelModal(true)}
-                  className="p-2 hover:bg-red-500/10 rounded text-red-500 transition-colors shrink-0"
-                  title="Disable Tunnel"
+                />
+              }
+            />
+          ) : (
+            <EndpointStateRow label="Tunnel">
+              {tunnelEnabled && !tunnelLoading && !tunnelReachable ? (
+                <>
+                  <StatusText tone="warning">
+                    {tunnelEverReachable ? "Tunnel reconnecting..." : "Tunnel checking..."}
+                  </StatusText>
+                  <IconButton
+                    icon="power_settings_new"
+                    label="Disable Tunnel"
+                    tone="danger"
+                    onClick={() => setShowDisableTunnelModal(true)}
+                  />
+                </>
+              ) : tunnelLoading ? (
+                <>
+                  <StatusText>{tunnelProgress || "Creating tunnel..."}</StatusText>
+                  <IconButton
+                    icon="power_settings_new"
+                    label="Stop"
+                    tone="danger"
+                    onClick={() => { setTunnelLoading(false); setTunnelProgress(""); }}
+                  />
+                </>
+              ) : tunnelStatus?.type === "error" ? (
+                <>
+                  <Button variant="secondary" icon="cloud_upload" onClick={() => setShowEnableTunnelModal(true)}>Enable</Button>
+                  <StatusText tone="danger" icon="error">{tunnelStatus.message}</StatusText>
+                </>
+              ) : tunnelChecking ? (
+                <>
+                  <StatusText>Checking...</StatusText>
+                  <IconButton
+                    icon="power_settings_new"
+                    label="Stop"
+                    tone="danger"
+                    onClick={() => setTunnelChecking(false)}
+                  />
+                </>
+              ) : (
+                <Button
+                  variant="secondary"
+                  icon="cloud_upload"
+                  onClick={() => {
+                    if (isLoginUnsafe) {
+                      setTunnelStatus({ type: "error", message: `Security required: ${unsafeReason}` });
+                      return;
+                    }
+                    if (!requireApiKey) {
+                      setTunnelStatus({ type: "error", message: "Security required: Enable \"Require API key\" before activating the tunnel." });
+                      return;
+                    }
+                    setShowEnableTunnelModal(true);
+                  }}
                 >
-                  <span className="material-symbols-outlined text-[18px]">power_settings_new</span>
-                </button>
-              </>
-            ) : tunnelEnabled && !tunnelLoading && !tunnelReachable ? (
-              <>
-                <div className="flex-1 flex items-center gap-2 px-3 py-1.5 rounded border border-amber-300 dark:border-amber-800 bg-amber-500/5 text-sm text-amber-600 dark:text-amber-400">
-                  <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>
-                  {tunnelEverReachable ? "Tunnel reconnecting..." : "Tunnel checking..."}
-                </div>
-                <button
-                  onClick={() => setShowDisableTunnelModal(true)}
-                  className="p-2 hover:bg-red-500/10 rounded text-red-500 transition-colors shrink-0"
-                  title="Disable Tunnel"
-                >
-                  <span className="material-symbols-outlined text-[18px]">power_settings_new</span>
-                </button>
-              </>
-            ) : tunnelLoading ? (
-              <>
-                <div className="flex-1 flex items-center gap-2 px-3 py-1.5 rounded border border-border bg-input text-sm text-text-muted">
-                  <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>
-                  {tunnelProgress || "Creating tunnel..."}
-                </div>
-                <button
-                  onClick={() => { setTunnelLoading(false); setTunnelProgress(""); }}
-                  className="p-2 hover:bg-red-500/10 rounded text-red-500 transition-colors shrink-0"
-                  title="Stop"
-                >
-                  <span className="material-symbols-outlined text-[18px]">power_settings_new</span>
-                </button>
-              </>
-            ) : tunnelStatus?.type === "error" ? (
-              <>
-                <div className="flex-1 flex items-center gap-2 px-3 py-1.5 rounded border border-red-300 dark:border-red-800 bg-red-500/5 text-sm text-red-600 dark:text-red-400">
-                  <span className="material-symbols-outlined text-sm">error</span>
-                  {tunnelStatus.message}
-                </div>
-                <Button size="sm" icon="cloud_upload" onClick={() => setShowEnableTunnelModal(true)}>Enable</Button>
-              </>
-            ) : tunnelChecking ? (
-              <>
-                <div className="flex-1 flex items-center gap-2 px-3 py-1.5 rounded border border-border bg-input text-sm text-text-muted">
-                  <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>
-                  Checking...
-                </div>
-                <button
-                  onClick={() => setTunnelChecking(false)}
-                  className="p-2 hover:bg-red-500/10 rounded text-red-500 transition-colors shrink-0"
-                  title="Stop"
-                >
-                  <span className="material-symbols-outlined text-[18px]">power_settings_new</span>
-                </button>
-              </>
-            ) : (
-              <Button
-                size="sm"
-                icon="cloud_upload"
-                onClick={() => {
-                  if (isLoginUnsafe) {
-                    setTunnelStatus({ type: "error", message: `Security required: ${unsafeReason}` });
-                    return;
-                  }
-                  if (!requireApiKey) {
-                    setTunnelStatus({ type: "error", message: "Security required: Enable \"Require API key\" before activating the tunnel." });
-                    return;
-                  }
-                  setShowEnableTunnelModal(true);
-                }}
-              >
-                Enable
-              </Button>
-            )}
-          </div>
+                  Enable
+                </Button>
+              )}
+            </EndpointStateRow>
+          )}
           {/* Tailscale */}
-          <div className="flex items-center gap-2">
-            <span className={`text-xs font-mono px-1.5 py-0.5 rounded shrink-0 min-w-[88px] text-center ${
-              tsEnabled ? "bg-primary/10 text-primary" : "bg-surface-2 text-text-muted"
-            }`}>Tailscale</span>
-            {tsEnabled && !tsLoading && tsReachable ? (
-              <>
-                <Input value={`${tsUrl}/v1`} readOnly className="flex-1 font-mono text-sm" />
-                <button
-                  onClick={() => copy(`${tsUrl}/v1`, "ts_url")}
-                  className="p-2 hover:bg-black/5 dark:hover:bg-white/5 rounded text-text-muted hover:text-primary transition-colors shrink-0"
-                >
-                  <span className="material-symbols-outlined text-[18px]">{copied === "ts_url" ? "check" : "content_copy"}</span>
-                </button>
-                <button
+          {tsEnabled && !tsLoading && tsReachable ? (
+            <EndpointRow
+              label="Tailscale"
+              url={`${tsUrl}/v1`}
+              copyId="ts_url"
+              copied={copied}
+              onCopy={copy}
+              actions={
+                <IconButton
+                  icon="power_settings_new"
+                  label="Disable Tailscale"
+                  tone="danger"
                   onClick={() => setShowDisableTsModal(true)}
-                  className="p-2 hover:bg-red-500/10 rounded text-red-500 transition-colors shrink-0"
-                  title="Disable Tailscale"
+                />
+              }
+            />
+          ) : (
+            <EndpointStateRow label="Tailscale">
+              {tsEnabled && !tsLoading && !tsReachable ? (
+                <>
+                  <StatusText tone="warning">
+                    {tsEverReachable ? "Tailscale reconnecting..." : "Tailscale checking..."}
+                  </StatusText>
+                  <IconButton
+                    icon="power_settings_new"
+                    label="Disable Tailscale"
+                    tone="danger"
+                    onClick={() => setShowDisableTsModal(true)}
+                  />
+                </>
+              ) : (tsLoading || tsConnecting) ? (
+                <>
+                  <StatusText>{tsProgress || "Connecting..."}</StatusText>
+                  {tsAuthUrl && (
+                    <Button
+                      icon="open_in_new"
+                      onClick={() => window.open(tsAuthUrl, "tailscale_auth", "width=600,height=700,noopener,noreferrer")}
+                    >
+                      {tsAuthLabel || "Open"}
+                    </Button>
+                  )}
+                  <IconButton
+                    icon="power_settings_new"
+                    label="Stop"
+                    tone="danger"
+                    onClick={() => { setTsLoading(false); setTsConnecting(false); setTsProgress(""); clearUserAuth(); }}
+                  />
+                </>
+              ) : tsStatus?.type === "error" ? (
+                <>
+                  <Button variant="secondary" icon="vpn_lock" onClick={handleOpenTsModal}>Enable</Button>
+                  <StatusText tone="danger" icon="error">{tsStatus.message}</StatusText>
+                </>
+              ) : (
+                <Button
+                  variant="secondary"
+                  icon="vpn_lock"
+                  onClick={() => {
+                    if (isLoginUnsafe) {
+                      setTsStatus({ type: "error", message: `Security required: ${unsafeReason}` });
+                      return;
+                    }
+                    handleOpenTsModal();
+                  }}
                 >
-                  <span className="material-symbols-outlined text-[18px]">power_settings_new</span>
-                </button>
-              </>
-            ) : tsEnabled && !tsLoading && !tsReachable ? (
-              <>
-                <div className="flex-1 flex items-center gap-2 px-3 py-1.5 rounded border border-amber-300 dark:border-amber-800 bg-amber-500/5 text-sm text-amber-600 dark:text-amber-400">
-                  <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>
-                  {tsEverReachable ? "Tailscale reconnecting..." : "Tailscale checking..."}
-                </div>
-                <button
-                  onClick={() => setShowDisableTsModal(true)}
-                  className="p-2 hover:bg-red-500/10 rounded text-red-500 transition-colors shrink-0"
-                  title="Disable Tailscale"
-                >
-                  <span className="material-symbols-outlined text-[18px]">power_settings_new</span>
-                </button>
-              </>
-            ) : (tsLoading || tsConnecting) ? (
-              <>
-                <div className="flex-1 flex items-center gap-2 px-3 py-1.5 rounded border border-border bg-input text-sm text-text-muted">
-                  <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>
-                  {tsProgress || "Connecting..."}
-                </div>
-                {tsAuthUrl && (
-                  <Button
-                    size="sm"
-                    icon="open_in_new"
-                    onClick={() => window.open(tsAuthUrl, "tailscale_auth", "width=600,height=700,noopener,noreferrer")}
-                  >
-                    {tsAuthLabel || "Open"}
-                  </Button>
-                )}
-                <button
-                  onClick={() => { setTsLoading(false); setTsConnecting(false); setTsProgress(""); clearUserAuth(); }}
-                  className="p-2 hover:bg-red-500/10 rounded text-red-500 transition-colors shrink-0"
-                  title="Stop"
-                >
-                  <span className="material-symbols-outlined text-[18px]">power_settings_new</span>
-                </button>
-              </>
-            ) : tsStatus?.type === "error" ? (
-              <>
-                <div className="flex-1 flex items-center gap-2 px-3 py-1.5 rounded border border-red-300 dark:border-red-800 bg-red-500/5 text-sm text-red-600 dark:text-red-400">
-                  <span className="material-symbols-outlined text-sm">error</span>
-                  {tsStatus.message}
-                </div>
-                <Button size="sm" icon="vpn_lock" onClick={handleOpenTsModal}>Enable</Button>
-              </>
-            ) : (
-              <Button
-                size="sm"
-                icon="vpn_lock"
-                onClick={() => {
-                  if (isLoginUnsafe) {
-                    setTsStatus({ type: "error", message: `Security required: ${unsafeReason}` });
-                    return;
-                  }
-                  handleOpenTsModal();
-                }}
-                className="bg-linear-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white!"
-              >
-                Enable
-              </Button>
-            )}
-          </div>
+                  Enable
+                </Button>
+              )}
+            </EndpointStateRow>
+          )}
         </div>
 
         {/* Pre-enable security gate banner */}
@@ -962,143 +937,128 @@ export default function APIPageClient({ machineId }) {
 
         {/* Tunnel dashboard access option */}
         {(tunnelEnabled || tsEnabled) && (
-          <div className="mt-4 pt-4 border-t border-border flex items-center gap-3">
-            <Toggle
-              checked={tunnelDashboardAccess}
-              onChange={() => handleTunnelDashboardAccess(!tunnelDashboardAccess)}
-            />
-            <div className="flex items-center gap-1.5">
-              <p className="font-medium text-sm">Allow dashboard access via tunnel</p>
-              <Tooltip text="When enabled, the dashboard can be accessed through your tunnel or Tailscale URL (login still required). When disabled, dashboard access via tunnel/Tailscale is completely blocked." />
-            </div>
-          </div>
+          <SettingRow
+            className="mt-5 border-t border-border-subtle pt-5"
+            title="Allow dashboard access via tunnel"
+            hint={<Tooltip text="When enabled, the dashboard can be accessed through your tunnel or Tailscale URL (login still required). When disabled, dashboard access via tunnel/Tailscale is completely blocked." />}
+            checked={tunnelDashboardAccess}
+            onChange={() => handleTunnelDashboardAccess(!tunnelDashboardAccess)}
+          />
         )}
       </Card>
 
       {/* API Keys */}
-      <Card id="require-api-key">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary">vpn_key</span>
-            API Keys
-          </h2>
+      <Card id="require-api-key" padding="none" className="p-4 sm:p-6">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-base font-semibold text-text-main">API Keys</h2>
           <Button icon="add" onClick={() => setShowAddModal(true)}>
             Create Key
           </Button>
         </div>
 
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-border">
-          <div>
-            <p className="font-medium">Require API key</p>
-            <p className="text-sm text-text-muted">
-              Requests without a valid key will be rejected
-            </p>
-          </div>
-          <Toggle
-            checked={requireApiKey}
-            onChange={() => handleRequireApiKey(!requireApiKey)}
-          />
-        </div>
+        <SettingRow
+          className="mt-4 border-b border-border-subtle pb-4"
+          title="Require API key"
+          description="Requests without a valid key will be rejected"
+          checked={requireApiKey}
+          onChange={() => handleRequireApiKey(!requireApiKey)}
+        />
 
         {isRemoteHost && !requireApiKey && (
-          <div className="mb-4 -mt-2">
+          <div className="mt-4">
             <SecurityWarning message="Endpoint is exposed without an API key." />
           </div>
         )}
 
         {keys.length === 0 ? (
-          <div className="text-center py-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 text-primary mb-4">
-              <span className="material-symbols-outlined text-[32px]">vpn_key</span>
-            </div>
-            <p className="text-text-main font-medium mb-1">No API keys yet</p>
-            <p className="text-sm text-text-muted mb-4">Create your first API key to get started</p>
-            <Button icon="add" onClick={() => setShowAddModal(true)}>
+          <div className="py-10 text-center">
+            <p className="text-sm font-medium text-text-main">No API keys yet</p>
+            <p className="mt-1 text-[13px] text-text-muted">Create your first API key to get started</p>
+            <Button className="mt-4" variant="secondary" icon="add" onClick={() => setShowAddModal(true)}>
               Create Key
             </Button>
           </div>
         ) : (
-          <div className="flex flex-col">
-            {keys.map((key) => (
-              <div
-                key={key.id}
-                className={`group flex items-start justify-between gap-3 py-3 border-b border-black/[0.03] dark:border-white/[0.03] last:border-b-0 ${key.isActive === false ? "opacity-60" : ""}`}
-              >
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium">{key.name}</p>
-                  <div className="flex items-center gap-2 mt-1 min-w-0 flex-wrap">
-                    <code className="text-xs text-text-muted font-mono break-all min-w-0">
-                      {visibleKeys.has(key.id) ? key.key : maskKey(key.key)}
-                    </code>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        onClick={() => toggleKeyVisibility(key.id)}
-                        className="p-1 hover:bg-black/5 dark:hover:bg-white/5 rounded text-text-muted hover:text-primary transition-all"
-                        title={visibleKeys.has(key.id) ? "Hide key" : "Show key"}
-                      >
-                        <span className="material-symbols-outlined text-[14px]">
-                          {visibleKeys.has(key.id) ? "visibility_off" : "visibility"}
-                        </span>
-                      </button>
-                      <button
-                        onClick={() => copy(key.key, key.id)}
-                        className="p-1 hover:bg-black/5 dark:hover:bg-white/5 rounded text-text-muted hover:text-primary transition-all"
-                      >
-                        <span className="material-symbols-outlined text-[14px]">
-                          {copied === key.id ? "check" : "content_copy"}
-                        </span>
-                      </button>
+          <ul className="flex flex-col divide-y divide-border-subtle">
+            {keys.map((key) => {
+              const paused = key.isActive === false;
+              const shown = visibleKeys.has(key.id);
+              const isCopied = copied === key.id;
+              return (
+                <li key={key.id} className="flex items-start gap-4 py-4 last:pb-0">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <p className={`text-sm font-medium text-text-main ${paused ? "opacity-60" : ""}`}>{key.name}</p>
+                      {paused && <Badge variant="warning">Paused</Badge>}
+                      <span className="text-xs text-text-muted tabular-nums">
+                        Created {new Date(key.createdAt).toLocaleDateString()}
+                      </span>
                     </div>
+                    <div className="mt-1 flex min-w-0 items-center gap-0.5">
+                      <code className={`mr-1 min-w-0 break-all font-mono text-[13px] text-text-main ${paused ? "opacity-60" : ""}`}>
+                        {shown ? key.key : maskKey(key.key)}
+                      </code>
+                      <IconButton
+                        icon={shown ? "visibility_off" : "visibility"}
+                        label={shown ? "Hide key" : "Show key"}
+                        onClick={() => toggleKeyVisibility(key.id)}
+                      />
+                      <IconButton
+                        icon={isCopied ? "check" : "content_copy"}
+                        label={isCopied ? "Copied" : "Copy API key"}
+                        iconClassName={isCopied ? "text-success" : ""}
+                        onClick={() => copy(key.key, key.id)}
+                      />
+                    </div>
+                    <KeyAccessControls
+                      className="mt-2"
+                      apiKey={key}
+                      onChange={(access) => handleUpdateKeyAccess(key.id, access)}
+                      onRequestRestrict={() => setConfirmState({
+                        title: "Restrict API Key",
+                        message: `Restrict API key "${key.name}"?\n\nIt will only be able to call the combos and models you add. Until you add one, it can call nothing.`,
+                        onConfirm: async () => {
+                          setConfirmState(null);
+                          handleUpdateKeyAccess(key.id, { restricted: true, allow: key.access?.allow || [] });
+                        }
+                      })}
+                    />
                   </div>
-                  <p className="text-xs text-text-muted mt-1">
-                    Created {new Date(key.createdAt).toLocaleDateString()}
-                  </p>
-                  {key.isActive === false && (
-                    <p className="text-xs text-orange-500 mt-1">Paused</p>
-                  )}
-                  <KeyAccessControls
-                    apiKey={key}
-                    onChange={(access) => handleUpdateKeyAccess(key.id, access)}
-                    onRequestRestrict={() => setConfirmState({
-                      title: "Restrict API Key",
-                      message: `Restrict API key "${key.name}"?\n\nIt will only be able to call the combos and models you add. Until you add one, it can call nothing.`,
-                      onConfirm: async () => {
-                        setConfirmState(null);
-                        handleUpdateKeyAccess(key.id, { restricted: true, allow: key.access?.allow || [] });
-                      }
-                    })}
-                  />
-                </div>
-                <div className="flex items-center gap-2 shrink-0 pt-0.5">
-                  <Toggle
-                    size="sm"
-                    checked={key.isActive ?? true}
-                    onChange={(checked) => {
-                      if (key.isActive && !checked) {
-                        setConfirmState({
-                          title: "Pause API Key",
-                          message: `Pause API key "${key.name}"?\n\nThis key will stop working immediately but can be resumed later.`,
-                          onConfirm: async () => {
-                            setConfirmState(null);
+                  {/* Same cluster on every row, so the enable switch sits on one right-edge line. */}
+                  <div className="-mt-1.5 flex shrink-0 items-center gap-1">
+                    <IconButton
+                      icon="delete"
+                      label={`Delete API key ${key.name}`}
+                      tone="danger"
+                      onClick={() => handleDeleteKey(key.id)}
+                    />
+                    {/* label gives the switch an accessible name and widens its hit area */}
+                    <label className="-mr-2 inline-flex cursor-pointer items-center p-2">
+                      <span className="sr-only">{`Enable API key ${key.name}`}</span>
+                      <Toggle
+                        size="sm"
+                        checked={key.isActive ?? true}
+                        onChange={(checked) => {
+                          if (key.isActive && !checked) {
+                            setConfirmState({
+                              title: "Pause API Key",
+                              message: `Pause API key "${key.name}"?\n\nThis key will stop working immediately but can be resumed later.`,
+                              onConfirm: async () => {
+                                setConfirmState(null);
+                                handleToggleKey(key.id, checked);
+                              }
+                            });
+                          } else {
                             handleToggleKey(key.id, checked);
                           }
-                        });
-                      } else {
-                        handleToggleKey(key.id, checked);
-                      }
-                    }}
-                    title={key.isActive ? "Pause key" : "Resume key"}
-                  />
-                  <button
-                    onClick={() => handleDeleteKey(key.id)}
-                    className="p-2 hover:bg-red-500/10 rounded text-red-500 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">delete</span>
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+                        }}
+                      />
+                    </label>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </Card>
 
@@ -1143,11 +1103,11 @@ export default function APIPageClient({ machineId }) {
         onClose={() => setCreatedKey(null)}
       >
         <div className="flex flex-col gap-4">
-          <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
-            <p className="text-sm text-yellow-800 dark:text-yellow-200 mb-2 font-medium">
+          <div className="rounded-[6px] border border-warning/35 p-3">
+            <p className="text-sm text-warning mb-1 font-medium">
               Save this key now!
             </p>
-            <p className="text-sm text-yellow-700 dark:text-yellow-300">
+            <p className="text-[13px] text-text-muted">
               Store this key securely. You can view or copy it later from the API Keys list.
             </p>
           </div>
@@ -1155,7 +1115,8 @@ export default function APIPageClient({ machineId }) {
             <Input
               value={createdKey || ""}
               readOnly
-              className="flex-1 font-mono text-sm"
+              className="flex-1"
+              inputClassName="font-mono text-sm"
             />
             <Button
               variant="secondary"
@@ -1178,29 +1139,21 @@ export default function APIPageClient({ machineId }) {
         onClose={() => setShowEnableTunnelModal(false)}
       >
         <div className="flex flex-col gap-4">
-          <div className="bg-surface-2 border border-border-subtle rounded-lg p-4">
-            <div className="flex items-start gap-3">
-              <span className="material-symbols-outlined text-primary">cloud_upload</span>
-              <div>
-                <p className="text-sm text-text-main font-medium mb-1">
-                  Cloudflare Tunnel
-                </p>
-                <p className="text-sm text-text-muted">
-                  Expose your local 9Router to the internet. No port forwarding, no static IP needed. Share endpoint URL with your team or use it in Cursor, Cline, and other AI tools from anywhere.
-                </p>
-              </div>
-            </div>
-          </div>
+          <p className="text-sm text-text-muted">
+            Expose your local llmcheck to the internet. No port forwarding, no static IP needed. Share endpoint URL with your team or use it in Cursor, Cline, and other AI tools from anywhere.
+          </p>
 
-          <div className="grid grid-cols-2 gap-3">
+          <ul className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
             {TUNNEL_BENEFITS.map((benefit) => (
-              <div key={benefit.title} className="flex flex-col items-center text-center p-3 rounded-lg bg-sidebar/50">
-                <span className="material-symbols-outlined text-xl text-primary mb-1">{benefit.icon}</span>
-                <p className="text-xs font-semibold">{benefit.title}</p>
-                <p className="text-xs text-text-muted">{benefit.desc}</p>
-              </div>
+              <li key={benefit.title} className="flex items-start gap-2.5">
+                <span aria-hidden="true" className="material-symbols-outlined mt-0.5 shrink-0 text-[16px] text-text-muted">{benefit.icon}</span>
+                <div className="min-w-0">
+                  <p className="text-[13px] font-medium text-text-main">{benefit.title}</p>
+                  <p className="text-xs text-text-muted">{benefit.desc}</p>
+                </div>
+              </li>
             ))}
-          </div>
+          </ul>
 
           <p className="text-xs text-text-muted">
             Requires outbound port 7844 (TCP/UDP). Connection may take 10-30s.
@@ -1268,7 +1221,7 @@ export default function APIPageClient({ machineId }) {
                 Installing Tailscale...
               </div>
               {tsInstallLog.length > 0 && (
-                <div ref={tsLogRef} className="bg-black/5 dark:bg-white/5 rounded p-2 max-h-40 overflow-y-auto font-mono text-xs text-text-muted">
+                <div ref={tsLogRef} className="bg-surface-2 rounded-md p-2 max-h-40 overflow-y-auto font-mono text-xs text-text-muted">
                   {tsInstallLog.map((line, i) => (
                     <div key={i}>{line}</div>
                   ))}
@@ -1280,7 +1233,7 @@ export default function APIPageClient({ machineId }) {
           {/* Installed: show Connect button */}
           {tsInstalled === true && !tsInstalling && (
             <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
+              <div className="flex items-center gap-2 text-sm text-success">
                 <span className="material-symbols-outlined text-[16px]">check_circle</span>
                 Tailscale installed
               </div>
@@ -1333,4 +1286,96 @@ export default function APIPageClient({ machineId }) {
 
 APIPageClient.propTypes = {
   machineId: PropTypes.string.isRequired,
+};
+
+/** Quiet 32px icon-only button (copy, show, disable, delete). */
+function IconButton({ icon, label, onClick, tone = "default", iconClassName = "" }) {
+  const toneCls = tone === "danger"
+    ? "hover:bg-danger/10 hover:text-danger"
+    : "hover:bg-surface-2 hover:text-text-main";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={`inline-flex size-8 shrink-0 items-center justify-center rounded-[6px] text-text-muted transition-colors focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] ${toneCls}`}
+    >
+      <span aria-hidden="true" className={`material-symbols-outlined text-[16px] ${iconClassName}`}>{icon}</span>
+    </button>
+  );
+}
+
+IconButton.propTypes = {
+  icon: PropTypes.string.isRequired,
+  label: PropTypes.string.isRequired,
+  onClick: PropTypes.func.isRequired,
+  tone: PropTypes.oneOf(["default", "danger"]),
+  iconClassName: PropTypes.string,
+};
+
+/** Endpoint row without a URL yet (Enable button / progress / error); same grid as EndpointRow. */
+function EndpointStateRow({ label, children }) {
+  return (
+    <div className="flex flex-col gap-1.5 py-2.5 sm:flex-row sm:items-center sm:gap-4 first:pt-0 last:pb-0">
+      <span className="w-[120px] shrink-0 text-[13px] text-text-muted">{label}</span>
+      <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-2">{children}</div>
+    </div>
+  );
+}
+
+EndpointStateRow.propTypes = {
+  label: PropTypes.string.isRequired,
+  children: PropTypes.node,
+};
+
+/** Inline status line: 16px icon + 13px text, colour only from tone, no fill. */
+function StatusText({ tone = "muted", icon = "progress_activity", children }) {
+  const toneCls = tone === "warning" ? "text-warning" : tone === "danger" ? "text-danger" : "text-text-muted";
+  return (
+    <span role="status" className={`flex min-w-0 items-center gap-2 text-[13px] ${toneCls}`}>
+      <span
+        aria-hidden="true"
+        className={`material-symbols-outlined shrink-0 text-[16px] ${icon === "progress_activity" ? "animate-spin" : ""}`}
+      >
+        {icon}
+      </span>
+      <span className="min-w-0">{children}</span>
+    </span>
+  );
+}
+
+StatusText.propTypes = {
+  tone: PropTypes.oneOf(["muted", "warning", "danger"]),
+  icon: PropTypes.string,
+  children: PropTypes.node,
+};
+
+/** Settings row: title + description on the left, switch on the right edge. */
+function SettingRow({ title, description, hint, checked, onChange, className = "" }) {
+  return (
+    <div className={`flex items-center justify-between gap-6 ${className}`}>
+      <div className="min-w-0">
+        <div className="flex items-center gap-1.5">
+          <p className="text-sm font-medium text-text-main">{title}</p>
+          {hint}
+        </div>
+        {description && <p className="mt-0.5 text-[13px] text-text-muted">{description}</p>}
+      </div>
+      {/* label names the switch for screen readers (Toggle renders no aria-label) */}
+      <label className="shrink-0 cursor-pointer">
+        <span className="sr-only">{title}</span>
+        <Toggle checked={checked} onChange={onChange} />
+      </label>
+    </div>
+  );
+}
+
+SettingRow.propTypes = {
+  title: PropTypes.string.isRequired,
+  description: PropTypes.string,
+  hint: PropTypes.node,
+  checked: PropTypes.bool,
+  onChange: PropTypes.func.isRequired,
+  className: PropTypes.string,
 };

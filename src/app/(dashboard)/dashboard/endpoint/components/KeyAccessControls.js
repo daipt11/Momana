@@ -8,7 +8,7 @@ import { useState } from "react";
 import PropTypes from "prop-types";
 import { Toggle, ModelSelectModal } from "@/shared/components";
 
-export default function KeyAccessControls({ apiKey, onChange, onRequestRestrict }) {
+export default function KeyAccessControls({ apiKey, onChange, onRequestRestrict, className = "" }) {
   const access = apiKey.access || { restricted: false, allow: [] };
   const [pickerOpen, setPickerOpen] = useState(false);
   const [activeProviders, setActiveProviders] = useState([]);
@@ -34,36 +34,41 @@ export default function KeyAccessControls({ apiKey, onChange, onRequestRestrict 
   const remove = (value) => setAllow(access.allow.filter((e) => e !== value));
 
   return (
-    <div className="mt-2" data-testid="key-access">
-      <Toggle
-        size="sm"
-        checked={access.restricted}
-        label="Restrict access"
-        onChange={(checked) => (checked ? onRequestRestrict() : onChange({ restricted: false, allow: access.allow }))}
-      />
+    <div className={className} data-testid="key-access">
+      {/* Wrapping label gives the switch its accessible name; clicking the text toggles too. */}
+      <label className="inline-flex cursor-pointer items-center gap-2 py-1.5">
+        <Toggle
+          size="sm"
+          checked={access.restricted}
+          onChange={(checked) => (checked ? onRequestRestrict() : onChange({ restricted: false, allow: access.allow }))}
+        />
+        <span className="text-[13px] text-text-muted">Restrict access</span>
+      </label>
       {access.restricted && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {access.allow.length === 0 && (
-            <span className="text-xs text-orange-500">No combos or models allowed — this key can call nothing.</span>
+            <span className="text-xs text-warning">No combos or models allowed — this key can call nothing.</span>
           )}
           {access.allow.map((entry) => (
-            <span key={entry} className="flex items-center gap-1 rounded-xl border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-xs text-text-main">
+            <code key={entry} className="flex items-center gap-1 rounded-[6px] border border-border bg-surface-2 px-2 py-0.5 font-mono text-xs text-text-main">
               {entry}
               <button
+                type="button"
                 onClick={() => remove(entry)}
-                className="rounded text-text-muted hover:text-red-500"
+                className="inline-flex items-center justify-center rounded-[4px] text-text-muted hover:text-danger transition-colors focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]"
                 title={`Remove ${entry}`}
                 aria-label={`Remove ${entry}`}
               >
-                <span className="material-symbols-outlined leading-none" style={{ fontSize: "12px" }}>close</span>
+                <span aria-hidden="true" className="material-symbols-outlined text-[14px] leading-none">close</span>
               </button>
-            </span>
+            </code>
           ))}
           <button
+            type="button"
             onClick={openPicker}
-            className="flex items-center gap-0.5 rounded-xl border border-dashed border-black/10 px-2 py-0.5 text-xs font-medium text-primary hover:border-primary/50 dark:border-white/10"
+            className="flex items-center gap-0.5 rounded-[6px] border border-dashed border-border px-2 py-0.5 text-xs font-medium text-text-main hover:border-brand-500/50 hover:bg-surface-2 transition-colors focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]"
           >
-            <span className="material-symbols-outlined leading-none" style={{ fontSize: "14px" }}>add</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-[14px] leading-none">add</span>
             Add combo or model
           </button>
         </div>
@@ -93,4 +98,5 @@ KeyAccessControls.propTypes = {
   }).isRequired,
   onChange: PropTypes.func.isRequired,
   onRequestRestrict: PropTypes.func.isRequired,
+  className: PropTypes.string,
 };

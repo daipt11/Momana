@@ -70,6 +70,7 @@ function AddCompatibleModal({ isOpen, onClose, onCreated, embedded = false }) {
           onChange={(e) => setFormData({ ...formData, prefix: e.target.value })}
           placeholder={config.prefixPlaceholder}
           hint="Required. Used as the provider prefix for model IDs."
+          inputClassName="font-mono"
         />
         <Select
           label="API Type"
@@ -83,6 +84,7 @@ function AddCompatibleModal({ isOpen, onClose, onCreated, embedded = false }) {
           onChange={(e) => setFormData({ ...formData, baseUrl: e.target.value })}
           placeholder={config.defaultBaseUrl}
           hint={config.baseUrlHint}
+          inputClassName="font-mono"
         />
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button

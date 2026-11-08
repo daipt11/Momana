@@ -17,8 +17,8 @@ function fmtTime(iso) {
 }
 
 function SortIcon({ field, currentSort, currentOrder }) {
-  if (currentSort !== field) return <span className="ml-1 opacity-20">↕</span>;
-  return <span className="ml-1">{currentOrder === "asc" ? "↑" : "↓"}</span>;
+  if (currentSort !== field) return null;
+  return <span aria-hidden="true" className="material-symbols-outlined ml-1 align-middle text-[16px]">{currentOrder === "asc" ? "arrow_upward" : "arrow_downward"}</span>;
 }
 
 SortIcon.propTypes = {
@@ -60,7 +60,7 @@ function ValueCells({ item, viewMode, isSummary = false }) {
       <td className="px-6 py-3 text-right text-text-muted">
         {isSummary && item.outputCost === undefined ? "—" : fmtCost(item.outputCost)}
       </td>
-      <td className="px-6 py-3 text-right font-medium text-warning">
+      <td className="px-6 py-3 text-right font-medium text-text-main">
         {fmtCost(item.totalCost || item.cost)}
       </td>
     </>
@@ -154,50 +154,56 @@ export default function UsageTable({
   const totalColSpan = columns.length + valueColumns.length;
 
   return (
-    <Card className="overflow-hidden">
-      <div className="p-4 border-b border-border bg-bg-subtle/50">
-        <h3 className="font-semibold">{title}</h3>
-      </div>
+    <Card padding="none" className="overflow-hidden">
+      {title && <div className="p-5 border-b border-border">
+        <h3 className="text-base font-semibold">{title}</h3>
+      </div>}
       <div className="overflow-x-auto">
-        <table className="w-full text-sm text-left">
-          <thead className="bg-bg-subtle/30 text-text-muted uppercase text-xs">
+        <table className="tabular-nums w-full text-sm text-left">
+          <thead className="text-text-muted text-xs">
             <tr>
               {columns.map((col) => (
                 <th
                   key={col.field}
-                  className={`px-6 py-3 cursor-pointer hover:bg-bg-subtle/50 ${col.align === "right" ? "text-right" : ""}`}
-                  onClick={() => onToggleSort(tableType, col.field)}
+                  className={`px-6 py-3 cursor-pointer hover:bg-surface-2 ${col.align === "right" ? "text-right" : ""}`}
+                  aria-sort={sortBy === col.field ? (sortOrder === "asc" ? "ascending" : "descending") : undefined}
                 >
-                  {col.label}{" "}
-                  <SortIcon field={col.field} currentSort={sortBy} currentOrder={sortOrder} />
+                  <button type="button" onClick={() => onToggleSort(tableType, col.field)} className="whitespace-nowrap rounded-brand text-inherit focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]">
+                    {col.label}{" "}
+                    <SortIcon field={col.field} currentSort={sortBy} currentOrder={sortOrder} />
+                  </button>
                 </th>
               ))}
               {valueColumns.map((col) => (
                 <th
                   key={col.field}
-                  className="px-6 py-3 text-right cursor-pointer hover:bg-bg-subtle/50"
-                  onClick={() => onToggleSort(tableType, col.field)}
+                  className="px-6 py-3 text-right cursor-pointer hover:bg-surface-2"
+                  aria-sort={sortBy === col.field ? (sortOrder === "asc" ? "ascending" : "descending") : undefined}
                 >
-                  {col.label}{" "}
-                  <SortIcon field={col.field} currentSort={sortBy} currentOrder={sortOrder} />
+                  <button type="button" onClick={() => onToggleSort(tableType, col.field)} className="whitespace-nowrap rounded-brand text-inherit focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]">
+                    {col.label}{" "}
+                    <SortIcon field={col.field} currentSort={sortBy} currentOrder={sortOrder} />
+                  </button>
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className="divide-y divide-border-subtle">
             {groupedData.map((group) => (
               <Fragment key={group.groupKey}>
                 {/* Group summary row */}
                 <tr
-                  className="group-summary cursor-pointer hover:bg-bg-subtle/50 transition-colors"
+                  className="group-summary cursor-pointer hover:bg-surface-2 transition-colors"
                   onClick={() => toggleGroup(group.groupKey)}
                 >
                   <td className="px-6 py-3">
                     <div className="flex items-center gap-2">
-                      <span className={`material-symbols-outlined text-[18px] text-text-muted transition-transform ${expanded.has(group.groupKey) ? "rotate-90" : ""}`}>
+                      <button type="button" aria-expanded={expanded.has(group.groupKey)} aria-label={`${expanded.has(group.groupKey) ? "Collapse" : "Expand"} ${group.groupKey}`} onClick={(event) => { event.stopPropagation(); toggleGroup(group.groupKey); }} className="shrink-0 rounded-brand focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]">
+                      <span aria-hidden="true" className={`material-symbols-outlined text-[18px] text-text-muted transition-transform ${expanded.has(group.groupKey) ? "rotate-90" : ""}`}>
                         chevron_right
                       </span>
-                      <span className={`font-medium transition-colors ${group.summary.pending > 0 ? "text-primary" : ""}`}>
+                      </button>
+                      <span className={`${tableType === "model" || tableType === "endpoint" || (tableType === "apiKey" && group.items.some((item) => item.apiKeyMasked)) ? "font-mono" : ""} font-medium transition-colors ${group.summary.pending > 0 ? "text-text-main" : ""}`}>
                         {group.groupKey}
                       </span>
                     </div>
@@ -209,7 +215,7 @@ export default function UsageTable({
                 {expanded.has(group.groupKey) && group.items.map((item) => (
                   <tr
                     key={`detail-${item.key}`}
-                    className="group-detail hover:bg-bg-subtle/20 transition-colors"
+                    className="group-detail hover:bg-surface-2 transition-colors"
                   >
                     {renderDetailCells(item)}
                     <ValueCells item={item} viewMode={viewMode} />

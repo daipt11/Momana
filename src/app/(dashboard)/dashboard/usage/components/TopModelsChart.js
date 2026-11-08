@@ -2,19 +2,8 @@
 
 import { useState, useMemo } from "react";
 import PropTypes from "prop-types";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Cell,
-} from "recharts";
 import Card from "@/shared/components/Card";
-
-const COLORS = ["#6366f1", "#14b8a6", "#f59e0b", "#ef4444", "#8b5cf6"];
+import SegmentedControl from "@/shared/components/SegmentedControl";
 
 const fmtTokens = (n) => {
   if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
@@ -44,66 +33,37 @@ export default function TopModelsChart({ byModel }) {
   const label = viewMode === "tokens" ? "Tokens" : "Requests";
 
   return (
-    <Card className="flex min-w-0 flex-col gap-3 p-3 sm:p-4">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-text-muted uppercase tracking-wide">Top Models</span>
-        <div className="grid grid-cols-2 items-center gap-1 rounded-lg border border-border bg-bg-subtle p-1">
-          <button
-            onClick={() => setViewMode("tokens")}
-            className={`px-2.5 py-0.5 rounded-md text-xs font-medium transition-colors ${viewMode === "tokens" ? "bg-primary text-white shadow-sm" : "text-text-muted hover:text-text hover:bg-bg-hover"}`}
-          >
-            Tokens
-          </button>
-          <button
-            onClick={() => setViewMode("requests")}
-            className={`px-2.5 py-0.5 rounded-md text-xs font-medium transition-colors ${viewMode === "requests" ? "bg-primary text-white shadow-sm" : "text-text-muted hover:text-text hover:bg-bg-hover"}`}
-          >
-            Requests
-          </button>
-        </div>
+    <Card className="flex min-w-0 flex-col gap-4 self-start w-full p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-text-main">Top models</h2>
+        <SegmentedControl options={[{ value: "tokens", label: "Tokens" }, { value: "requests", label: "Requests" }]} value={viewMode} onChange={setViewMode} />
       </div>
 
       {!chartData.length ? (
-        <div className="h-44 flex items-center justify-center text-text-muted text-sm">No model usage yet</div>
+        <div className="py-6 text-text-muted text-sm">No model usage yet</div>
       ) : (
-        <ResponsiveContainer width="100%" height={180}>
-          <BarChart
-            data={chartData}
-            layout="vertical"
-            margin={{ top: 4, right: 40, left: 4, bottom: 4 }}
-          >
-            <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.1} horizontal={false} />
-            <XAxis
-              type="number"
-              tick={{ fontSize: 10, fill: "currentColor", fillOpacity: 0.5 }}
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={fmt}
-            />
-            <YAxis
-              type="category"
-              dataKey="name"
-              tick={{ fontSize: 10, fill: "currentColor", fillOpacity: 0.7 }}
-              tickLine={false}
-              axisLine={false}
-              width={90}
-            />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: "var(--color-bg)",
-                border: "1px solid var(--color-border)",
-                borderRadius: "8px",
-                fontSize: "12px",
-              }}
-              formatter={(value) => [fmt(value), label]}
-            />
-            <Bar dataKey={viewMode} radius={[0, 4, 4, 0]}>
-              {chartData.map((_, i) => (
-                <Cell key={i} fill={COLORS[i % COLORS.length]} fillOpacity={0.85} />
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm tabular-nums">
+            <thead className="text-xs text-text-muted">
+              <tr>
+                <th className="py-2 text-left font-medium">Model</th>
+                <th className="py-2 text-right font-medium">{label}</th>
+                <th className="py-2 pl-4 text-right font-medium">Share</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border-subtle">
+              {chartData.map((row) => (
+                <tr key={row.name} className="hover:bg-surface-2">
+                  <td className="py-3 pr-4 font-mono text-[13px]">{row.name}</td>
+                  <td className="py-3 text-right">{fmt(row[viewMode])}</td>
+                  <td className="py-3 pl-4 text-right text-text-muted">
+                    {((row[viewMode] / chartData.reduce((total, item) => total + item[viewMode], 0)) * 100).toFixed(1)}%
+                  </td>
+                </tr>
               ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+            </tbody>
+          </table>
+        </div>
       )}
     </Card>
   );

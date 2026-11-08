@@ -73,25 +73,25 @@ export default function NewProviderPage() {
   const selectedProvider = AI_PROVIDERS[formData.provider];
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="w-full max-w-3xl">
       {/* Header */}
-      <div className="mb-8">
+      <div className="mb-6">
         <Link
           href="/dashboard/providers"
-          className="inline-flex items-center gap-1 text-sm text-text-muted hover:text-primary transition-colors mb-4"
+          className="inline-flex items-center gap-1 text-sm text-text-muted hover:text-text-main transition-colors mb-3"
         >
-          <span className="material-symbols-outlined text-lg">arrow_back</span>
+          <span className="material-symbols-outlined text-[18px]">arrow_back</span>
           Back to Providers
         </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">Add New Provider</h1>
-        <p className="text-text-muted mt-2">
+        <h2 className="font-semibold text-lg">Add New Provider</h2>
+        <p className="text-sm text-text-muted mt-1">
           Configure a new AI provider to use with your applications.
         </p>
       </div>
 
       {/* Form */}
       <Card>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {/* Provider Selection */}
           <Select
             label="Provider"
@@ -107,11 +107,10 @@ export default function NewProviderPage() {
           {selectedProvider && (
             <Card.Section className="flex items-center gap-3">
               <div
-                className="size-10 rounded-lg flex items-center justify-center bg-bg border border-border"
+                className="inline-flex items-center justify-center text-text-muted"
               >
                 <span
-                  className="material-symbols-outlined text-xl"
-                  style={{ color: selectedProvider.color }}
+                  className="material-symbols-outlined text-[18px] text-text-muted"
                 >
                   {selectedProvider.icon}
                 </span>
@@ -126,9 +125,9 @@ export default function NewProviderPage() {
           )}
 
           {/* Auth Method */}
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             <label className="text-sm font-medium">
-              Authentication Method <span className="text-red-500">*</span>
+              Authentication Method <span className="text-danger">*</span>
             </label>
             <div className="flex gap-3">
               {authMethodOptions.map((method) => (
@@ -136,13 +135,13 @@ export default function NewProviderPage() {
                   key={method.value}
                   type="button"
                   onClick={() => handleChange("authMethod", method.value)}
-                  className={`flex-1 flex items-center justify-center gap-2 p-4 rounded-lg border transition-all ${
+                  className={`flex-1 flex items-center justify-center gap-2 p-4 rounded-md border transition-colors ${
                     formData.authMethod === method.value
-                      ? "border-primary bg-primary/5 text-primary"
-                      : "border-border hover:border-primary/50"
+                      ? "border-brand-500 bg-surface-3 text-brand-500"
+                      : "border-border hover:border-brand-500/50"
                   }`}
                 >
-                  <span className="material-symbols-outlined">
+                  <span className="material-symbols-outlined text-[16px] text-text-muted">
                     {method.value === "api_key" ? "key" : "lock"}
                   </span>
                   <span className="font-medium">{method.label}</span>
@@ -162,6 +161,7 @@ export default function NewProviderPage() {
               error={errors.apiKey}
               hint="Your API key will be encrypted and stored securely."
               required
+              inputClassName="font-mono"
             />
           )}
 
@@ -196,7 +196,7 @@ export default function NewProviderPage() {
 
           {/* Error Message */}
           {errors.submit && (
-            <div className="p-4 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-sm">
+            <div className="p-4 rounded-lg bg-surface-2 border border-border dark:border-border text-danger dark:text-danger text-sm">
               {errors.submit}
             </div>
           )}

@@ -54,16 +54,16 @@ function SortableModelRow({
 
   const borderColor = result
     ? result.ok
-      ? "border-green-500/40"
-      : "border-red-500/40"
-    : "border-border/60";
+      ? "border-success/40"
+      : "border-danger/40"
+    : "border-border-subtle";
 
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className={`group flex min-w-0 flex-col rounded-lg border ${borderColor} bg-black/[0.015] dark:bg-white/[0.02] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] p-2 transition-colors ${
-        isDragging ? "shadow-md ring-1 ring-primary/30" : ""
+      className={`group flex min-w-0 flex-col rounded-lg border ${borderColor} bg-surface-2  hover:bg-surface-2  p-2 transition-colors ${
+        isDragging ? " ring-1 ring-primary/30" : ""
       }`}
       onClick={(e) => e.stopPropagation()}
     >
@@ -92,7 +92,7 @@ function SortableModelRow({
           </button>
 
           {/* Index */}
-          <span className="text-xs text-text-muted font-mono shrink-0 select-none">
+          <span className="text-xs text-text-muted tabular-nums shrink-0 select-none">
             #{index + 1}
           </span>
 
@@ -116,11 +116,11 @@ function SortableModelRow({
             <span className="shrink-0">
               <Badge
                 variant={result.ok ? "success" : "error"}
-                size="sm"
+                size="md"
                 dot
               >
                 {result.ok
-                  ? `OK · ${result.latencyMs != null ? `${result.latencyMs}ms` : "—"}`
+                  ? `OK · ${result.latencyMs != null ? `${result.latencyMs}ms` : "-"}`
                   : "Error"}
               </Badge>
             </span>
@@ -136,7 +136,7 @@ function SortableModelRow({
             disabled={isTesting}
             aria-label={`Test ${model}`}
             title={isTesting ? "Testing..." : "Test"}
-            className="p-1 rounded text-text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5 transition-colors disabled:opacity-40"
+            className="p-1 rounded-md text-text-muted hover:text-text-main hover:bg-surface-2 transition-colors disabled:opacity-40"
           >
             <span
               className={`material-symbols-outlined text-[16px] leading-none ${isTesting ? "animate-spin" : ""}`}
@@ -153,7 +153,7 @@ function SortableModelRow({
             disabled={disabled}
             aria-label={`Remove ${model}`}
             title="Remove"
-            className="p-1 rounded text-text-muted hover:text-red-500 hover:bg-red-500/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="p-1 rounded-md text-text-muted hover:text-danger hover:bg-danger/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <span className="material-symbols-outlined text-[16px] leading-none">delete</span>
           </button>
@@ -162,7 +162,7 @@ function SortableModelRow({
 
       {/* Full error text if failed */}
       {result && result.ok === false && result.error && (
-        <div className="mt-1.5 w-full text-xs text-red-500 whitespace-pre-wrap break-words">
+        <div className="mt-1.5 w-full text-xs text-danger whitespace-pre-wrap break-words">
           {typeof result.error === "string" ? result.error : JSON.stringify(result.error, null, 2)}
         </div>
       )}
@@ -271,8 +271,8 @@ export default function ComboModelList({
       onClick={(e) => e.stopPropagation()}
     >
       {modelList.length === 0 ? (
-        <div className="py-4 px-3 text-center rounded-lg border border-dashed border-border/60 bg-black/[0.01] dark:bg-white/[0.01]">
-          <span className="material-symbols-outlined text-text-muted text-xl mb-1 block">layers</span>
+        <div className="py-4 px-3 text-center rounded-lg border border-dashed border-border-subtle bg-surface-2">
+          <span className="material-symbols-outlined text-text-muted text-[18px] mb-1 block">layers</span>
           <p className="text-xs text-text-muted">No models yet</p>
         </div>
       ) : (
@@ -314,7 +314,7 @@ export default function ComboModelList({
           setShowModelSelect((prev) => !prev);
         }}
         disabled={disabled}
-        className="w-full py-2 border border-dashed border-black/10 dark:border-white/10 rounded-lg text-xs text-primary font-medium hover:text-primary hover:border-primary/50 transition-colors flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+        className="w-full py-2 border border-dashed border-border-subtle rounded-lg text-xs text-text-main font-medium hover:text-text-main hover:border-primary/50 transition-colors flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
       >
         <span className="material-symbols-outlined text-[16px]">add</span>
         Add Model

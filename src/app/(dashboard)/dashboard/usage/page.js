@@ -2,9 +2,11 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { RequestLogger, CardSkeleton, SegmentedControl } from "@/shared/components";
+import { CardSkeleton, SegmentedControl } from "@/shared/components";
 import UsageStats from "@/shared/components/UsageStats";
 import RequestDetailsTab from "./components/RequestDetailsTab";
+import RequestLog from "./components/RequestLog";
+import styles from "./usage.module.css";
 
 const PERIODS = [
   { value: "today", label: "Today" },
@@ -42,18 +44,22 @@ function UsageContent() {
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-6 px-1 sm:px-0">
+    <div className={`${styles.content} flex min-w-0 flex-col gap-6`}>
       {/* Tabs + period selector on same row */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <SegmentedControl
-          options={[
-            { value: "overview", label: "Overview" },
-            { value: "details", label: "Details" },
-          ]}
-          value={activeTab}
-          onChange={handleTabChange}
-          className="w-full sm:w-auto"
-        />
+        <nav aria-label="Usage views" className="flex gap-6 border-b border-border-subtle sm:border-0">
+          {[{ value: "overview", label: "Overview" }, { value: "details", label: "Details" }].map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              aria-current={activeTab === tab.value ? "page" : undefined}
+              onClick={() => handleTabChange(tab.value)}
+              className={`min-h-8 border-b-2 pb-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] ${activeTab === tab.value ? "border-text-main text-text-main" : "border-transparent text-text-muted hover:text-text-main"}`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </nav>
         {activeTab === "overview" && (
           <SegmentedControl
             options={PERIODS}
@@ -70,7 +76,7 @@ function UsageContent() {
           <UsageStats period={period} setPeriod={setPeriod} hidePeriodSelector />
         </Suspense>
       )}
-      {activeTab === "logs" && <RequestLogger />}
+      {activeTab === "logs" && <div className={styles.requestLog}><RequestLog /></div>}
       {activeTab === "details" && <RequestDetailsTab />}
     </div>
   );

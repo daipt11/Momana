@@ -3,9 +3,10 @@
 import { useParams, notFound, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Card, Badge, Button, Toggle, AddCustomEmbeddingModal } from "@/shared/components";
+import { Badge, Button, Toggle, AddCustomEmbeddingModal } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { MEDIA_PROVIDER_KINDS, AI_PROVIDERS, getProvidersByKind } from "@/shared/constants/providers";
+import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 
 // Kinds that support combos (currently disabled for image/tts — temporarily hidden).
 // webSearch/webFetch handled by /web page.
@@ -29,6 +30,12 @@ function MediaProviderCard({ provider, kind, connections, isCustom, onToggle }) 
   const total = providerConns.length;
   const allDisabled = total > 0 && providerConns.every((c) => c.isActive === false);
 
+  const builtInModels = getModelsByProviderId(provider.id).filter((m) => {
+    if (m.kinds) return m.kinds.includes(kind);
+    return getModelKind(m, "llm") === kind;
+  });
+  const modelCount = builtInModels.length;
+
   const handleToggleClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -36,62 +43,68 @@ function MediaProviderCard({ provider, kind, connections, isCustom, onToggle }) 
   };
 
   const renderStatus = () => {
-    if (isNoAuth) return <Badge variant="success" size="sm">Ready</Badge>;
-    if (allDisabled) return <Badge variant="default" size="sm">Disabled</Badge>;
-    if (total === 0) return <span className="text-xs text-text-muted">No connections</span>;
+    if (allDisabled) return <Badge className="text-xs" variant="default" size="md">Disabled</Badge>;
+    if (isNoAuth) return <Badge className="text-xs" variant="success" size="md" dot>Connected</Badge>;
+    if (total === 0) return <Badge className="text-xs" variant="default" size="md">Not tested</Badge>;
     return (
       <>
-        {connected > 0 && <Badge variant="success" size="sm" dot>{connected} Connected</Badge>}
-        {error > 0 && <Badge variant="error" size="sm" dot>{error} Error</Badge>}
-        {connected === 0 && error === 0 && <Badge variant="default" size="sm">{total} Added</Badge>}
+        {connected > 0 && <Badge className="text-xs" variant="success" size="md" dot>{connected > 1 ? `${connected} Connected` : "Connected"}</Badge>}
+        {error > 0 && <Badge className="text-xs" variant="error" size="md" dot>{error > 1 ? `${error} Error` : "Error"}</Badge>}
+        {connected === 0 && error === 0 && <Badge className="text-xs" variant="default" size="md">Not tested</Badge>}
       </>
     );
   };
 
   return (
-    <Link href={`/dashboard/media-providers/${kind}/${provider.id}`} className="group">
-      <Card
-        padding="xs"
-        className={`h-full hover:bg-black/[0.01] dark:hover:bg-white/[0.01] transition-colors cursor-pointer ${allDisabled ? "opacity-50" : ""}`}
+    <Link href={`/dashboard/media-providers/${kind}/${provider.id}`} className="group block min-w-0">
+      <div
+        className={`px-4 py-3.5 hover:bg-surface-2 transition-colors cursor-pointer ${allDisabled ? "opacity-55" : ""}`}
       >
-        <div className="flex min-w-0 items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div
-              className="size-8 rounded-lg flex items-center justify-center shrink-0"
-              style={{ backgroundColor: `${provider.color?.length > 7 ? provider.color : (provider.color ?? "#888") + "15"}` }}
-            >
+        <div className="flex min-w-0 items-center justify-between gap-4">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="size-8 rounded-md flex items-center justify-center shrink-0">
               <ProviderIcon
                 src={`/providers/${provider.id}.png`}
                 alt={provider.name}
-                size={30}
-                className="object-contain rounded-lg max-w-[30px] max-h-[30px]"
+                size={28}
+                className="object-contain rounded-md max-w-[28px] max-h-[28px]"
                 fallbackText={provider.textIcon || provider.id.slice(0, 2).toUpperCase()}
                 fallbackColor={provider.color}
               />
             </div>
-            <div className="min-w-0">
-              <h3 className="font-semibold text-sm">{provider.name}</h3>
-              <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                {isCustom && <Badge variant="default" size="sm">Custom</Badge>}
+            <div className="min-w-0 flex flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+              <h3 className="font-medium text-sm text-text-main truncate">{provider.name}</h3>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {isCustom && <Badge className="text-xs" variant="default" size="md">Custom</Badge>}
                 {renderStatus()}
               </div>
             </div>
           </div>
-          {total > 0 && (
-            <div
-              className="shrink-0 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
-              onClick={handleToggleClick}
-            >
-              <Toggle
-                size="sm"
-                checked={!allDisabled}
-                onChange={() => {}}
-                title={allDisabled ? "Enable provider" : "Disable provider"}
-              />
-            </div>
-          )}
+          <div className="flex shrink-0 items-center gap-4 sm:gap-6">
+            <span className="text-xs text-text-muted tabular-nums text-right min-w-[68px]">
+              {total} account{total === 1 ? "" : "s"}
+            </span>
+            <span className="hidden sm:inline-block text-xs text-text-muted tabular-nums text-right min-w-[64px]">
+              {modelCount} model{modelCount === 1 ? "" : "s"}
+            </span>
+            {total > 0 ? (
+              <div
+                className="shrink-0 flex items-center"
+                onClick={handleToggleClick}
+              >
+                <Toggle
+                  size="sm"
+                  checked={!allDisabled}
+                  onChange={() => {}}
+                  title={allDisabled ? "Enable provider" : "Disable provider"}
+                />
+              </div>
+            ) : (
+              <div className="w-9 shrink-0" />
+            )}
+          </div>
         </div>
-      </Card>
+      </div>
     </Link>
   );
 }
@@ -99,24 +112,24 @@ function MediaProviderCard({ provider, kind, connections, isCustom, onToggle }) 
 function ComboList({ combos }) {
   if (combos.length === 0) return null;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border bg-surface overflow-hidden">
       {combos.map((combo) => (
         <Link key={combo.id} href={`/dashboard/media-providers/combo/${combo.id}`}>
-          <Card padding="xs" className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors cursor-pointer">
+          <div className="px-4 py-3 hover:bg-surface-2 transition-colors cursor-pointer">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="material-symbols-outlined text-primary text-[18px]">layers</span>
+              <span className="material-symbols-outlined text-text-muted text-[18px]">layers</span>
               <code className="text-sm font-mono font-medium flex-1 truncate">{combo.name}</code>
               <div className="flex flex-wrap items-center gap-1 sm:shrink-0">
                 {combo.models.slice(0, 6).map((entry, i) => {
                   const pid = typeof entry === "string" ? entry.split("/")[0] : "";
                   const p = AI_PROVIDERS[pid];
                   return (
-                    <div key={`${entry}-${i}`} title={p?.name || entry} className="size-5 rounded flex items-center justify-center" style={{ backgroundColor: `${(p?.color ?? "#888")}15` }}>
+                    <div key={`${entry}-${i}`} title={p?.name || entry} className="size-5 rounded-md flex items-center justify-center">
                       <ProviderIcon
                         src={`/providers/${pid}.png`}
                         alt={p?.name || pid}
                         size={18}
-                        className="object-contain rounded max-w-[18px] max-h-[18px]"
+                        className="object-contain rounded-md max-w-[18px] max-h-[18px]"
                         fallbackText={p?.textIcon || pid.slice(0, 2).toUpperCase()}
                         fallbackColor={p?.color}
                       />
@@ -124,13 +137,13 @@ function ComboList({ combos }) {
                   );
                 })}
                 {combo.models.length > 6 && (
-                  <span className="text-[10px] text-text-muted ml-1">+{combo.models.length - 6}</span>
+                  <span className="text-xs text-text-muted ml-1 tabular-nums">+{combo.models.length - 6}</span>
                 )}
               </div>
-              <span className="text-[11px] text-text-muted shrink-0">{combo.models.length}</span>
+              <span className="text-xs text-text-muted shrink-0 tabular-nums">{combo.models.length}</span>
               <span className="material-symbols-outlined text-text-muted text-[16px]">chevron_right</span>
             </div>
-          </Card>
+          </div>
         </Link>
       ))}
     </div>
@@ -185,7 +198,7 @@ export default function MediaProviderKindPage() {
   const customProviders = customNodes.map((n) => ({
     id: n.id,
     name: n.name || "Custom Embedding",
-    color: "#6366F1",
+    color: "var(--color-text-muted)",
     textIcon: "CE",
   }));
 
@@ -247,11 +260,11 @@ export default function MediaProviderKindPage() {
       )}
 
       {allProviders.length === 0 ? (
-        <div className="text-center py-12 border border-dashed border-border rounded-xl text-text-muted text-sm">
+        <div className="text-center py-12 border border-dashed border-border rounded-lg text-text-muted text-sm">
           No providers support <strong>{kindConfig.label}</strong> yet.
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border bg-surface overflow-hidden">
           {providers.map((provider) => (
             <MediaProviderCard
               key={provider.id}

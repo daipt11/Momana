@@ -1,0 +1,179 @@
+/* Scope the shared usage widgets to this page without changing their owners. */
+.content {
+  color: var(--color-text-main);
+}
+
+.content :global(.text-xs) {
+  font-size: 13px;
+}
+
+.content :global(.text-\[11px\]) {
+  font-size: 12px;
+}
+
+.content th {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.content button {
+  min-height: 32px;
+}
+
+.content :global(.items-stretch) {
+  align-items: start;
+}
+
+/* Recent requests should follow their rows, rather than fill the topology's height. */
+.content :global(.items-stretch) > :last-child {
+  height: auto !important;
+  max-height: 360px;
+}
+
+@media (max-width: 639px) {
+  .content button,
+  .content select,
+  .content input {
+    min-height: 44px;
+  }
+
+  .requestLog thead,
+  .requestTable thead {
+    display: none;
+  }
+
+  .requestLog tbody,
+  .requestTable tbody,
+  .requestTable tr {
+    display: block;
+  }
+
+  .requestTable tr {
+    padding: 16px;
+  }
+
+  .requestTable tr:has(td:nth-child(2)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 16px;
+  }
+
+  .requestLog td,
+  .requestTable td {
+    min-width: 0;
+    padding: 0;
+  }
+
+  .requestLog table {
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .requestLog tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 16px 0;
+  }
+
+  .requestLog td:nth-child(2) {
+    order: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .requestLog td:nth-child(7) {
+    order: 2;
+    text-align: right;
+  }
+
+  .requestLog td:nth-child(3) {
+    order: 3;
+  }
+
+  .requestLog td:nth-child(3) > span {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font-size: 13px;
+    display: block;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .requestLog td:nth-child(4) {
+    order: 4;
+    color: var(--color-text-muted);
+  }
+
+  .requestLog td:nth-child(5),
+  .requestLog td:nth-child(6) {
+    order: 5;
+    font-size: 13px;
+    text-align: right;
+  }
+
+  .requestLog td:nth-child(5)::before {
+    content: "Input ";
+    color: var(--color-text-muted);
+  }
+
+  .requestLog td:nth-child(6)::before {
+    content: "Output ";
+    color: var(--color-text-muted);
+  }
+
+  .requestLog td:nth-child(1) {
+    order: 6;
+    grid-column: 1 / -1;
+    font-size: 12px;
+  }
+
+  .requestTable td:not([colspan]):nth-child(1),
+  .requestTable td:nth-child(6),
+  .requestTable td:nth-child(7),
+  .requestTable td:nth-child(9) {
+    display: none;
+  }
+
+  .requestTable td:nth-child(2) {
+    order: 1;
+  }
+
+  .requestTable td:nth-child(4) {
+    order: 2;
+    text-align: right;
+    text-transform: capitalize;
+  }
+
+  .requestTable td:nth-child(3) {
+    order: 3;
+    color: var(--color-text-muted);
+  }
+
+  .requestTable td:nth-child(10) {
+    order: 4;
+  }
+
+  .requestTable td:nth-child(5),
+  .requestTable td:nth-child(8) {
+    order: 5;
+    font-size: 13px;
+    text-align: left;
+  }
+
+  .requestTable td:nth-child(8) {
+    text-align: right;
+  }
+
+  .requestTable td[data-label]::before {
+    content: attr(data-label) " ";
+    color: var(--color-text-muted);
+  }
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Card, Button } from "@/shared/components";
+import { Card, Button, Badge } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import dynamic from "next/dynamic";
 import { MONACO_VS_PATH } from "@/shared/constants/monaco";
@@ -33,6 +33,16 @@ const EDITOR_OPTIONS = {
   wordWrap: "on",
   automaticLayout: true,
 };
+
+function MetaBadge({ label, value, variant = "default" }) {
+  const isMono = label === "provider" || label === "model";
+  return (
+    <Badge variant={variant} size="md" className="text-xs">
+      <span className="text-text-muted font-sans text-xs">{label}:</span>
+      {isMono ? <code className="font-mono">{value}</code> : <span>{value}</span>}
+    </Badge>
+  );
+}
 
 export default function TranslatorPage() {
   const [contents, setContents] = useState({});
@@ -211,100 +221,100 @@ export default function TranslatorPage() {
 
   // Render action button per step
   const getAction = (stepId) => {
-    if (stepId === 1) return <Button size="sm" icon="arrow_forward" loading={loading["toOpenAI"]} onClick={handleToOpenAI}>→ OpenAI</Button>;
-    if (stepId === 3) return <Button size="sm" icon="arrow_forward" loading={loading["toTarget"]} onClick={handleToTarget}>→ Target</Button>;
-    if (stepId === 4) return <Button size="sm" icon="send" loading={loading["send"]} onClick={handleSend}>Send</Button>;
+    if (stepId === 1) return <Button size="sm" variant="primary" iconRight="arrow_forward" loading={loading["toOpenAI"]} onClick={handleToOpenAI}>To OpenAI</Button>;
+    if (stepId === 3) return <Button size="sm" variant="primary" iconRight="arrow_forward" loading={loading["toTarget"]} onClick={handleToTarget}>To Target</Button>;
+    if (stepId === 4) return <Button size="sm" variant="primary" icon="send" loading={loading["send"]} onClick={handleSend}>Send</Button>;
     return null;
   };
 
   return (
-    <div className="p-8 space-y-3">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-2">
-        <div>
-          <h1 className="text-2xl font-bold text-text-main">Translator Debug</h1>
-          <p className="text-sm text-text-muted mt-1">Replay request flow — matches log files</p>
-        </div>
+    <div className="flex flex-col gap-4">
+      {/* Toolbar / detected pipeline metadata */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-text-muted">
+          Inspect, edit, and replay each payload transformation stage between the client and provider.
+        </p>
         {meta && (
           <div className="flex items-center gap-2 flex-wrap justify-end">
-            <MetaBadge label="src" value={meta.sourceFormat} color="blue" />
-            <span className="material-symbols-outlined text-text-muted text-[14px]">arrow_forward</span>
-            <MetaBadge label="dst" value={meta.targetFormat} color="orange" />
-            <MetaBadge label="provider" value={meta.provider} color="green" />
-            <MetaBadge label="model" value={meta.model} color="purple" />
+            <MetaBadge label="src" value={meta.sourceFormat} variant="info" />
+            <span className="material-symbols-outlined text-text-muted text-[16px]">arrow_forward</span>
+            <MetaBadge label="dst" value={meta.targetFormat} variant="warning" />
+            <MetaBadge label="provider" value={meta.provider} variant="success" />
+            <MetaBadge label="model" value={meta.model} variant="neutral" />
           </div>
         )}
       </div>
 
-      {STEPS.map((step) => {
-        const action = getAction(step.id);
-        const isExpanded = !!expanded[step.id];
-        const content = contents[step.id] || "";
+      <div className="flex flex-col gap-2.5">
+        {STEPS.map((step) => {
+          const action = getAction(step.id);
+          const isExpanded = !!expanded[step.id];
+          const content = contents[step.id] || "";
 
-        return (
-          <Card key={step.id}>
-            <div className="p-4 space-y-3">
-              {/* Step header */}
-              <div className="flex items-center justify-between">
-                <button onClick={() => toggle(step.id)} className="flex items-center gap-2 flex-1 text-left group">
-                  <span className="material-symbols-outlined text-[20px] text-text-muted group-hover:text-primary transition-colors">
-                    {isExpanded ? "expand_more" : "chevron_right"}
-                  </span>
-                  <span className="text-xs font-mono text-text-muted/60 w-4">{step.id}</span>
-                  <h3 className="text-sm font-semibold text-text-main">{step.label}</h3>
-                  <span className="text-xs text-text-muted/60 font-mono">{step.file}</span>
-                  {content && <span className="text-xs text-green-500">({content.length} chars)</span>}
-                </button>
-                {!isExpanded && (
-                  <div className="flex gap-1 shrink-0">
-                    <Button size="sm" variant="ghost" icon="folder_open" loading={loading[`load-${step.id}`]} onClick={() => handleLoad(step.id)} />
-                    {action}
-                  </div>
+          return (
+            <Card key={step.id} padding="none">
+              <div className="px-4 py-3 space-y-3">
+                {/* Step header */}
+                <div className="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => toggle(step.id)}
+                    className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-left group cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-text-muted group-hover:text-text-main transition-colors">
+                      {isExpanded ? "expand_more" : "chevron_right"}
+                    </span>
+                    <span className="text-xs text-text-muted w-4 tabular-nums">{step.id}.</span>
+                    <h3 className="text-sm font-semibold text-text-main">{step.label}</h3>
+                    <code className="text-xs text-text-muted font-mono">{step.file}</code>
+                    <span className="hidden text-xs text-text-muted sm:inline">· {step.desc}</span>
+                    {content && <span className="text-xs text-text-muted tabular-nums">({content.length} chars)</span>}
+                  </button>
+                  {!isExpanded && (
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        icon="folder_open"
+                        aria-label={`Load ${step.file}`}
+                        title={`Load ${step.file}`}
+                        loading={loading[`load-${step.id}`]}
+                        onClick={() => handleLoad(step.id)}
+                      />
+                      {action}
+                    </div>
+                  )}
+                </div>
+
+                {/* Expanded content */}
+                {isExpanded && (
+                  <>
+                    <div className="border border-border rounded-[6px] overflow-hidden">
+                      <Editor
+                        height="400px"
+                        defaultLanguage={step.lang === "text" ? "plaintext" : "json"}
+                        value={content}
+                        onChange={(v) => {
+                          setContent(step.id, v || "");
+                          if (step.id === 1) detectMeta(v || "");
+                        }}
+                        theme="vs-dark"
+                        options={EDITOR_OPTIONS}
+                      />
+                    </div>
+                    <div className="flex gap-2 flex-wrap">
+                      <Button size="sm" variant="secondary" icon="folder_open" loading={loading[`load-${step.id}`]} onClick={() => handleLoad(step.id)}>Load</Button>
+                      <Button size="sm" variant="secondary" icon="data_object" onClick={() => handleFormat(step.id)}>Format</Button>
+                      <Button size="sm" variant="secondary" icon="content_copy" onClick={() => handleCopy(step.id)}>Copy</Button>
+                      {action}
+                    </div>
+                  </>
                 )}
               </div>
-
-              {/* Expanded content */}
-              {isExpanded && (
-                <>
-                  <div className="border border-border rounded-lg overflow-hidden">
-                    <Editor
-                      height="400px"
-                      defaultLanguage={step.lang === "text" ? "plaintext" : "json"}
-                      value={content}
-                      onChange={(v) => {
-                        setContent(step.id, v || "");
-                        if (step.id === 1) detectMeta(v || "");
-                      }}
-                      theme="vs-dark"
-                      options={EDITOR_OPTIONS}
-                    />
-                  </div>
-                  <div className="flex gap-2 flex-wrap">
-                    <Button size="sm" variant="outline" icon="folder_open" loading={loading[`load-${step.id}`]} onClick={() => handleLoad(step.id)}>Load</Button>
-                    <Button size="sm" variant="outline" icon="data_object" onClick={() => handleFormat(step.id)}>Format</Button>
-                    <Button size="sm" variant="outline" icon="content_copy" onClick={() => handleCopy(step.id)}>Copy</Button>
-                    {action}
-                  </div>
-                </>
-              )}
-            </div>
-          </Card>
-        );
-      })}
+            </Card>
+          );
+        })}
+      </div>
     </div>
-  );
-}
-
-function MetaBadge({ label, value, color }) {
-  const colors = {
-    blue: "bg-blue-500/10 text-blue-500",
-    orange: "bg-orange-500/10 text-orange-500",
-    green: "bg-green-500/10 text-green-500",
-    purple: "bg-purple-500/10 text-purple-500",
-  };
-  return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-mono ${colors[color]}`}>
-      <span className="text-text-muted/70 font-sans text-[10px]">{label}:</span>{value}
-    </span>
   );
 }

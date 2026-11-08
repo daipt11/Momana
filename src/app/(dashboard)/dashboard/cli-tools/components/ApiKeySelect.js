@@ -27,7 +27,7 @@ export default function ApiKeySelect({ value, onChange, apiKeys = [], cloudEnabl
     [apiKeys, savedKeys]
   );
 
-  // Derive the active option from value — no sync effects needed when the parent updates it
+  // Derive the active option from value: no sync effects needed when the parent updates it
   const matched = value ? options.find((o) => o.value === value || o.url === value) : null;
   const mode = matched ? matched.value : (customMode || value ? CUSTOM_VALUE : (options[0]?.value ?? CUSTOM_VALUE));
   const inputValue = customMode ? customInput : (value || "");
@@ -72,7 +72,7 @@ export default function ApiKeySelect({ value, onChange, apiKeys = [], cloudEnabl
 
   if (noKeys) {
     return (
-      <span className={`min-w-0 rounded bg-surface/40 px-2 py-2 text-xs text-text-muted sm:py-1.5 ${className}`}>
+      <span className={`min-w-0 rounded-md bg-surface-2 px-2 py-2 text-xs text-text-muted sm:py-1.5 ${className}`}>
         {cloudEnabled ? "No API keys - Create one in Keys page" : "sk_9router (default)"}
       </span>
     );
@@ -84,7 +84,7 @@ export default function ApiKeySelect({ value, onChange, apiKeys = [], cloudEnabl
         <select
           value={mode}
           onChange={handleSelect}
-          className="flex-1 min-w-0 px-2 py-2 bg-surface rounded text-xs border border-border focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5"
+          className={`flex-1 min-w-0 px-2 py-2 bg-surface rounded-md text-xs border border-border focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5 ${isCustom ? "" : "font-mono"}`}
         >
           {options.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
@@ -92,8 +92,8 @@ export default function ApiKeySelect({ value, onChange, apiKeys = [], cloudEnabl
           {canSave && <option value={SAVE_VALUE}>+ Save current as...</option>}
         </select>
         {isSaved && (
-          <button type="button" onClick={handleDeleteSaved} className="p-1 text-text-muted hover:text-red-500 rounded transition-colors shrink-0" title="Delete saved key">
-            <span className="material-symbols-outlined text-[14px]">delete</span>
+          <button type="button" onClick={handleDeleteSaved} aria-label="Delete saved key" className="p-1 text-text-muted hover:text-danger rounded-md transition-colors shrink-0" title="Delete saved key">
+            <span className="material-symbols-outlined text-[16px]">delete</span>
           </button>
         )}
       </div>
@@ -103,7 +103,7 @@ export default function ApiKeySelect({ value, onChange, apiKeys = [], cloudEnabl
           value={inputValue}
           onChange={handleCustomInput}
           placeholder="sk-..."
-          className="w-full min-w-0 px-2 py-2 bg-surface rounded border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5"
+          className="w-full min-w-0 px-2 py-2 bg-surface rounded-md border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5 font-mono"
         />
       )}
     </div>

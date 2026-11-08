@@ -602,7 +602,7 @@ export default function ProxyPoolsPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-1 sm:gap-6 sm:px-0">
+      <div className="flex w-full flex-col gap-6">
         <CardSkeleton />
         <CardSkeleton />
       </div>
@@ -610,111 +610,117 @@ export default function ProxyPoolsPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-1 sm:gap-6 sm:px-0">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold sm:text-2xl">Proxy Pools</h1>
-        </div>
-
-        <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
-          <div className="relative" ref={relayMenuRef}>
-            <Button
-              size="sm"
-              variant="secondary"
-              icon="rocket_launch"
-              onClick={() => setShowRelayMenu(!showRelayMenu)}
-            >
-              Deploy Relay
-              <span className="material-symbols-outlined ml-1 text-[18px]">
-                {showRelayMenu ? "expand_less" : "expand_more"}
-              </span>
-            </Button>
-
-            {showRelayMenu && (
-              <div className="absolute left-0 top-full z-50 mt-1 w-48 rounded-xl border border-black/10 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900 sm:left-auto sm:right-0">
-                <button
-                  onClick={() => {
-                    openCloudflareModal();
-                    setShowRelayMenu(false);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-text-main transition-colors hover:bg-black/5 dark:hover:bg-white/5"
-                >
-                  <span className="material-symbols-outlined text-[20px] text-orange-500">cloud</span>
-                  Cloudflare Relay
-                </button>
-                <button
-                  onClick={() => {
-                    openVercelModal();
-                    setShowRelayMenu(false);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-text-main transition-colors hover:bg-black/5 dark:hover:bg-white/5"
-                >
-                  <span className="material-symbols-outlined text-[20px] text-blue-500">cloud_upload</span>
-                  Vercel Relay
-                </button>
-                <button
-                  onClick={() => {
-                    openDenoModal();
-                    setShowRelayMenu(false);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-text-main transition-colors hover:bg-black/5 dark:hover:bg-white/5"
-                >
-                  <span className="material-symbols-outlined text-[20px] text-green-500">terminal</span>
-                  Deno Relay
-                </button>
-                <button
-                  onClick={() => {
-                    openNetlifyModal();
-                    setShowRelayMenu(false);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-text-main transition-colors hover:bg-black/5 dark:hover:bg-white/5"
-                >
-                  <span className="material-symbols-outlined text-[20px] text-teal-500">deployed_code</span>
-                  Netlify Relay
-                </button>
-              </div>
+    <div className="flex w-full flex-col gap-4">
+      <Card padding="none" className="overflow-visible">
+        {/* Unified toolbar: summary + selection on left, actions on right */}
+        <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {proxyPools.length > 0 && (
+              <label className="mr-1 flex cursor-pointer items-center gap-1.5 text-xs text-text-muted select-none">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  onChange={toggleSelectAll}
+                  className="size-4 rounded-[4px] border border-border"
+                />
+                <span>{allSelected ? "Unselect all" : "Select all"}</span>
+              </label>
             )}
-          </div>
-
-          <Button size="sm" variant="secondary" icon="upload" onClick={openBatchImportModal}>
-            Batch Import
-          </Button>
-          <Button size="sm" icon="add" onClick={openCreateModal}>Add Proxy Pool</Button>
-        </div>
-      </div>
-
-      <Card>
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          {proxyPools.length > 0 && (
-            <label className="flex items-center gap-1.5 text-xs text-text-muted cursor-pointer">
-              <input
-                type="checkbox"
-                checked={allSelected}
-                onChange={toggleSelectAll}
-                className="size-4 rounded border-black/20 dark:border-white/20"
-              />
-              {allSelected ? "Unselect all" : "Select all"}
-            </label>
-          )}
-          <Badge variant="default">Total: {proxyPools.length}</Badge>
-          <Badge variant="success">Active: {activeCount}</Badge>
-        </div>
-
-        {(selectedIds.length > 0 || healthChecking) && (
-          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
-            <span className="material-symbols-outlined text-[18px] text-primary">checklist</span>
-            <span className="text-xs font-medium text-primary">
-              {selectedIds.length > 0 ? `${selectedIds.length} selected` : "All pools"}
-            </span>
-            <div className="ml-auto flex flex-wrap items-center gap-2">
+            <Badge variant="default" size="md">Total: {proxyPools.length}</Badge>
+            <Badge variant="success" size="md">Active: {activeCount}</Badge>
+            {proxyPools.length > 0 && (
               <Button
                 size="sm"
+                variant="ghost"
                 icon={healthChecking ? "progress_activity" : "health_and_safety"}
                 onClick={handleHealthCheck}
                 disabled={healthChecking || bulkBusy || proxyPools.length === 0}
               >
                 {healthChecking ? `Checking ${healthProgress.current}/${healthProgress.total}` : "Health Check"}
               </Button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative" ref={relayMenuRef}>
+              <Button
+                size="sm"
+                variant="secondary"
+                icon="rocket_launch"
+                onClick={() => setShowRelayMenu(!showRelayMenu)}
+              >
+                Deploy Relay
+                <span className="material-symbols-outlined ml-1 text-[16px]">
+                  {showRelayMenu ? "expand_less" : "expand_more"}
+                </span>
+              </Button>
+
+              {showRelayMenu && (
+                <div className="absolute left-0 top-full z-50 mt-1 w-48 rounded-[8px] border border-border bg-surface p-1 sm:left-auto sm:right-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      openCloudflareModal();
+                      setShowRelayMenu(false);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-[6px] px-3 py-2 text-xs font-medium text-text-main transition-colors hover:bg-surface-2 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-text-muted">cloud</span>
+                    Cloudflare Relay
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      openVercelModal();
+                      setShowRelayMenu(false);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-[6px] px-3 py-2 text-xs font-medium text-text-main transition-colors hover:bg-surface-2 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-text-muted">cloud_upload</span>
+                    Vercel Relay
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      openDenoModal();
+                      setShowRelayMenu(false);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-[6px] px-3 py-2 text-xs font-medium text-text-main transition-colors hover:bg-surface-2 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-text-muted">terminal</span>
+                    Deno Relay
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      openNetlifyModal();
+                      setShowRelayMenu(false);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-[6px] px-3 py-2 text-xs font-medium text-text-main transition-colors hover:bg-surface-2 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-text-muted">deployed_code</span>
+                    Netlify Relay
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <Button size="sm" variant="secondary" icon="upload" onClick={openBatchImportModal}>
+              Batch Import
+            </Button>
+            <Button size="sm" variant="primary" icon="add" onClick={openCreateModal}>
+              Add Proxy Pool
+            </Button>
+          </div>
+        </div>
+
+        {(selectedIds.length > 0 || healthChecking) && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-border bg-surface-2 px-4 py-2.5">
+            <span className="material-symbols-outlined text-[16px] text-text-muted">checklist</span>
+            <span className="text-xs font-medium text-text-main tabular-nums">
+              {selectedIds.length > 0 ? `${selectedIds.length} selected` : "Checking all pools"}
+            </span>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
               {selectedIds.length > 0 && (
                 <>
                   <Button size="sm" variant="secondary" icon="toggle_on" onClick={() => bulkSetActive(true)} disabled={bulkBusy || healthChecking}>
@@ -736,70 +742,77 @@ export default function ProxyPoolsPage() {
         )}
 
         {proxyPools.length === 0 ? (
-          <div className="text-center py-10">
-            <p className="text-text-main font-medium mb-1">No proxy pool entries yet</p>
-            <p className="text-sm text-text-muted mb-4">
-              Create a proxy pool entry, then assign it to connections.
+          <div className="px-4 py-10 text-center">
+            <p className="text-sm font-medium text-text-main mb-1">No proxy pools configured</p>
+            <p className="text-xs text-text-muted mb-4">
+              Add an HTTP/SOCKS5 proxy or deploy a serverless edge relay, then assign it to provider connections.
             </p>
-            <Button icon="add" onClick={openCreateModal}>Add Proxy Pool</Button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button size="sm" icon="add" onClick={openCreateModal}>Add Proxy Pool</Button>
+              <Button size="sm" variant="secondary" icon="upload" onClick={openBatchImportModal}>Batch Import</Button>
+            </div>
           </div>
         ) : (
-          <div className="flex flex-col divide-y divide-black/[0.04] dark:divide-white/[0.05]">
+          <div className="flex flex-col divide-y divide-border-subtle">
             {proxyPools.map((pool) => (
-              <div key={pool.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div key={pool.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between hover:bg-surface-2/60 transition-colors">
                 <div className="flex items-start gap-3 min-w-0 flex-1">
                   <input
                     type="checkbox"
+                    aria-label={`Select ${pool.name}`}
                     checked={selectedIds.includes(pool.id)}
                     onChange={() => toggleSelect(pool.id)}
-                    className="mt-1 size-4 shrink-0 rounded border-black/20 dark:border-white/20"
+                    className="mt-1 size-4 shrink-0 rounded-[4px] border border-border"
                   />
                   <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="min-w-0 max-w-full truncate text-sm font-medium sm:max-w-[18rem]">{pool.name}</p>
-                    <Badge variant={getStatusVariant(pool.testStatus)} size="sm" dot>
-                      {pool.testStatus || "unknown"}
-                    </Badge>
-                    <Badge variant={pool.isActive ? "success" : "default"} size="sm">
-                      {pool.isActive ? "active" : "inactive"}
-                    </Badge>
-                    {pool.type === "vercel" && (
-                      <Badge variant="default" size="sm">vercel relay</Badge>
-                    )}
-                    {pool.type === "cloudflare" && (
-                      <Badge variant="default" size="sm">cloudflare relay</Badge>
-                    )}
-                    {pool.type === "deno" && (
-                      <Badge variant="default" size="sm">deno relay</Badge>
-                    )}
-                    {pool.type === "netlify" && (
-                      <Badge variant="default" size="sm">netlify relay</Badge>
-                    )}
-                    <Badge variant="default" size="sm">
-                      {pool.boundConnectionCount || 0} bound
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-text-muted truncate mt-1">{pool.proxyUrl}</p>
-                  {pool.noProxy ? (
-                    <p className="text-xs text-text-muted truncate">No proxy: {pool.noProxy}</p>
-                  ) : null}
-                  <p className="text-[11px] text-text-muted mt-1">
-                    Last tested: {formatDateTime(pool.lastTestedAt)}
-                    {pool.lastError ? ` · ${pool.lastError}` : ""}
-                  </p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="min-w-0 max-w-full truncate text-sm font-semibold text-text-main sm:max-w-[18rem]">{pool.name}</p>
+                      <Badge variant={getStatusVariant(pool.testStatus)} size="md" dot>
+                        {pool.testStatus || "unknown"}
+                      </Badge>
+                      <Badge variant={pool.isActive ? "success" : "default"} size="md">
+                        {pool.isActive ? "active" : "inactive"}
+                      </Badge>
+                      {pool.type === "vercel" && (
+                        <Badge variant="neutral" size="md">vercel relay</Badge>
+                      )}
+                      {pool.type === "cloudflare" && (
+                        <Badge variant="neutral" size="md">cloudflare relay</Badge>
+                      )}
+                      {pool.type === "deno" && (
+                        <Badge variant="neutral" size="md">deno relay</Badge>
+                      )}
+                      {pool.type === "netlify" && (
+                        <Badge variant="neutral" size="md">netlify relay</Badge>
+                      )}
+                      <Badge variant="neutral" size="md">
+                        {pool.boundConnectionCount || 0} bound
+                      </Badge>
+                    </div>
+                    <p className="text-xs font-mono text-text-muted truncate mt-1">{pool.proxyUrl}</p>
+                    {pool.noProxy ? (
+                      <p className="text-xs text-text-muted truncate">No proxy: <span className="font-mono">{pool.noProxy}</span></p>
+                    ) : null}
+                    <p className="text-xs tabular-nums text-text-muted mt-0.5">
+                      Last tested: {formatDateTime(pool.lastTestedAt)}
+                      {pool.lastError ? ` · ${pool.lastError}` : ""}
+                    </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-1">
+                <div className="flex items-center justify-end gap-1 shrink-0">
                   <Toggle
                     size="sm"
                     checked={pool.isActive === true}
                     onChange={() => handleToggleActive(pool)}
+                    aria-label={`${pool.isActive ? "Disable" : "Enable"} ${pool.name}`}
                     title={pool.isActive ? "Disable" : "Enable"}
                   />
                   <button
+                    type="button"
                     onClick={() => handleTest(pool.id)}
-                    className="p-2 rounded hover:bg-black/5 dark:hover:bg-white/5 text-text-muted hover:text-primary"
+                    aria-label={`Test ${pool.name}`}
+                    className="inline-flex size-8 items-center justify-center rounded-[6px] text-text-muted hover:text-text-main hover:bg-surface-3 transition-colors cursor-pointer"
                     title="Test proxy"
                     disabled={testingId === pool.id}
                   >
@@ -811,15 +824,19 @@ export default function ProxyPoolsPage() {
                     </span>
                   </button>
                   <button
+                    type="button"
                     onClick={() => openEditModal(pool)}
-                    className="p-2 rounded hover:bg-black/5 dark:hover:bg-white/5 text-text-muted hover:text-primary"
+                    aria-label={`Edit ${pool.name}`}
+                    className="inline-flex size-8 items-center justify-center rounded-[6px] text-text-muted hover:text-text-main hover:bg-surface-3 transition-colors cursor-pointer"
                     title="Edit"
                   >
                     <span className="material-symbols-outlined text-[18px]">edit</span>
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleDelete(pool)}
-                    className="p-2 rounded hover:bg-red-500/10 text-red-500"
+                    aria-label={`Delete ${pool.name}`}
+                    className="inline-flex size-8 items-center justify-center rounded-[6px] text-text-muted hover:text-danger hover:bg-danger/10 transition-colors cursor-pointer"
                     title="Delete"
                   >
                     <span className="material-symbols-outlined text-[18px]">delete</span>
@@ -835,26 +852,27 @@ export default function ProxyPoolsPage() {
         isOpen={showBatchImportModal}
         title="Batch Import Proxies"
         onClose={closeBatchImportModal}
+        size="lg"
       >
         <div className="flex flex-col gap-4">
           <div>
-            <label className="text-sm font-medium text-text-main mb-1 block">Paste Proxy List (One per line)</label>
+            <label className="text-xs font-medium text-text-main mb-1.5 block">Paste Proxy List (One per line)</label>
             <textarea
               value={batchImportText}
               onChange={(e) => setBatchImportText(e.target.value)}
               placeholder={"http://user:pass@127.0.0.1:7897\n127.0.0.1:7897:user:pass"}
-              className="w-full min-h-[180px] py-2 px-3 text-sm text-text-main bg-white dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-md focus:ring-1 focus:ring-primary/30 focus:border-primary/50 focus:outline-none transition-all"
+              className="w-full min-h-[160px] p-3 text-xs font-mono text-text-main bg-surface border border-border rounded-[6px] focus:outline-none focus:border-brand-500 focus-visible:shadow-focus transition-colors placeholder:text-text-subtle custom-scrollbar"
             />
-            <p className="text-xs text-text-muted mt-1">
+            <p className="text-xs text-text-muted mt-1.5">
               Supported formats: protocol://user:pass@host:port, host:port:user:pass
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <Button fullWidth onClick={handleBatchImport} disabled={!batchImportText.trim() || importing}>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 pt-2">
+            <Button size="sm" fullWidth onClick={handleBatchImport} disabled={!batchImportText.trim() || importing}>
               {importing ? "Importing..." : "Import"}
             </Button>
-            <Button fullWidth variant="ghost" onClick={closeBatchImportModal} disabled={importing}>
+            <Button size="sm" fullWidth variant="ghost" onClick={closeBatchImportModal} disabled={importing}>
               Cancel
             </Button>
           </div>
@@ -865,16 +883,17 @@ export default function ProxyPoolsPage() {
         isOpen={showVercelModal}
         title="Deploy Vercel Relay"
         onClose={closeVercelModal}
+        size="lg"
       >
         <div className="flex flex-col gap-4">
-          <div className="rounded-lg bg-blue-500/5 border border-blue-500/10 p-3 flex flex-col gap-1.5">
-            <p className="text-sm text-text-main font-medium">What is Vercel Relay?</p>
+          <div className="rounded-[6px] bg-surface-2 border border-border p-3.5 flex flex-col gap-1.5">
+            <p className="text-sm font-semibold text-text-main">What is Vercel Relay?</p>
             <p className="text-xs text-text-muted">
               Deploys an edge relay function to Vercel. All AI provider requests will be forwarded through Vercel&apos;s edge network, masking your real IP from providers.
             </p>
             <ul className="text-xs text-text-muted list-disc pl-4 space-y-0.5">
               <li>Your IP is replaced by Vercel&apos;s dynamic edge IPs (hundreds of IPs across 20+ global regions)</li>
-              <li>Vercel serves millions of apps — providers can&apos;t block Vercel IPs without affecting legitimate traffic</li>
+              <li>Vercel serves millions of apps, so providers cannot block Vercel IPs without affecting legitimate traffic</li>
               <li>Free tier: 100GB bandwidth/month, 500K edge invocations</li>
               <li>Deploy multiple relays on different accounts for more IP diversity</li>
             </ul>
@@ -884,7 +903,7 @@ export default function ProxyPoolsPage() {
             value={vercelForm.vercelToken}
             onChange={(e) => setVercelForm((prev) => ({ ...prev, vercelToken: e.target.value }))}
             placeholder="your-vercel-api-token"
-            hint={<>Token is used once for deployment and not stored. <a href="https://vercel.com/account/tokens" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Get token →</a></>}
+            hint={<>Token is used once for deployment and not stored. <a href="https://vercel.com/account/tokens" target="_blank" rel="noopener noreferrer" className="text-brand-500 hover:underline">Get token →</a></>}
             type="password"
           />
           <Input
@@ -894,15 +913,16 @@ export default function ProxyPoolsPage() {
             placeholder="my-relay"
             hint="Unique name for your Vercel project. Leave empty for auto-generated name."
           />
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 pt-2">
             <Button
+              size="sm"
               fullWidth
               onClick={handleVercelDeploy}
               disabled={!vercelForm.vercelToken.trim() || deploying}
             >
               {deploying ? "Deploying... (may take ~1 min)" : "Deploy"}
             </Button>
-            <Button fullWidth variant="ghost" onClick={closeVercelModal} disabled={deploying}>
+            <Button size="sm" fullWidth variant="ghost" onClick={closeVercelModal} disabled={deploying}>
               Cancel
             </Button>
           </div>
@@ -913,10 +933,11 @@ export default function ProxyPoolsPage() {
         isOpen={showCloudflareModal}
         title="Deploy Cloudflare Relay"
         onClose={closeCloudflareModal}
+        size="lg"
       >
         <div className="flex flex-col gap-4">
-          <div className="rounded-lg bg-orange-500/5 border border-orange-500/10 p-3 flex flex-col gap-1.5">
-            <p className="text-sm text-text-main font-medium">What is Cloudflare Relay?</p>
+          <div className="rounded-[6px] bg-surface-2 border border-border p-3.5 flex flex-col gap-1.5">
+            <p className="text-sm font-semibold text-text-main">What is Cloudflare Relay?</p>
             <p className="text-xs text-text-muted">
               Deploys a Cloudflare Worker as a proxy relay. All AI provider requests will be forwarded through Cloudflare&apos;s global edge network.
             </p>
@@ -925,8 +946,8 @@ export default function ProxyPoolsPage() {
               <li>Free tier: 100,000 requests per day</li>
               <li>Requires Cloudflare Account ID and a Workers API Token (Edit Workers permission)</li>
             </ul>
-            <div className="mt-2 pt-2 border-t border-orange-500/10 text-xs text-text-muted">
-              <p className="font-medium text-text-main mb-1">How to generate your API Token:</p>
+            <div className="mt-2 pt-2 border-t border-border-subtle text-xs text-text-muted">
+              <p className="font-semibold text-text-main mb-1">How to generate your API Token:</p>
               <ol className="list-decimal pl-4 space-y-0.5">
                 <li>Go to <b>My Profile</b> → <b>API Tokens</b> → <b>Create Token</b></li>
                 <li>Scroll down to <b>Custom Token</b> and click <b>Get started</b></li>
@@ -948,7 +969,7 @@ export default function ProxyPoolsPage() {
             value={cloudflareForm.apiToken}
             onChange={(e) => setCloudflareForm((prev) => ({ ...prev, apiToken: e.target.value }))}
             placeholder="your-cloudflare-api-token"
-            hint={<>Requires "Workers Scripts: Edit" permission. <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Get token →</a></>}
+            hint={<>Requires "Workers Scripts: Edit" permission. <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noopener noreferrer" className="text-brand-500 hover:underline">Get token →</a></>}
             type="password"
           />
           <Input
@@ -958,15 +979,16 @@ export default function ProxyPoolsPage() {
             placeholder="my-relay"
             hint="Unique name for your Cloudflare Worker. Leave empty for auto-generated name."
           />
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 pt-2">
             <Button
+              size="sm"
               fullWidth
               onClick={handleCloudflareDeploy}
               disabled={!cloudflareForm.accountId.trim() || !cloudflareForm.apiToken.trim() || deploying}
             >
               {deploying ? "Deploying..." : "Deploy Worker"}
             </Button>
-            <Button fullWidth variant="ghost" onClick={closeCloudflareModal} disabled={deploying}>
+            <Button size="sm" fullWidth variant="ghost" onClick={closeCloudflareModal} disabled={deploying}>
               Cancel
             </Button>
           </div>
@@ -977,10 +999,11 @@ export default function ProxyPoolsPage() {
         isOpen={showDenoModal}
         title="Deploy Deno Relay"
         onClose={closeDenoModal}
+        size="lg"
       >
         <div className="flex flex-col gap-4">
-          <div className="rounded-lg bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 p-3 flex flex-col gap-1.5">
-            <p className="text-sm text-text-main font-medium">What is Deno Relay?</p>
+          <div className="rounded-[6px] bg-surface-2 border border-border p-3.5 flex flex-col gap-1.5">
+            <p className="text-sm font-semibold text-text-main">What is Deno Relay?</p>
             <p className="text-xs text-text-muted">
               Deploys a relay worker to Deno Deploy&apos;s global edge network. All AI provider requests are forwarded through Deno&apos;s edge, masking your real IP.
             </p>
@@ -991,12 +1014,12 @@ export default function ProxyPoolsPage() {
               <li>Support up to 20 active apps & 50 custom domains</li>
               <li>Deploy multiple relays for maximum IP diversity</li>
             </ul>
-            <div className="mt-2 pt-2 border-t border-black/10 dark:border-white/10 text-xs text-text-muted">
-              <p className="font-medium text-text-main mb-1">How to generate API token:</p>
+            <div className="mt-2 pt-2 border-t border-border-subtle text-xs text-text-muted">
+              <p className="font-semibold text-text-main mb-1">How to generate API token:</p>
               <ol className="list-decimal pl-4 space-y-0.5">
                 <li>Go to <b>console.deno.com</b></li>
                 <li>Select your <b>Organization</b> → <b>Settings</b> → <b>Organization Tokens</b></li>
-                <li>Create a <b>Organization Token</b> (prefix <b>ddo_</b>)</li>
+                <li>Create an <b>Organization Token</b> (prefix <b>ddo_</b>)</li>
               </ol>
             </div>
           </div>
@@ -1022,15 +1045,16 @@ export default function ProxyPoolsPage() {
             placeholder="deno-relay"
             hint="Unique app name. Leave empty for auto-generated name."
           />
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 pt-2">
             <Button
+              size="sm"
               fullWidth
               onClick={handleDenoDeploy}
               disabled={!denoForm.denoToken.trim() || !denoForm.orgDomain.trim() || deploying}
             >
               {deploying ? "Deploying..." : "Deploy Relay"}
             </Button>
-            <Button fullWidth variant="ghost" onClick={closeDenoModal} disabled={deploying}>
+            <Button size="sm" fullWidth variant="ghost" onClick={closeDenoModal} disabled={deploying}>
               Cancel
             </Button>
           </div>
@@ -1041,10 +1065,11 @@ export default function ProxyPoolsPage() {
         isOpen={showNetlifyModal}
         title="Deploy Netlify Relay"
         onClose={closeNetlifyModal}
+        size="lg"
       >
         <div className="flex flex-col gap-4">
-          <div className="rounded-lg bg-teal-500/5 border border-teal-500/10 p-3 flex flex-col gap-1.5">
-            <p className="text-sm text-text-main font-medium">What is Netlify Relay?</p>
+          <div className="rounded-[6px] bg-surface-2 border border-border p-3.5 flex flex-col gap-1.5">
+            <p className="text-sm font-semibold text-text-main">What is Netlify Relay?</p>
             <p className="text-xs text-text-muted">
               Deploys a serverless relay function to Netlify&apos;s global edge network. All AI provider requests are forwarded through Netlify&apos;s edge, masking your real IP.
             </p>
@@ -1054,12 +1079,12 @@ export default function ProxyPoolsPage() {
               <li>Relay URL format: https://your-site.netlify.app/.netlify/functions/relay</li>
               <li>Deploy multiple relays on different accounts for more IP diversity</li>
             </ul>
-            <div className="mt-2 pt-2 border-t border-teal-500/10 text-xs text-text-muted">
-              <p className="font-medium text-text-main mb-1">How to generate API token:</p>
+            <div className="mt-2 pt-2 border-t border-border-subtle text-xs text-text-muted">
+              <p className="font-semibold text-text-main mb-1">How to generate API token:</p>
               <ol className="list-decimal pl-4 space-y-0.5">
                 <li>Go to <b>User Settings</b> → <b>Applications</b> → <b>Personal access tokens</b></li>
                 <li>Select <b>New access token</b> and generate a token</li>
-                <li>Copy the token — you won&apos;t see it again after leaving the page</li>
+                <li>Copy the token (you won&apos;t see it again after leaving the page)</li>
               </ol>
             </div>
           </div>
@@ -1068,7 +1093,7 @@ export default function ProxyPoolsPage() {
             value={netlifyForm.netlifyToken}
             onChange={(e) => setNetlifyForm((prev) => ({ ...prev, netlifyToken: e.target.value }))}
             placeholder="nfp_xxxxxxxxxxxxxxxx"
-            hint={<>Token is used once for deployment and not stored. <a href="https://app.netlify.com/user/applications#personal-access-tokens" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Get token →</a></>}
+            hint={<>Token is used once for deployment and not stored. <a href="https://app.netlify.com/user/applications#personal-access-tokens" target="_blank" rel="noopener noreferrer" className="text-brand-500 hover:underline">Get token →</a></>}
             type="password"
           />
           <Input
@@ -1078,15 +1103,16 @@ export default function ProxyPoolsPage() {
             placeholder="netlify-relay"
             hint="Unique site name (lowercase letters, numbers, hyphens). Your relay URL will be https://site-name.netlify.app/.netlify/functions/relay"
           />
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 pt-2">
             <Button
+              size="sm"
               fullWidth
               onClick={handleNetlifyDeploy}
               disabled={!netlifyForm.netlifyToken.trim() || deploying}
             >
               {deploying ? "Deploying... (may take ~1 min)" : "Deploy"}
             </Button>
-            <Button fullWidth variant="ghost" onClick={closeNetlifyModal} disabled={deploying}>
+            <Button size="sm" fullWidth variant="ghost" onClick={closeNetlifyModal} disabled={deploying}>
               Cancel
             </Button>
           </div>
@@ -1097,6 +1123,7 @@ export default function ProxyPoolsPage() {
         isOpen={showFormModal}
         title={editingProxyPool ? "Edit Proxy Pool" : "Add Proxy Pool"}
         onClose={closeFormModal}
+        size="md"
       >
         <div className="flex flex-col gap-4">
           <Input
@@ -1110,6 +1137,7 @@ export default function ProxyPoolsPage() {
             value={formData.proxyUrl}
             onChange={(e) => setFormData((prev) => ({ ...prev, proxyUrl: e.target.value }))}
             placeholder="http://127.0.0.1:7897"
+            inputClassName="font-mono text-xs"
           />
           <Input
             label="No Proxy"
@@ -1117,12 +1145,13 @@ export default function ProxyPoolsPage() {
             onChange={(e) => setFormData((prev) => ({ ...prev, noProxy: e.target.value }))}
             placeholder="localhost,127.0.0.1,.internal"
             hint="Comma-separated hosts/domains to bypass proxy"
+            inputClassName="font-mono text-xs"
           />
 
-          <div className="flex flex-col gap-3 rounded-lg border border-border/50 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-[6px] border border-border bg-surface-2 p-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="font-medium text-sm">Active</p>
-              <p className="text-xs text-text-muted">Inactive pools are ignored by runtime resolution.</p>
+              <p className="font-medium text-sm text-text-main">Active</p>
+              <p className="text-xs text-text-muted mt-0.5">Inactive pools are ignored by runtime resolution.</p>
             </div>
             <Toggle
               checked={formData.isActive === true}
@@ -1131,10 +1160,10 @@ export default function ProxyPoolsPage() {
             />
           </div>
 
-          <div className="flex flex-col gap-3 rounded-lg border border-border/50 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-[6px] border border-border bg-surface-2 p-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="font-medium text-sm">Strict Proxy</p>
-              <p className="text-xs text-text-muted">Fail request if proxy is unreachable instead of falling back to direct.</p>
+              <p className="font-medium text-sm text-text-main">Strict Proxy</p>
+              <p className="text-xs text-text-muted mt-0.5">Fail request if proxy is unreachable instead of falling back to direct.</p>
             </div>
             <Toggle
               checked={formData.strictProxy === true}
@@ -1143,15 +1172,16 @@ export default function ProxyPoolsPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 pt-2">
             <Button
+              size="sm"
               fullWidth
               onClick={handleSave}
               disabled={!formData.name.trim() || !formData.proxyUrl.trim() || saving}
             >
               {saving ? "Saving..." : "Save"}
             </Button>
-            <Button fullWidth variant="ghost" onClick={closeFormModal} disabled={saving}>
+            <Button size="sm" fullWidth variant="ghost" onClick={closeFormModal} disabled={saving}>
               Cancel
             </Button>
           </div>

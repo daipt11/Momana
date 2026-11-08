@@ -1,20 +1,10 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import PropTypes from "prop-types";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Cell,
-} from "recharts";
 import Card from "@/shared/components/Card";
-
-const COLORS = ["#6366f1", "#14b8a6", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4", "#10b981", "#f97316"];
+import SegmentedControl from "@/shared/components/SegmentedControl";
+import { getProviderByAlias } from "@/shared/constants/providers";
 
 const fmtTokens = (n) => {
   if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
@@ -24,79 +14,69 @@ const fmtTokens = (n) => {
 
 export default function ProviderBarChart({ byProvider }) {
   const [viewMode, setViewMode] = useState("tokens");
+  const [providerNames, setProviderNames] = useState({});
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/provider-nodes")
+      .then((res) => res.ok ? res.json() : null)
+      .then((data) => {
+        if (!cancelled && data) setProviderNames(Object.fromEntries((data.nodes || []).map((node) => [node.id, node.name])));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   const chartData = useMemo(() => {
     if (!byProvider) return [];
     return Object.entries(byProvider)
       .map(([id, data]) => ({
-        name: id,
+        id,
+        name: providerNames[id] || getProviderByAlias(id)?.name || data.name || id,
         tokens: (data.promptTokens || 0) + (data.completionTokens || 0),
         requests: data.requests || 0,
       }))
       .filter((d) => d[viewMode] > 0)
       .sort((a, b) => b[viewMode] - a[viewMode]);
-  }, [byProvider, viewMode]);
+  }, [byProvider, viewMode, providerNames]);
 
   const fmt = viewMode === "tokens" ? fmtTokens : String;
   const label = viewMode === "tokens" ? "Tokens" : "Requests";
 
   return (
-    <Card className="flex min-w-0 flex-col gap-3 p-3 sm:p-4">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-text-muted uppercase tracking-wide">By Provider</span>
-        <div className="grid grid-cols-2 items-center gap-1 rounded-lg border border-border bg-bg-subtle p-1">
-          <button
-            onClick={() => setViewMode("tokens")}
-            className={`px-2.5 py-0.5 rounded-md text-xs font-medium transition-colors ${viewMode === "tokens" ? "bg-primary text-white shadow-sm" : "text-text-muted hover:text-text hover:bg-bg-hover"}`}
-          >
-            Tokens
-          </button>
-          <button
-            onClick={() => setViewMode("requests")}
-            className={`px-2.5 py-0.5 rounded-md text-xs font-medium transition-colors ${viewMode === "requests" ? "bg-primary text-white shadow-sm" : "text-text-muted hover:text-text hover:bg-bg-hover"}`}
-          >
-            Requests
-          </button>
-        </div>
+    <Card className="flex min-w-0 flex-col gap-4 self-start p-5 sm:p-6 w-full">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-text-main">Usage by provider</h2>
+        <SegmentedControl options={[{ value: "tokens", label: "Tokens" }, { value: "requests", label: "Requests" }]} value={viewMode} onChange={setViewMode} />
       </div>
 
       {!chartData.length ? (
-        <div className="h-44 flex items-center justify-center text-text-muted text-sm">No provider usage yet</div>
+        <div className="py-6 text-text-muted text-sm">No provider usage yet</div>
       ) : (
-        <ResponsiveContainer width="100%" height={180}>
-          <BarChart data={chartData} margin={{ top: 4, right: 8, left: 0, bottom: 4 }}>
-            <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.1} vertical={false} />
-            <XAxis
-              dataKey="name"
-              tick={{ fontSize: 10, fill: "currentColor", fillOpacity: 0.6 }}
-              tickLine={false}
-              axisLine={false}
-              interval={0}
-              tickFormatter={(v) => v.length > 10 ? v.slice(0, 10) + "…" : v}
-            />
-            <YAxis
-              tick={{ fontSize: 10, fill: "currentColor", fillOpacity: 0.5 }}
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={fmt}
-              width={44}
-            />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: "var(--color-bg)",
-                border: "1px solid var(--color-border)",
-                borderRadius: "8px",
-                fontSize: "12px",
-              }}
-              formatter={(value) => [fmt(value), label]}
-            />
-            <Bar dataKey={viewMode} radius={[4, 4, 0, 0]}>
-              {chartData.map((_, i) => (
-                <Cell key={i} fill={COLORS[i % COLORS.length]} fillOpacity={0.85} />
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm tabular-nums">
+            <thead className="text-xs text-text-muted">
+              <tr>
+                <th className="py-2 text-left font-medium">Provider</th>
+                <th className="py-2 text-right font-medium">{label}</th>
+                <th className="py-2 pl-4 text-right font-medium">Share</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border-subtle">
+              {chartData.map((row) => (
+                <tr key={row.id} className="hover:bg-surface-2 transition-colors">
+                  <td className={`py-3 pr-4 ${row.name === row.id ? "font-mono" : "font-medium"}`} title={row.id}>
+                    <span className="block max-w-[180px] truncate sm:max-w-[260px]">{row.name}</span>
+                  </td>
+                  <td className="py-3 text-right whitespace-nowrap">{fmt(row[viewMode])}</td>
+                  <td className="py-3 pl-4 text-right text-text-muted">
+                    {((row[viewMode] / chartData.reduce((total, item) => total + item[viewMode], 0)) * 100).toFixed(1)}%
+                  </td>
+                </tr>
               ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+            </tbody>
+          </table>
+        </div>
       )}
     </Card>
   );

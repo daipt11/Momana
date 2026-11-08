@@ -14,10 +14,10 @@ import { checkAll } from "./checkAll";
 import { validateComboAlias } from "./comboRowHelpers";
 
 const STRATEGY_OPTIONS = [
-  { value: "fallback", label: "Fallback — try in order" },
-  { value: "round-robin", label: "Round Robin — rotate" },
-  { value: "smart", label: "Smart Router — System One" },
-  { value: "fusion", label: "Fusion — panel + judge" },
+  { value: "fallback", label: "Fallback · try in order" },
+  { value: "round-robin", label: "Round Robin · rotate" },
+  { value: "smart", label: "Smart Router · System One" },
+  { value: "fusion", label: "Fusion · panel + judge" },
 ];
 
 function getPolicyBadgeLabel(strategy = {}) {
@@ -175,21 +175,51 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
         </form>
       ) : (
         <div className="flex min-w-0 cursor-pointer flex-wrap items-center gap-2 lg:flex-nowrap" onClick={toggleFromHeader}>
-          <button type="button" {...attributes} {...listeners} disabled={reorderDisabled || busy} aria-label={`Reorder ${combo.name}`} className="shrink-0 touch-none cursor-grab text-text-muted disabled:opacity-50">⠿</button>
+          <button type="button" {...attributes} {...listeners} disabled={reorderDisabled || busy} aria-label={`Reorder ${combo.name}`} className="shrink-0 touch-none cursor-grab text-text-muted hover:text-text-main disabled:opacity-50"><span className="material-symbols-outlined text-[16px]">drag_indicator</span></button>
           <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 lg:flex-nowrap">
-              <span className="min-w-0 truncate text-sm font-medium" title={combo.displayName || combo.name}>{combo.displayName || combo.name}</span>
-              <span className="inline-flex min-w-0 max-w-full items-center gap-1 text-text-muted">
-                <code className="truncate font-mono text-xs" title={combo.name}>{combo.name}</code>
-                <button type="button" onClick={() => copy(combo.name, combo.id)} className="shrink-0 rounded p-0.5 hover:bg-black/5 hover:text-primary dark:hover:bg-white/5" title="Copy combo alias" aria-label={`Copy alias ${combo.name}`}>
-                  <span className="material-symbols-outlined text-[14px]">{copied === combo.id ? "check" : "content_copy"}</span>
-                </button>
-              </span>
-              {kind !== "llm" && <Badge>{kind}</Badge>}
+            {(() => {
+              const hasDistinctDisplayName = Boolean(
+                combo.displayName && combo.displayName.trim() && combo.displayName.trim() !== combo.name
+              );
+              return (
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 lg:flex-nowrap">
+                  {hasDistinctDisplayName ? (
+                    <>
+                      <span className="min-w-0 truncate text-sm font-medium text-text-main" title={combo.displayName}>
+                        {combo.displayName}
+                      </span>
+                      <span className="inline-flex min-w-0 max-w-full items-center gap-1 text-text-muted">
+                        <code className="truncate font-mono text-xs" title={combo.name}>{combo.name}</code>
+                        <button type="button" onClick={() => copy(combo.name, combo.id)} className="shrink-0 rounded-md p-0.5 hover:bg-surface-2 hover:text-text-main transition-colors" title="Copy combo alias" aria-label={`Copy alias ${combo.name}`}>
+                          <span className="material-symbols-outlined text-[16px]">{copied === combo.id ? "check" : "content_copy"}</span>
+                        </button>
+                      </span>
+                    </>
+                  ) : (
+                    <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+                      <code className="min-w-0 truncate font-mono text-sm font-medium text-text-main" title={combo.name}>
+                        {combo.name}
+                      </code>
+                      <button type="button" onClick={() => copy(combo.name, combo.id)} className="shrink-0 rounded-md p-0.5 text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors" title="Copy combo alias" aria-label={`Copy alias ${combo.name}`}>
+                        <span className="material-symbols-outlined text-[16px]">{copied === combo.id ? "check" : "content_copy"}</span>
+                      </button>
+                    </span>
+                  )}
+                  {kind !== "llm" && <Badge>{kind}</Badge>}
+                </div>
+              );
+            })()}
+            <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-text-muted" aria-label="Model fallback chain">
+              {combo.models.map((model, index) => (
+                <span key={`${model}-${index}`} className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+                  {index > 0 && <span className="material-symbols-outlined text-[14px] text-text-muted" aria-hidden="true">arrow_forward</span>}
+                  <span className="truncate font-mono" title={model}>{model}</span>
+                </span>
+              ))}
             </div>
             {combo.notes && <p className="mt-0.5 truncate text-xs text-text-muted" title={combo.notes}>{combo.notes}</p>}
           </div>
-          <button type="button" onClick={() => setExpanded((prev) => !prev)} aria-expanded={expanded} aria-controls={detailsId} aria-label={`${expanded ? "Collapse" : "Expand"} ${combo.name}`} className="shrink-0 rounded p-1 text-text-muted hover:bg-black/5 hover:text-primary dark:hover:bg-white/5">
+          <button type="button" onClick={() => setExpanded((prev) => !prev)} aria-expanded={expanded} aria-controls={detailsId} aria-label={`${expanded ? "Collapse" : "Expand"} ${combo.name}`} className="shrink-0 rounded-md p-1 text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors">
             <span className="material-symbols-outlined text-[18px]">{expanded ? "expand_less" : "expand_more"}</span>
           </button>
           <div className="flex w-full min-w-0 items-center gap-2 lg:w-auto lg:shrink-0">
@@ -198,47 +228,56 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
               options={STRATEGY_OPTIONS}
               value={current}
               onChange={(event) => onSetStrategy({ fallbackStrategy: event.target.value })}
-              className="min-w-0 flex-1 lg:w-[200px] lg:flex-none"
-              selectClassName="min-w-0 py-1.5 text-xs"
+              className="min-w-0 flex-1 lg:w-[205px] lg:flex-none"
+              selectClassName="min-w-0 py-1 text-xs"
             />
-            <div className="flex shrink-0 gap-1">
-              <button type="button" onClick={runChecks} disabled={busy || !combo.models.length} className="flex flex-col items-center rounded px-2 py-1 text-text-muted transition-colors hover:bg-black/5 hover:text-primary disabled:opacity-50 dark:hover:bg-white/5" title="Check all" aria-label={`Check all models in ${combo.name}`} aria-busy={checking}>
+            <div className="flex shrink-0 items-center gap-0.5">
+              <button type="button" onClick={runChecks} disabled={busy || !combo.models.length} className="inline-flex size-8 items-center justify-center rounded-[6px] text-text-muted transition-colors hover:bg-surface-2 hover:text-text-main disabled:opacity-50" title="Check all models" aria-label={`Check all models in ${combo.name}`} aria-busy={checking}>
                 <span className={`material-symbols-outlined text-[18px] ${checking ? "animate-spin" : ""}`}>{checking ? "progress_activity" : "fact_check"}</span>
-                <span className="text-[10px] leading-tight">Check all</span>
               </button>
-              <button type="button" onClick={beginEdit} disabled={busy} className="flex flex-col items-center rounded px-2 py-1 text-text-muted transition-colors hover:bg-black/5 hover:text-primary disabled:opacity-50 dark:hover:bg-white/5" title="Edit">
+              <button type="button" onClick={beginEdit} disabled={busy} className="inline-flex size-8 items-center justify-center rounded-[6px] text-text-muted transition-colors hover:bg-surface-2 hover:text-text-main disabled:opacity-50" title="Edit combo" aria-label={`Edit ${combo.name}`}>
                 <span className="material-symbols-outlined text-[18px]">edit</span>
-                <span className="text-[10px] leading-tight">Edit</span>
               </button>
-              <button type="button" onClick={onDelete} disabled={busy} className="flex flex-col items-center rounded px-2 py-1 text-red-500 transition-colors hover:bg-red-500/10 disabled:opacity-50" title="Delete">
+              <button type="button" onClick={onDelete} disabled={busy} className="inline-flex size-8 items-center justify-center rounded-[6px] text-text-muted transition-colors hover:bg-danger/10 hover:text-danger disabled:opacity-50" title="Delete combo" aria-label={`Delete ${combo.name}`}>
                 <span className="material-symbols-outlined text-[18px]">delete</span>
-                <span className="text-[10px] leading-tight">Delete</span>
               </button>
             </div>
           </div>
         </div>
       )}
-      {error && <p role="alert" className="mt-2 text-xs text-red-500">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-danger">{error}</p>}
 
       {/* Fusion: judge picker (Auto = first model) */}
       {isFusion && (
         <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-medium text-text-muted">Judge</span>
+          <span className="text-xs font-medium text-text-muted">Judge</span>
           <button
+            type="button"
             onClick={() => setShowJudgeSelect(true)}
-            className="inline-flex max-w-full items-center gap-1 rounded border border-dashed border-primary/40 px-1.5 py-0.5 font-mono text-[11px] text-primary hover:border-primary hover:bg-primary/5 transition-colors"
+            className="inline-flex max-w-full items-center gap-1 rounded-md border border-dashed border-primary/40 px-2 py-0.5 text-xs text-text-main hover:border-primary hover:bg-surface-2 transition-colors"
             title="Pick the model that fuses panel answers"
           >
-            <span className="material-symbols-outlined text-[13px]">gavel</span>
-            <span className="truncate">{judge || `Auto — ${combo.models[0] || "first model"}`}</span>
+            <span className="material-symbols-outlined text-[16px]">gavel</span>
+            <span className="truncate">
+              {judge ? (
+                <code className="font-mono">{judge}</code>
+              ) : (
+                <>
+                  <span>Auto: </span>
+                  {combo.models[0] ? <code className="font-mono">{combo.models[0]}</code> : <span>first model</span>}
+                </>
+              )}
+            </span>
           </button>
           {judge && (
             <button
+              type="button"
               onClick={() => onSetStrategy({ judgeModel: "" })}
-              className="p-0.5 rounded text-text-muted hover:text-red-500 hover:bg-red-500/10 transition-colors"
+              aria-label="Reset judge to Auto"
+              className="p-0.5 rounded-md text-text-muted hover:text-danger hover:bg-danger/10 transition-colors"
               title="Reset judge to Auto"
             >
-              <span className="material-symbols-outlined text-[13px]">close</span>
+              <span className="material-symbols-outlined text-[16px]">close</span>
             </button>
           )}
         </div>
@@ -249,23 +288,33 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
         const policyLabel = getPolicyBadgeLabel(strategy);
         return (
           <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-medium text-text-muted">Router</span>
+            <span className="text-xs font-medium text-text-muted">Router</span>
             <button
+              type="button"
               onClick={() => setShowRouterSelect(true)}
-              className="inline-flex max-w-full items-center gap-1 rounded border border-dashed border-primary/40 px-1.5 py-0.5 font-mono text-[11px] text-primary hover:border-primary hover:bg-primary/5 transition-colors"
+              className="inline-flex max-w-full items-center gap-1 rounded-md border border-dashed border-primary/40 px-2 py-0.5 text-xs text-text-main hover:border-primary hover:bg-surface-2 transition-colors"
               title="Pick the System One model that decides model routing"
             >
-              <span className="material-symbols-outlined text-[13px]">psychology</span>
-              <span className="truncate">{routerModel || "Auto — oc/jev-1.13-free"}</span>
+              <span className="material-symbols-outlined text-[16px]">psychology</span>
+              <span className="truncate">
+                {routerModel ? (
+                  <code className="font-mono">{routerModel}</code>
+                ) : (
+                  <>
+                    <span>Auto: </span>
+                    <code className="font-mono">oc/jev-1.13-free</code>
+                  </>
+                )}
+              </span>
             </button>
             {routerStatus.ready ? (
-              <Badge variant="success" size="sm" dot>{routerStatus.label}</Badge>
+              <Badge variant="success" size="md" dot>{routerStatus.label}</Badge>
             ) : (
               <span className="inline-flex items-center gap-1">
-                <Badge variant="error" size="sm" dot>{routerStatus.label}</Badge>
+                <Badge variant="error" size="md" dot>{routerStatus.label}</Badge>
                 <Link
                   href={`/dashboard/media-providers/systemone/${routerStatus.providerId}`}
-                  className="text-[10px] text-primary hover:underline font-medium"
+                  className="text-xs text-text-main hover:underline font-medium"
                   title="Configure in Media Providers"
                 >
                   Configure
@@ -273,20 +322,23 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
               </span>
             )}
             <button
+              type="button"
               onClick={() => setShowPolicyModal(true)}
-              className="inline-flex items-center gap-1 rounded border border-border/70 bg-black/[0.02] dark:bg-white/[0.02] px-2 py-0.5 text-[11px] text-text-main hover:border-primary/50 hover:bg-primary/5 transition-colors"
+              className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface-2 px-2 py-0.5 text-xs text-text-main hover:border-primary/50 hover:bg-surface-2 transition-colors"
               title="Configure routing policy and prompt cache retention"
             >
-              <span className="material-symbols-outlined text-[13px] text-text-muted">tune</span>
+              <span className="material-symbols-outlined text-[16px] text-text-muted">tune</span>
               <span className="font-medium">{policyLabel}</span>
             </button>
             {routerModel && (
               <button
+                type="button"
                 onClick={() => onSetStrategy({ routerModel: "" })}
-                className="p-0.5 rounded text-text-muted hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                aria-label="Reset router to Auto"
+                className="p-0.5 rounded-md text-text-muted hover:text-danger hover:bg-danger/10 transition-colors"
                 title="Reset router to Auto"
               >
-                <span className="material-symbols-outlined text-[13px]">close</span>
+                <span className="material-symbols-outlined text-[16px]">close</span>
               </button>
             )}
           </div>
@@ -294,8 +346,8 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
       })()}
 
       {expanded && (
-        <div id={detailsId} className="mt-3 min-w-0 border-t border-border/50 pt-3">
-          <p className="mb-2 text-[10px] text-text-muted">ctx {fmtK(comboCaps?.contextWindow)} · max {fmtK(comboCaps?.maxOutput)}</p>
+        <div id={detailsId} className="mt-3 min-w-0 border-t border-border-subtle pt-3">
+          <p className="mb-2 text-xs tabular-nums text-text-muted">ctx {fmtK(comboCaps?.contextWindow)} · max {fmtK(comboCaps?.maxOutput)}</p>
           <ComboModelList
             models={combo.models}
             kind={kind}

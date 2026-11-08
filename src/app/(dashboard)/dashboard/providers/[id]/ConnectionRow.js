@@ -196,10 +196,18 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
 
   // Determine effective status (override unavailable if cooldown expired)
   const effectiveStatus = (connection.testStatus === "unavailable" && !isCooldown)
-    ? "active"  // Cooldown expired u2192 treat as active
+    ? "active"  // Cooldown expired -> treat as active
     : connection.testStatus;
 
   const getStatusVariant = () => getConnectionStatusVariant(connection.isActive, effectiveStatus);
+
+  const getStatusLabel = () => {
+    if (connection.isActive === false) return "Disabled";
+    if (isCooldown) return "Cooldown";
+    if (effectiveStatus === "active" || effectiveStatus === "success") return "Connected";
+    if (effectiveStatus === "error" || effectiveStatus === "expired" || effectiveStatus === "unavailable") return "Error";
+    return "Not tested";
+  };
 
   const getOneByOneVariant = () => {
     if (!oneByOneStatus) return "default";
@@ -211,46 +219,52 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
 
   const getOneByOneLabel = () => {
     if (!oneByOneStatus) return null;
-    if (oneByOneStatus.state === "queued") return "queued";
-    if (oneByOneStatus.state === "testing") return "testing";
-    if (oneByOneStatus.state === "success") return "success";
-    if (oneByOneStatus.state === "failed") return oneByOneStatus.error ? `failed: ${oneByOneStatus.error}` : "failed";
+    if (oneByOneStatus.state === "queued") return "Queued";
+    if (oneByOneStatus.state === "testing") return "Testing...";
+    if (oneByOneStatus.state === "success") return "Passed";
+    if (oneByOneStatus.state === "failed") return oneByOneStatus.error ? `Failed: ${oneByOneStatus.error}` : "Failed";
     return null;
   };
 
+  const latencyValue = oneByOneStatus?.latencyMs ?? connection.latencyMs ?? connection.lastLatencyMs;
+
   return (
-    <div className={`group flex min-w-0 flex-col gap-3 rounded-lg p-2 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02] sm:flex-row sm:items-center sm:justify-between ${connection.isActive === false ? "opacity-60" : ""}`}>
-      <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center sm:gap-3">
+    <div className={`group flex min-w-0 flex-col gap-3 px-3 py-3 transition-colors hover:bg-surface-2 sm:flex-row sm:items-center sm:justify-between ${connection.isActive === false ? "opacity-60" : ""}`}>
+      <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center sm:gap-3">
         {/* Priority arrows */}
         <div className="flex shrink-0 flex-col">
           <button
+            type="button"
             onClick={onMoveUp}
             disabled={isFirst}
-            className={`p-0.5 rounded ${isFirst ? "text-text-muted/30 cursor-not-allowed" : "hover:bg-sidebar text-text-muted hover:text-primary"}`}
+            aria-label="Move priority up"
+            className={`p-0.5 rounded-md transition-colors ${isFirst ? "text-text-muted/30 cursor-not-allowed" : "hover:bg-surface-3 text-text-muted hover:text-text-main"}`}
           >
-            <span className="material-symbols-outlined text-sm">keyboard_arrow_up</span>
+            <span className="material-symbols-outlined text-[16px]">keyboard_arrow_up</span>
           </button>
           <button
+            type="button"
             onClick={onMoveDown}
             disabled={isLast}
-            className={`p-0.5 rounded ${isLast ? "text-text-muted/30 cursor-not-allowed" : "hover:bg-sidebar text-text-muted hover:text-primary"}`}
+            aria-label="Move priority down"
+            className={`p-0.5 rounded-md transition-colors ${isLast ? "text-text-muted/30 cursor-not-allowed" : "hover:bg-surface-3 text-text-muted hover:text-text-main"}`}
           >
-            <span className="material-symbols-outlined text-sm">keyboard_arrow_down</span>
+            <span className="material-symbols-outlined text-[16px]">keyboard_arrow_down</span>
           </button>
         </div>
-        <span className="material-symbols-outlined shrink-0 text-base text-text-muted">
+        <span className="material-symbols-outlined shrink-0 text-[18px] text-text-muted">
           {authIcon}
         </span>
         <div className="flex-1 min-w-0">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
-            <div className="flex min-w-0 max-w-full items-center gap-1.5 sm:gap-2">
-              <span className="shrink-0 text-xs text-text-muted">#{connection.priority}</span>
-              <p className="min-w-0 truncate text-sm font-medium">{displayName}</p>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <div className="flex min-w-0 max-w-full items-center gap-1.5">
+              <span className="shrink-0 text-xs text-text-muted tabular-nums">#{connection.priority}</span>
+              <p className="min-w-0 truncate text-sm font-medium text-text-main">{displayName}</p>
             </div>
-            <Badge variant={getStatusVariant()} size="sm" dot>
-              {connection.isActive === false ? "disabled" : (effectiveStatus || "Unknown")}
+            <Badge className="text-xs" variant={getStatusVariant()} size="md" dot>
+              {getStatusLabel()}
             </Badge>
-            <Badge variant="default" size="sm">
+            <Badge className="text-xs" variant="default" size="md">
               {authLabel}
             </Badge>
             {showApiKeyPreview && (
@@ -261,8 +275,9 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
                 <button
                   type="button"
                   onClick={handleCopyApiKey}
+                  aria-label="Copy API key"
                   title="Copy API key"
-                  className="inline-flex items-center justify-center p-0.5 rounded text-text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                  className="inline-flex size-6 items-center justify-center rounded-md text-text-muted hover:text-text-main hover:bg-surface-3 transition-colors"
                 >
                   <span className="material-symbols-outlined text-[14px]">
                     {copiedKey ? "check" : "content_copy"}
@@ -270,45 +285,50 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
                 </button>
               </span>
             )}
+            {getOneByOneLabel() && (
+              <Badge className="text-xs" variant={getOneByOneVariant()} size="md">
+                {getOneByOneLabel()}
+              </Badge>
+            )}
+            {latencyValue !== undefined && latencyValue !== null && (
+              <span className="text-xs text-text-muted tabular-nums">
+                {latencyValue}ms
+              </span>
+            )}
           </div>
           {secondaryDisplayName && (
-            <p className="text-xs text-text-muted truncate">{secondaryDisplayName}</p>
+            <p className="text-xs text-text-muted truncate mt-0.5">{secondaryDisplayName}</p>
           )}
-          {(hasAnyProxy || (isCooldown && connection.isActive !== false) || (connection.lastError && connection.isActive !== false) || !!connection.globalPriority || !!getOneByOneLabel()) && (
-            <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+          {(hasAnyProxy || (isCooldown && connection.isActive !== false) || (connection.lastError && connection.isActive !== false) || !!connection.globalPriority) && (
+            <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2">
               {hasAnyProxy && (
-                <Badge variant={proxyBadgeVariant} size="sm">
+                <Badge className="text-xs" variant={proxyBadgeVariant} size="md">
                   Proxy
                 </Badge>
               )}
               {isCooldown && connection.isActive !== false && <CooldownTimer until={modelLockUntil} />}
               {connection.lastError && connection.isActive !== false && (
-                <span className="max-w-full truncate text-xs text-red-500 sm:max-w-[300px]" title={connection.lastError}>
+                <span className="max-w-full truncate text-xs text-danger sm:max-w-[360px]" title={connection.lastError}>
                   {connection.lastError}
                 </span>
               )}
               {connection.globalPriority && (
-                <span className="text-xs text-text-muted">Auto: {connection.globalPriority}</span>
-              )}
-              {getOneByOneLabel() && (
-                <Badge variant={getOneByOneVariant()} size="sm">
-                  {getOneByOneLabel()}
-                </Badge>
+                <span className="text-xs text-text-muted tabular-nums">Auto: {connection.globalPriority}</span>
               )}
             </div>
           )}
           {hasAnyProxy && (
             <div className="mt-1 flex items-center gap-2 flex-wrap">
-              <span className="max-w-full truncate text-[11px] text-text-muted sm:max-w-[420px]" title={proxyDisplayText}>
+              <span className="max-w-full truncate text-xs text-text-muted sm:max-w-[420px]" title={proxyDisplayText}>
                 {proxyDisplayText}
               </span>
               {maskedProxyUrl && (
-                <code className="max-w-full truncate rounded bg-black/5 px-1 py-0.5 font-mono text-[10px] text-text-muted dark:bg-white/5 sm:max-w-[260px]">
+                <code className="max-w-full truncate rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-text-muted sm:max-w-[260px]">
                   {maskedProxyUrl}
                 </code>
               )}
               {noProxyText && (
-                <span className="max-w-full truncate text-[11px] text-text-muted sm:max-w-[320px]" title={noProxyText}>
+                <span className="max-w-full truncate text-xs text-text-muted sm:max-w-[320px]" title={noProxyText}>
                   no_proxy: {noProxyText}
                 </span>
               )}
@@ -317,38 +337,43 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
         </div>
       </div>
       <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
-        <div className="grid flex-1 grid-cols-3 gap-1 sm:flex sm:flex-none">
+        <div className="flex items-center gap-1">
           {/* Proxy button with inline dropdown */}
           {(proxyPools || []).length > 0 && (
             <div>
               <button
+                type="button"
                 ref={proxyBtnRef}
                 onClick={toggleProxyDropdown}
-                className={`flex w-full flex-col items-center rounded px-2 py-1 transition-colors hover:bg-black/5 dark:hover:bg-white/5 ${hasAnyProxy ? "text-primary" : "text-text-muted hover:text-primary"}`}
+                aria-label="Configure proxy"
+                title="Proxy"
+                className={`inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs transition-colors hover:bg-surface-3 ${hasAnyProxy ? "text-brand-500 font-medium" : "text-text-muted hover:text-text-main"}`}
                 disabled={updatingProxy}
               >
-                <span className="material-symbols-outlined text-[18px]">
+                <span className="material-symbols-outlined text-[16px]">
                   {updatingProxy ? "progress_activity" : "lan"}
                 </span>
-                <span className="text-[10px] leading-tight">Proxy</span>
+                <span>Proxy</span>
               </button>
               {showProxyDropdown && createPortal(
                 <div
                   ref={proxyDropdownRef}
                   style={proxyDropdownStyle}
-                  className="z-50 max-w-[78vw] min-w-[160px] overflow-y-auto rounded-lg border border-border bg-bg py-1 shadow-lg"
+                  className="z-50 max-w-[78vw] min-w-[160px] overflow-y-auto rounded-lg border border-border bg-surface py-1"
                 >
                   <button
+                    type="button"
                     onClick={() => handleSelectProxy("__none__")}
-                    className={`w-full text-left px-3 py-1.5 text-sm hover:bg-black/5 dark:hover:bg-white/5 ${!boundProxyPoolId ? "text-primary font-medium" : "text-text-main"}`}
+                    className={`w-full text-left px-3 py-1.5 text-sm hover:bg-surface-2 ${!boundProxyPoolId ? "text-brand-500 font-medium" : "text-text-main"}`}
                   >
                     None
                   </button>
                   {(proxyPools || []).map((pool) => (
                     <button
+                      type="button"
                       key={pool.id}
                       onClick={() => handleSelectProxy(pool.id)}
-                      className={`w-full text-left px-3 py-1.5 text-sm hover:bg-black/5 dark:hover:bg-white/5 ${boundProxyPoolId === pool.id ? "text-primary font-medium" : "text-text-main"}`}
+                      className={`w-full text-left px-3 py-1.5 text-sm hover:bg-surface-2 ${boundProxyPoolId === pool.id ? "text-brand-500 font-medium" : "text-text-main"}`}
                     >
                       {pool.name}
                     </button>
@@ -361,21 +386,33 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
           {autoPing && (
             <Tooltip text={autoPingTooltip}>
               <button
+                type="button"
                 onClick={autoPing.onConfigure}
-                className={`flex w-full flex-col items-center rounded px-2 py-1 transition-colors hover:bg-black/5 dark:hover:bg-white/5 ${autoPing.isActive ? "text-primary" : "text-text-muted hover:text-primary"}`}
+                aria-label="Configure auto-ping"
+                className={`inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs transition-colors hover:bg-surface-3 ${autoPing.isActive ? "text-brand-500 font-medium" : "text-text-muted hover:text-text-main"}`}
               >
-                <span className="material-symbols-outlined text-[18px]">bolt</span>
-                <span className="text-[10px] leading-tight">Auto-ping</span>
+                <span className="material-symbols-outlined text-[16px]">bolt</span>
+                <span>Auto-ping</span>
               </button>
             </Tooltip>
           )}
-          <button onClick={onEdit} className="flex flex-col items-center rounded px-2 py-1 text-text-muted hover:bg-black/5 hover:text-primary dark:hover:bg-white/5">
-            <span className="material-symbols-outlined text-[18px]">edit</span>
-            <span className="text-[10px] leading-tight">Edit</span>
+          <button
+            type="button"
+            onClick={onEdit}
+            aria-label={`Edit ${displayName}`}
+            title="Edit connection"
+            className="inline-flex size-8 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-3 hover:text-text-main"
+          >
+            <span className="material-symbols-outlined text-[16px]">edit</span>
           </button>
-          <button onClick={onDelete} className="flex flex-col items-center rounded px-2 py-1 text-red-500 hover:bg-red-500/10">
-            <span className="material-symbols-outlined text-[18px]">delete</span>
-            <span className="text-[10px] leading-tight">Delete</span>
+          <button
+            type="button"
+            onClick={onDelete}
+            aria-label={`Delete ${displayName}`}
+            title="Delete connection"
+            className="inline-flex size-8 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-3 hover:text-danger"
+          >
+            <span className="material-symbols-outlined text-[16px]">delete</span>
           </button>
         </div>
         <Toggle

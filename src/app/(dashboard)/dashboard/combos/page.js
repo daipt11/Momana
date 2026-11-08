@@ -5,7 +5,7 @@ import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, us
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { restrictToVerticalAxis, restrictToParentElement } from "@dnd-kit/modifiers";
-import { Card, Button, Modal, Input, CardSkeleton, ConfirmModal, CapacityBadges, Toggle } from "@/shared/components";
+import { Card, Button, Modal, Input, CardSkeleton, ConfirmModal, CapacityBadges, Toggle, Badge } from "@/shared/components";
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
 
 import { InlineModelSelect } from "@/shared/components/ModelSelectModal";
@@ -16,8 +16,8 @@ import { validateComboAlias } from "./comboRowHelpers";
 // A request needing a capability the target model/combo lacks switches straight
 // to the first enabled model here instead of erroring or dropping the data.
 const CAPACITY_ADAPTER_CAPS = [
-  { key: "vision", label: "Vision", icon: "visibility", desc: "images (png, jpg, webp, …)" },
-  // pdf, videoInput temporarily hidden — no translator support yet for those blocks.
+  { key: "vision", label: "Vision", icon: "visibility", desc: "images (png, jpg, webp)" },
+  // pdf, videoInput temporarily hidden: no translator support yet for those blocks.
   { key: "audioInput", label: "Audio", icon: "graphic_eq", desc: "audio input" },
 ];
 const DEFAULT_FALLBACK_MODEL = "oc/mimo-v2.6-flash-free";
@@ -257,64 +257,85 @@ export default function CombosPage() {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-6 px-1 sm:px-0">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-sm text-text-muted mt-1">
-            Group models under one alias, then pick a strategy per combo:
-          </p>
-          <ul className="text-sm text-text-muted mt-2 flex flex-col gap-1">
-            <li><span className="font-medium text-text-main">Fallback</span> — tries models in order (next on failure)</li>
-            <li><span className="font-medium text-text-main">Round Robin</span> — rotates models across requests to spread load</li>
-            <li><span className="font-medium text-text-main">Smart Router</span> — queries a System One decision model to pick the optimal model before generation; supports Smart Switch (adaptive hysteresis), Strict Lock (1 task = 1 session, +0ms latency), and Per-Turn modes to maximize prompt-cache retention</li>
-            <li><span className="font-medium text-text-main">Fusion</span> — queries all models in parallel, then a judge synthesizes one answer. Best quality, but costs the most: every request bills all panel models + the judge (N+1 calls)</li>
-          </ul>
-          <p className="hidden text-xs text-text-muted mt-3 max-w-2xl">
-            <span className="font-medium text-text-main">Cursor / Claude Default</span> create combos named exactly like those clients&apos; model IDs (e.g. <code className="font-mono">composer-2.5</code>, <code className="font-mono">opus</code>), seeded with the matching <code className="font-mono">cu/…</code> or <code className="font-mono">cc/…</code> route so traffic can hit 9router without the prefix.
-            {" "}Note: Cursor IDE itself often blocks built-in Composer / Grok from Override OpenAI Base URL (&quot;model does not support custom API&quot;); add them via Cursor&apos;s <span className="font-medium text-text-main">Add Custom Model</span> using the combo alias, or pick a model Cursor allows through the custom endpoint.
-          </p>
-        </div>
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:items-stretch">
-          <div className="relative w-full sm:w-64">
-            <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">
-              search
+    <div className="flex min-w-0 flex-col gap-5">
+      {/* Toolbar + compact strategy reference */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
+            <span className="tabular-nums font-medium text-text-main">
+              {combos.length} {combos.length === 1 ? "combo" : "combos"}
             </span>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search combos…"
-              aria-label="Search combos"
-              className="w-full rounded-[10px] border border-transparent bg-surface-2 py-2 pl-10 pr-9 text-sm text-text-main transition-all duration-150 ease-out placeholder-text-muted/70 focus:border-brand-500/40 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                aria-label="Clear search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-text-muted transition-colors hover:text-text-main"
-              >
-                <span className="material-symbols-outlined text-[16px]">close</span>
-              </button>
-            )}
+            <span aria-hidden="true">·</span>
+            <span>Group models under one alias with automatic failover or routing.</span>
           </div>
-          <Button icon="add" onClick={() => setShowCreateModal(true)} className="w-full sm:w-auto whitespace-nowrap">
-            Create Combo
-          </Button>
-          <div className="hidden">
-
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <div className="relative w-full sm:w-60">
+              <span className="material-symbols-outlined pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] text-text-muted">
+                search
+              </span>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filter combos or models..."
+                aria-label="Search combos"
+                className="h-8 w-full rounded-[6px] border border-border bg-surface pl-8 pr-7 text-xs text-text-main transition-colors placeholder:text-text-subtle focus:border-brand-500 focus:outline-none focus-visible:shadow-focus"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-text-muted transition-colors hover:text-text-main"
+                >
+                  <span className="material-symbols-outlined text-[16px]">close</span>
+                </button>
+              )}
+            </div>
+            <Button size="sm" icon="add" onClick={() => setShowCreateModal(true)} className="w-full sm:w-auto whitespace-nowrap">
+              Create Combo
+            </Button>
           </div>
         </div>
+
+        <details className="group rounded-[6px] border border-border-subtle bg-surface-2/60 px-3 py-2 text-xs text-text-muted">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-medium text-text-main select-none">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[16px] text-text-muted">help</span>
+              How routing strategies work
+            </span>
+            <span className="material-symbols-outlined text-[16px] text-text-muted transition-transform group-open:rotate-180">
+              expand_more
+            </span>
+          </summary>
+          <div className="mt-2.5 grid grid-cols-1 gap-2 border-t border-border-subtle pt-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <p className="font-medium text-text-main">Fallback</p>
+              <p className="mt-0.5 text-xs text-text-muted">Tries models in order and moves to the next on failure.</p>
+            </div>
+            <div>
+              <p className="font-medium text-text-main">Round Robin</p>
+              <p className="mt-0.5 text-xs text-text-muted">Rotates requests evenly across models in the chain.</p>
+            </div>
+            <div>
+              <p className="font-medium text-text-main">Smart Router</p>
+              <p className="mt-0.5 text-xs text-text-muted">System One model picks the best route per task with cache-aware stickiness.</p>
+            </div>
+            <div>
+              <p className="font-medium text-text-main">Fusion</p>
+              <p className="mt-0.5 text-xs text-text-muted">Queries all models in parallel and synthesizes one answer via a judge (N+1 calls).</p>
+            </div>
+          </div>
+        </details>
       </div>
 
-      {orderError && <p role="alert" className="text-sm text-red-500">{orderError}</p>}
+      {orderError && <p role="alert" className="text-sm text-danger">{orderError}</p>}
       {/* Combos List */}
       {combos.length === 0 ? (
         <Card>
           <div className="text-center py-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 text-primary mb-4">
-              <span className="material-symbols-outlined text-[32px]">layers</span>
+            <div className="inline-flex items-center justify-center text-text-muted mb-4">
+              <span className="material-symbols-outlined text-[18px]">layers</span>
             </div>
             <p className="text-text-main font-medium mb-1">No combos yet</p>
             <p className="text-sm text-text-muted mb-4">Create model combos with fallback support</p>
@@ -405,16 +426,14 @@ export default function CombosPage() {
 
 function CapacityAdapterSection({ capacityAdapter, onChange, activeProviders, getCaps }) {
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-sm font-medium">Vision Adapter</p>
-          <p className="text-xs text-text-muted mt-0.5">
-            Your model can&apos;t read image/audio? Auto-switches to a model in the pool below.
-          </p>
-        </div>
+    <div className="flex flex-col gap-2.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-sm font-semibold text-text-main">Modality Fallback Adapters</h2>
+        <p className="text-xs text-text-muted">
+          Auto-routes requests with images or audio when the target model lacks support.
+        </p>
       </div>
-      <div className="flex flex-col gap-4">
+      <Card padding="none" className="divide-y divide-border overflow-hidden">
         {CAPACITY_ADAPTER_CAPS.map((cap) => (
           <CapacityAdapterCap
             key={cap.key}
@@ -425,7 +444,7 @@ function CapacityAdapterSection({ capacityAdapter, onChange, activeProviders, ge
             getCaps={getCaps}
           />
         ))}
-      </div>
+      </Card>
     </div>
   );
 }
@@ -462,28 +481,27 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
   };
 
   return (
-    <Card padding="sm" className={`group ${!enabled ? "opacity-50" : ""}`}>
-      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {/* Master toggle + icon + label */}
-        <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center">
+    <div className={`px-4 py-3 ${!enabled ? "opacity-55" : ""}`}>
+      <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        {/* Master toggle + icon + label + compact default summary */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
           <Toggle
             checked={enabled}
             onChange={(v) => patch({ enabled: v })}
             aria-label={`Enable ${cap.label} adapter`}
           />
-          <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-primary text-[18px]">{cap.icon}</span>
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <code className="font-mono text-sm font-medium">{cap.label}</code>
-              <span className="text-[10px] text-text-muted">— {cap.desc}</span>
-            </div>
-          </div>
+          <span className="material-symbols-outlined text-text-muted text-[18px] shrink-0">{cap.icon}</span>
+          <span className="text-sm font-medium text-text-main">{cap.label}</span>
+          <span className="text-xs text-text-muted">({cap.desc})</span>
+          {models.length === 0 && (
+            <span className="text-xs text-text-muted">
+              · Default fallback: <code className="font-mono text-text-main">{DEFAULT_FALLBACK_MODEL}</code>
+            </span>
+          )}
         </div>
 
         {/* Actions: Round-robin toggle + Add Model */}
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3 sm:shrink-0">
+        <div className="flex w-full items-center justify-end gap-3 sm:w-auto sm:shrink-0">
           <label className="flex items-center gap-1.5 text-xs text-text-muted cursor-pointer select-none">
             <Toggle
               checked={roundRobin}
@@ -491,7 +509,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
               disabled={!enabled}
               aria-label={`Round-robin ${cap.label} adapter`}
             />
-            <span>Round</span>
+            <span>Round-robin</span>
           </label>
           <Button
             icon="add"
@@ -506,49 +524,46 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
         </div>
       </div>
 
-      {/* Model pool list/table */}
-      {models.length === 0 ? (
-        <div className="mt-3 py-2 text-center text-xs text-text-muted italic">
-          No models in pool (will fallback to {DEFAULT_FALLBACK_MODEL})
-        </div>
-      ) : (
-        <div className="mt-3 overflow-hidden rounded-lg border border-border/50">
-          <table className="w-full text-left text-xs">
+      {/* Model pool table when custom models are configured */}
+      {models.length > 0 && (
+        <div className="mt-2.5 overflow-hidden rounded-[6px] border border-border-subtle">
+          <table className="tabular-nums w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-border/40 bg-black/[0.02] text-text-muted dark:bg-white/[0.02]">
-                <th className="w-12 px-3 py-1.5 font-medium text-center">#</th>
+              <tr className="border-b border-border-subtle bg-surface-2/50 text-text-muted">
+                <th className="w-10 px-3 py-1.5 font-medium text-right">#</th>
                 <th className="px-3 py-1.5 font-medium">Model</th>
-                <th className="w-24 px-3 py-1.5 font-medium text-center">Order</th>
-                <th className="w-12 px-3 py-1.5 font-medium text-right"></th>
+                <th className="w-20 px-3 py-1.5 font-medium text-center">Order</th>
+                <th className="w-10 px-3 py-1.5 font-medium text-right"></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/30 font-mono">
+            <tbody className="divide-y divide-border-subtle">
               {models.map((model, index) => (
-                <tr key={`${model}-${index}`} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
-                  <td className="px-3 py-2 text-center text-text-muted text-[11px] font-sans">
-                    #{index + 1}
+                <tr key={`${model}-${index}`} className="hover:bg-surface-2 transition-colors">
+                  <td className="px-3 py-1.5 text-right text-text-muted text-xs tabular-nums">
+                    {index + 1}
                   </td>
-                  <td className="px-3 py-2 text-text-main">
+                  <td className="px-3 py-1.5 text-text-main">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="truncate">{model}</span>
+                      <span className="truncate font-mono">{model}</span>
                       <CapacityBadges caps={getCaps?.(model)} />
                       {model === DEFAULT_FALLBACK_MODEL && (
-                        <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-sans text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                        <Badge variant="success">
                           free default
-                        </span>
+                        </Badge>
                       )}
                     </div>
                   </td>
-                  <td className="px-3 py-2 text-center">
+                  <td className="px-3 py-1.5 text-center">
                     <div className="inline-flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => handleMove(index, -1)}
                         disabled={!enabled || index === 0}
-                        className={`p-1 rounded transition-colors ${
+                        aria-label={`Move ${model} up`}
+                        className={`p-1 rounded-md transition-colors ${
                           !enabled || index === 0
                             ? "text-text-muted/20 cursor-not-allowed"
-                            : "text-text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5"
+                            : "text-text-muted hover:text-text-main hover:bg-surface-2"
                         }`}
                         title="Move up"
                       >
@@ -558,10 +573,11 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
                         type="button"
                         onClick={() => handleMove(index, 1)}
                         disabled={!enabled || index === models.length - 1}
-                        className={`p-1 rounded transition-colors ${
+                        aria-label={`Move ${model} down`}
+                        className={`p-1 rounded-md transition-colors ${
                           !enabled || index === models.length - 1
                             ? "text-text-muted/20 cursor-not-allowed"
-                            : "text-text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5"
+                            : "text-text-muted hover:text-text-main hover:bg-surface-2"
                         }`}
                         title="Move down"
                       >
@@ -569,15 +585,16 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
                       </button>
                     </div>
                   </td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-3 py-1.5 text-right">
                     <button
                       type="button"
                       onClick={() => handleRemove(index)}
                       disabled={!enabled}
-                      className={`p-1 rounded transition-colors ${
+                      aria-label={`Remove ${model}`}
+                      className={`p-1 rounded-md transition-colors ${
                         !enabled
                           ? "text-text-muted/20 cursor-not-allowed"
-                          : "text-text-muted hover:text-red-500 hover:bg-red-500/10"
+                          : "text-text-muted hover:text-danger hover:bg-danger/10"
                       }`}
                       title="Remove model"
                     >
@@ -604,7 +621,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
           closeOnSelect={false}
         />
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -612,7 +629,7 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
   const { attributes, listeners, setNodeRef, transform, isDragging } = useSortable({ id });
   const style = {
     transform: CSS.Transform.toString(transform),
-    // no transition — prevents the CSS settle animation fighting React's re-render on drop
+    // no transition: prevents the CSS settle animation fighting React's re-render on drop
     opacity: isDragging ? 0.4 : 1,
     zIndex: isDragging ? 999 : undefined,
   };
@@ -634,14 +651,15 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
     <div
       ref={setNodeRef}
       style={style}
-      className={`group flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 bg-black/[0.02] hover:bg-black/[0.04] dark:bg-white/[0.02] dark:hover:bg-white/[0.04] transition-colors ${isDragging ? "shadow-md ring-1 ring-primary/30" : ""}`}
+      className={`group flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 bg-surface-2 hover:bg-surface-2 transition-colors ${isDragging ? "ring-1 ring-primary/30" : ""}`}
     >
       {/* Drag handle */}
       <button
         {...attributes}
         {...listeners}
         type="button"
-        className="cursor-grab touch-none p-0.5 rounded text-text-muted hover:text-primary active:cursor-grabbing shrink-0"
+        aria-label={`Reorder ${model}`}
+        className="cursor-grab touch-none p-0.5 rounded-md text-text-muted hover:text-text-main active:cursor-grabbing shrink-0"
         title="Drag to reorder"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
@@ -652,7 +670,7 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
       </button>
 
       {/* Index badge */}
-      <span className="text-[10px] font-medium text-text-muted w-3 text-center shrink-0">{index + 1}</span>
+      <span className="text-xs tabular-nums font-medium text-text-muted w-4 text-center shrink-0">{index + 1}</span>
 
       {/* Inline editable model value */}
       {editing ? (
@@ -662,11 +680,11 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onKeyDown={handleKeyDown}
-          className="min-w-0 flex-1 rounded border border-primary/40 bg-white px-1.5 py-0.5 font-mono text-xs text-text-main outline-none dark:bg-black/20"
+          className="min-w-0 flex-1 rounded-md border border-primary/40 bg-surface px-1.5 py-0.5 font-mono text-xs text-text-main outline-none"
         />
       ) : (
         <div
-          className="min-w-0 flex-1 cursor-text truncate rounded px-1.5 py-0.5 font-mono text-xs text-text-main hover:bg-black/5 dark:hover:bg-white/5"
+          className="min-w-0 flex-1 cursor-text truncate rounded-md px-1.5 py-0.5 font-mono text-xs text-text-main hover:bg-surface-2"
           onClick={() => setEditing(true)}
           title="Click to edit"
         >
@@ -677,30 +695,36 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
       {/* Priority arrows */}
       <div className="flex shrink-0 items-center gap-0.5">
         <button
+          type="button"
           onClick={onMoveUp}
           disabled={isFirst}
-          className={`p-0.5 rounded ${isFirst ? "text-text-muted/20 cursor-not-allowed" : "text-text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5"}`}
+          aria-label={`Move ${model} up`}
+          className={`p-0.5 rounded-md ${isFirst ? "text-text-muted/20 cursor-not-allowed" : "text-text-muted hover:text-text-main hover:bg-surface-2"}`}
           title="Move up"
         >
-          <span className="material-symbols-outlined text-[12px]">arrow_upward</span>
+          <span className="material-symbols-outlined text-[16px]">arrow_upward</span>
         </button>
         <button
+          type="button"
           onClick={onMoveDown}
           disabled={isLast}
-          className={`p-0.5 rounded ${isLast ? "text-text-muted/20 cursor-not-allowed" : "text-text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5"}`}
+          aria-label={`Move ${model} down`}
+          className={`p-0.5 rounded-md ${isLast ? "text-text-muted/20 cursor-not-allowed" : "text-text-muted hover:text-text-main hover:bg-surface-2"}`}
           title="Move down"
         >
-          <span className="material-symbols-outlined text-[12px]">arrow_downward</span>
+          <span className="material-symbols-outlined text-[16px]">arrow_downward</span>
         </button>
       </div>
 
       {/* Remove */}
       <button
+        type="button"
         onClick={onRemove}
-        className="p-0.5 hover:bg-red-500/10 rounded text-text-muted hover:text-red-500 transition-all"
+        aria-label={`Remove ${model}`}
+        className="p-0.5 hover:bg-danger/10 rounded-md text-text-muted hover:text-danger transition-colors"
         title="Remove"
       >
-        <span className="material-symbols-outlined text-[12px]">close</span>
+        <span className="material-symbols-outlined text-[16px]">close</span>
       </button>
     </div>
   );
@@ -815,7 +839,7 @@ function ComboFormModal({ isOpen, onClose, onSave, activeProviders }) {
               placeholder="my-combo"
               error={nameError}
             />
-            <p className="text-[10px] text-text-muted mt-0.5">
+            <p className="text-xs text-text-muted mt-1">
               Only letters, numbers, -, _ and . allowed
             </p>
           </div>
@@ -830,8 +854,8 @@ function ComboFormModal({ isOpen, onClose, onSave, activeProviders }) {
             <label className="text-sm font-medium mb-1.5 block">Models</label>
 
             {models.length === 0 ? (
-              <div className="text-center py-4 border border-dashed border-black/10 dark:border-white/10 rounded-lg bg-black/[0.01] dark:bg-white/[0.01]">
-                <span className="material-symbols-outlined text-text-muted text-xl mb-1">layers</span>
+              <div className="text-center py-4 border border-dashed border-border-subtle rounded-lg bg-surface-2">
+                <span className="material-symbols-outlined text-text-muted text-[18px] mb-1">layers</span>
                 <p className="text-xs text-text-muted">No models added yet</p>
               </div>
             ) : (
@@ -864,7 +888,7 @@ function ComboFormModal({ isOpen, onClose, onSave, activeProviders }) {
             {/* Add Model button */}
             <button
               onClick={() => setShowModelSelect(true)}
-              className="w-full mt-2 py-2 border border-dashed border-black/10 dark:border-white/10 rounded-lg text-xs text-primary font-medium hover:text-primary hover:border-primary/50 transition-colors flex items-center justify-center gap-1"
+              className="w-full mt-2 py-2 border border-dashed border-border-subtle rounded-lg text-xs text-text-main font-medium hover:text-text-main hover:border-primary/50 transition-colors flex items-center justify-center gap-1"
             >
               <span className="material-symbols-outlined text-[16px]">add</span>
               Add Model

@@ -7,8 +7,7 @@ import LanguageSwitcher from "@/shared/components/LanguageSwitcher";
 import { useTheme } from "@/shared/hooks/useTheme";
 import { cn } from "@/shared/utils/cn";
 import { APP_CONFIG } from "@/shared/constants/config";
-import { LOCALE_COOKIE, normalizeLocale } from "@/i18n/config";
-import { LOCALE_FLAGS } from "@/shared/constants/locales";
+import { LOCALE_COOKIE, LOCALE_NAMES, normalizeLocale } from "@/i18n/config";
 
 function getLocaleFromCookie() {
   if (typeof document === "undefined") return "en";
@@ -20,7 +19,7 @@ function getLocaleFromCookie() {
 }
 
 export default function ProfilePage() {
-  const { theme, setTheme, isDark } = useTheme();
+  const { theme, setTheme } = useTheme();
   const [locale, setLocale] = useState(() => getLocaleFromCookie());
   const [langOpen, setLangOpen] = useState(false);
   const [shutdownOpen, setShutdownOpen] = useState(false);
@@ -150,7 +149,7 @@ export default function ProfilePage() {
       const anchor = document.createElement("a");
       const stamp = new Date().toISOString().replace(/[.:]/g, "-");
       anchor.href = url;
-      anchor.download = `9router-backup-${stamp}.json`;
+      anchor.download = `llmcheck-backup-${stamp}.json`;
       document.body.appendChild(anchor);
       anchor.click();
       document.body.removeChild(anchor);
@@ -235,114 +234,136 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-0">
-      <div className="flex flex-col gap-6">
-        {/* Local Mode Info */}
-        <Card>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
-            <div className="flex items-center gap-3 sm:gap-4">
-              <div className="size-10 sm:size-12 rounded-lg bg-green-500/10 text-green-500 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-xl sm:text-2xl">computer</span>
+    <div className="w-full max-w-3xl">
+      <div className="flex flex-col divide-y divide-border">
+        {/* Appearance & Language */}
+        <section className="flex flex-col gap-4 pb-6">
+          <div>
+            <h2 className="text-sm font-semibold text-text-main">Appearance &amp; Language</h2>
+            <p className="text-xs text-text-muted mt-0.5">
+              Customize how the dashboard looks and which language it uses.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-3 rounded-[8px] border border-border bg-surface p-4 divide-y divide-border-subtle">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-text-main">Theme</p>
+                <p className="text-xs text-text-muted mt-0.5">Switch between light, dark, or system appearance.</p>
               </div>
-              <div>
-                <h2 className="text-lg sm:text-xl font-semibold">Local Mode</h2>
-                <p className="text-sm text-text-muted">Running on your machine</p>
+              <div className="inline-flex p-0.5 rounded-[6px] bg-surface-2 border border-border w-full sm:w-auto shrink-0">
+                {["light", "dark", "system"].map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => setTheme(option)}
+                    className={cn(
+                      "flex items-center justify-center gap-1.5 px-3 py-1 rounded-[4px] font-medium transition-colors flex-1 sm:flex-initial cursor-pointer",
+                      theme === option
+                        ? "bg-surface text-text-main"
+                        : "text-text-muted hover:text-text-main"
+                    )}
+                  >
+                    <span className="material-symbols-outlined text-[16px]">
+                      {option === "light" ? "light_mode" : option === "dark" ? "dark_mode" : "contrast"}
+                    </span>
+                    <span className="capitalize text-xs">{option}</span>
+                  </button>
+                ))}
               </div>
             </div>
-            <div className="inline-flex p-1 rounded-lg bg-black/5 dark:bg-white/5 w-full sm:w-auto">
-              {["light", "dark", "system"].map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => setTheme(option)}
-                  className={cn(
-                    "flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-md font-medium transition-all flex-1 sm:flex-initial",
-                    theme === option
-                      ? "bg-white dark:bg-white/10 text-text-main shadow-sm"
-                      : "text-text-muted hover:text-text-main"
-                  )}
-                >
-                  <span className="material-symbols-outlined text-[18px]">
-                    {option === "light" ? "light_mode" : option === "dark" ? "dark_mode" : "contrast"}
-                  </span>
-                  <span className="capitalize text-xs sm:text-sm">{option}</span>
-                </button>
-              ))}
+
+            <div className="flex flex-col gap-3 pt-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-text-main">Display language</p>
+                <p className="text-xs text-text-muted mt-0.5">Interface language for navigation and labels.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLangOpen(true)}
+                className="inline-flex h-8 items-center justify-between gap-2 rounded-[6px] border border-border bg-surface-2 px-3 text-xs font-medium text-text-main hover:border-brand-500/50 hover:bg-surface-3 transition-colors cursor-pointer sm:w-auto"
+                data-i18n-skip="true"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px] text-text-muted">translate</span>
+                  <span>{LOCALE_NAMES[locale] || locale.toUpperCase()}</span>
+                </span>
+                <span className="material-symbols-outlined text-[16px] text-text-muted">expand_more</span>
+              </button>
             </div>
           </div>
-          <div className="flex flex-col gap-3 pt-4 border-t border-border">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 rounded-lg bg-bg border border-border gap-2">
-              <div>
-                <p className="font-medium text-sm sm:text-base">Database Location</p>
-                <p className="text-xs sm:text-sm text-text-muted font-mono break-all">~/.9router/db/data.sqlite</p>
+        </section>
+
+        {/* Data & Storage */}
+        <section className="flex flex-col gap-4 py-6">
+          <div>
+            <h2 className="text-sm font-semibold text-text-main">Data &amp; Storage</h2>
+            <p className="text-xs text-text-muted mt-0.5">
+              {isRemoteHost ? "Remote instance storage and portable JSON backups." : "LocalMode SQLite database stored on this machine."}
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-3 rounded-[8px] border border-border bg-surface p-4 divide-y divide-border-subtle">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm font-medium text-text-main">Database Location</p>
+              <code className="text-xs text-text-muted font-mono break-all">~/.9router/db/data.sqlite</code>
+            </div>
+
+            <div className="flex flex-col gap-3 pt-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-text-main">Database Backup</p>
+                <p className="text-xs text-text-muted mt-0.5">Export or restore provider connections, combos, and settings.</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon="download"
+                  onClick={() => setDbAuth({ open: true, mode: "export", password: "" })}
+                  loading={dbLoading}
+                >
+                  Download Backup
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon="upload"
+                  onClick={() => importFileRef.current?.click()}
+                  disabled={dbLoading}
+                >
+                  Import Backup
+                </Button>
+                <input
+                  ref={importFileRef}
+                  type="file"
+                  accept="application/json,.json"
+                  className="hidden"
+                  onChange={handleImportDatabase}
+                />
               </div>
             </div>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <Button
-                variant="secondary"
-                icon="download"
-                onClick={() => setDbAuth({ open: true, mode: "export", password: "" })}
-                loading={dbLoading}
-                className="w-full sm:w-auto"
-              >
-                Download Backup
-              </Button>
-              <Button
-                variant="outline"
-                icon="upload"
-                onClick={() => importFileRef.current?.click()}
-                disabled={dbLoading}
-                className="w-full sm:w-auto"
-              >
-                Import Backup
-              </Button>
-              <input
-                ref={importFileRef}
-                type="file"
-                accept="application/json,.json"
-                className="hidden"
-                onChange={handleImportDatabase}
-              />
-            </div>
             {dbStatus.message && (
-              <p className={`text-sm ${dbStatus.type === "error" ? "text-red-500" : "text-green-600 dark:text-green-400"}`}>
+              <p className={`pt-2 text-xs ${dbStatus.type === "error" ? "text-danger" : "text-success"}`}>
                 {dbStatus.message}
               </p>
             )}
           </div>
-        </Card>
+        </section>
 
-        {/* Language */}
-        <Card>
-          <div className="flex items-center gap-3 mb-4">
-            <div className="size-10 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[20px]">language</span>
-            </div>
-            <h3 className="text-base sm:text-lg font-semibold">Language</h3>
+        {/* Security & Observability */}
+        <section className="flex flex-col gap-4 py-6">
+          <div>
+            <h2 className="text-sm font-semibold text-text-main">Security &amp; Diagnostics</h2>
+            <p className="text-xs text-text-muted mt-0.5">
+              Control dashboard authentication and request logging.
+            </p>
           </div>
-          <button
-            onClick={() => setLangOpen(true)}
-            className="flex items-center justify-between w-full p-3 rounded-lg bg-bg border border-border hover:border-primary/50 transition-colors"
-            data-i18n-skip="true"
-          >
-            <span className="text-sm text-text-muted">Display language</span>
-            <span className="text-2xl">{LOCALE_FLAGS[locale] || "🌐"}</span>
-          </button>
-        </Card>
 
-        {/* Security */}
-        <Card>
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
-              <span className="material-symbols-outlined text-[20px]">shield</span>
-            </div>
-            <h3 className="text-base sm:text-lg font-semibold">Security</h3>
-          </div>
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3 rounded-[8px] border border-border bg-surface p-4 divide-y divide-border-subtle">
             <div className="flex items-start sm:items-center justify-between gap-4">
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-sm sm:text-base">Require login</p>
-                <p className="text-xs sm:text-sm text-text-muted">
+                <p className="font-medium text-sm text-text-main">Require login</p>
+                <p className="text-xs text-text-muted mt-0.5">
                   When ON, dashboard requires password. When OFF, access without login.
                 </p>
               </div>
@@ -352,11 +373,12 @@ export default function ProfilePage() {
                 disabled={loading}
               />
             </div>
+
             {settings.requireLogin === true && (
-              <form onSubmit={handlePasswordChange} className="flex flex-col gap-4 pt-4 border-t border-border/50">
+              <form onSubmit={handlePasswordChange} className="flex flex-col gap-3 pt-3">
                 {settings.hasPassword && (
-                  <div className="flex flex-col gap-2">
-                    <label className="text-xs sm:text-sm font-medium">Current Password</label>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs font-medium text-text-main">Current Password</label>
                     <Input
                       type="password"
                       placeholder="Enter current password"
@@ -366,16 +388,9 @@ export default function ProfilePage() {
                     />
                   </div>
                 )}
-                {/* {!settings.hasPassword && (
-                  <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
-                    <p className="text-sm text-blue-600 dark:text-blue-400">
-                      Setting password for the first time. Leave current password empty or use default: <code className="bg-blue-500/20 px-1 rounded">123456</code>
-                    </p>
-                  </div>
-                )} */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-2">
-                    <label className="text-xs sm:text-sm font-medium">New Password</label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs font-medium text-text-main">New Password</label>
                     <Input
                       type="password"
                       placeholder="Enter new password"
@@ -384,8 +399,8 @@ export default function ProfilePage() {
                       required
                     />
                   </div>
-                  <div className="flex flex-col gap-2">
-                    <label className="text-xs sm:text-sm font-medium">Confirm New Password</label>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs font-medium text-text-main">Confirm New Password</label>
                     <Input
                       type="password"
                       placeholder="Confirm new password"
@@ -397,70 +412,83 @@ export default function ProfilePage() {
                 </div>
 
                 {passStatus.message && (
-                  <p className={`text-xs sm:text-sm ${passStatus.type === "error" ? "text-red-500" : "text-green-500"}`}>
+                  <p className={`text-xs ${passStatus.type === "error" ? "text-danger" : "text-success"}`}>
                     {passStatus.message}
                   </p>
                 )}
 
-                <div className="pt-2">
-                  <Button type="submit" variant="primary" loading={passLoading} className="w-full sm:w-auto">
+                <div className="flex justify-end pt-1">
+                  <Button type="submit" variant="primary" size="sm" loading={passLoading}>
                     {settings.hasPassword ? "Update Password" : "Set Password"}
                   </Button>
                 </div>
               </form>
             )}
-          </div>
-        </Card>
 
-        {/* Observability Settings */}
-        <Card>
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 rounded-lg bg-orange-500/10 text-orange-500 shrink-0">
-              <span className="material-symbols-outlined text-[20px]">monitoring</span>
+            <div className="flex items-start sm:items-center justify-between gap-4 pt-3">
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-sm text-text-main">Enable Observability</p>
+                <p className="text-xs text-text-muted mt-0.5">
+                  Record request details for inspection in the logs view.
+                </p>
+              </div>
+              <Toggle
+                checked={observabilityEnabled}
+                onChange={updateObservabilityEnabled}
+                disabled={loading}
+              />
             </div>
-            <h3 className="text-base sm:text-lg font-semibold">Observability</h3>
           </div>
-          <div className="flex items-start sm:items-center justify-between gap-4">
-            <div className="flex-1 min-w-0">
-              <p className="font-medium text-sm sm:text-base">Enable Observability</p>
-              <p className="text-xs sm:text-sm text-text-muted">
-                Record request details for inspection in the logs view
-              </p>
+        </section>
+
+        {/* Instance & Session Controls */}
+        <section className="flex flex-col gap-4 py-6">
+          <div>
+            <h2 className="text-sm font-semibold text-text-main">Session &amp; Process</h2>
+            <p className="text-xs text-text-muted mt-0.5">
+              Sign out of this browser or stop the local proxy server.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-3 rounded-[8px] border border-border bg-surface p-4 divide-y divide-border-subtle">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-text-main">Session</p>
+                <p className="text-xs text-text-muted mt-0.5">Sign out of the dashboard on this device.</p>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon="logout"
+                onClick={handleLogout}
+                className="w-full sm:w-auto shrink-0"
+              >
+                Logout
+              </Button>
             </div>
-            <Toggle
-              checked={observabilityEnabled}
-              onChange={updateObservabilityEnabled}
-              disabled={loading}
-            />
+
+            <div className="flex flex-col gap-3 pt-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-text-main">Stop Proxy Server</p>
+                <p className="text-xs text-text-muted mt-0.5">Gracefully terminate the running llmcheck process.</p>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon="power_settings_new"
+                onClick={() => setShutdownOpen(true)}
+                className="w-full sm:w-auto shrink-0 text-danger hover:bg-danger/10 hover:text-danger"
+              >
+                Shutdown
+              </Button>
+            </div>
           </div>
-        </Card>
 
-        {/* Account actions */}
-        <div className="flex flex-col sm:flex-row gap-2">
-          <Button
-            variant="outline"
-            fullWidth
-            icon="power_settings_new"
-            onClick={() => setShutdownOpen(true)}
-            className="text-red-500 border-red-200 hover:bg-red-50 hover:border-red-300"
-          >
-            Shutdown
-          </Button>
-          <Button
-            variant="outline"
-            fullWidth
-            icon="logout"
-            onClick={handleLogout}
-          >
-            Logout
-          </Button>
-        </div>
-
-        {/* App Info */}
-        <div className="text-center text-xs sm:text-sm text-text-muted py-4">
-          <p>{APP_CONFIG.name} v{APP_CONFIG.version}</p>
-          <p className="mt-1">{isRemoteHost ? "Remote Mode" : "Local Mode - All data stored on your machine"}</p>
-        </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-text-muted">
+            <span className="tabular-nums">{APP_CONFIG.name} v{APP_CONFIG.version}</span>
+            <span>{isRemoteHost ? "Remote Mode" : "Local Mode · All data stored on your machine"}</span>
+          </div>
+        </section>
       </div>
 
       <LanguageSwitcher
@@ -490,10 +518,10 @@ export default function ProfilePage() {
         size="sm"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setDbAuth({ open: false, mode: "", password: "" })} disabled={dbLoading}>
+            <Button variant="ghost" size="sm" onClick={() => setDbAuth({ open: false, mode: "", password: "" })} disabled={dbLoading}>
               Cancel
             </Button>
-            <Button variant="primary" onClick={handleDbAuthConfirm} loading={dbLoading} disabled={!dbAuth.password}>
+            <Button variant="primary" size="sm" onClick={handleDbAuthConfirm} loading={dbLoading} disabled={!dbAuth.password}>
               Confirm
             </Button>
           </>
