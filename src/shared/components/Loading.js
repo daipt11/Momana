@@ -5,17 +5,17 @@ import { cn } from "@/shared/utils/cn";
 // Spinner loading
 export function Spinner({ size = "md", className }) {
   const sizes = {
-    sm: "size-4",
-    md: "size-6",
-    lg: "size-8",
-    xl: "size-12",
+    sm: "size-4 text-[16px]",
+    md: "size-5 text-[18px]",
+    lg: "size-5 text-[20px]",
+    xl: "size-5 text-[20px]",
   };
 
   return (
     <span
       className={cn(
-        "material-symbols-outlined animate-spin text-brand-500",
-        sizes[size],
+        "material-symbols-outlined animate-spin text-text-muted",
+        sizes[size] || sizes.md,
         className
       )}
     >
@@ -39,7 +39,7 @@ export function Skeleton({ className, ...props }) {
   return (
     <div
       className={cn(
-        "animate-pulse rounded-[10px] bg-surface-2",
+        "motion-safe:animate-pulse rounded-[6px] bg-surface-2",
         className
       )}
       {...props}
@@ -50,10 +50,10 @@ export function Skeleton({ className, ...props }) {
 // Card skeleton
 export function CardSkeleton() {
   return (
-    <div className="p-6 rounded-[14px] border border-border-subtle bg-surface shadow-[var(--shadow-soft)]">
-      <div className="flex items-center justify-between mb-4">
+    <div className="p-6 rounded-[8px] border border-border bg-surface">
+      <div className="flex items-center justify-between mb-5">
         <Skeleton className="h-4 w-24" />
-        <Skeleton className="size-10 rounded-[10px]" />
+        <Skeleton className="size-5 rounded-[6px]" />
       </div>
       <Skeleton className="h-8 w-16 mb-2" />
       <Skeleton className="h-3 w-20" />

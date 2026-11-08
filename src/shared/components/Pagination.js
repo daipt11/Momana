@@ -44,9 +44,9 @@ export default function Pagination({
       {/* Info text */}
       {totalItems > 0 && (
         <div className="text-sm text-text-muted">
-          Showing <span className="font-medium text-text-main">{startItem}</span> to{" "}
-          <span className="font-medium text-text-main">{endItem}</span> of{" "}
-          <span className="font-medium text-text-main">{totalItems}</span> results
+          Showing <span className="font-medium text-text-main tabular-nums">{startItem}</span> to{" "}
+          <span className="font-medium text-text-main tabular-nums">{endItem}</span> of{" "}
+          <span className="font-medium text-text-main tabular-nums">{totalItems}</span> results
         </div>
       )}
 
@@ -59,14 +59,14 @@ export default function Pagination({
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
               className={cn(
-                "h-9 rounded-lg border border-black/10 dark:border-white/10 bg-surface",
-                "text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20",
-                "cursor-pointer"
+                "h-7 rounded-[6px] border border-border bg-surface",
+                "text-xs text-text-main tabular-nums focus:outline-none focus:border-brand-500 focus:shadow-[var(--shadow-focus)]",
+                "cursor-pointer px-2"
               )}
               style={{ colorScheme: 'auto' }}
             >
               {[10, 20, 50].map((size) => (
-                <option key={size} value={size}>
+                <option key={size} value={size} className="tabular-nums">
                   {size}
                 </option>
               ))}
@@ -77,13 +77,14 @@ export default function Pagination({
         {totalPages > 1 && (
           <div className="flex items-center gap-1">
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={() => onPageChange(currentPage - 1)}
               disabled={currentPage === 1}
-              className="w-9 px-0"
+              className="w-7 h-7 px-0"
+              aria-label="Previous page"
             >
-              <span className="material-symbols-outlined text-[18px]">chevron_left</span>
+              <span className="material-symbols-outlined text-[16px]">chevron_left</span>
             </Button>
 
             {pageNumbers[0] > 1 && (
@@ -92,12 +93,12 @@ export default function Pagination({
                   variant="ghost"
                   size="sm"
                   onClick={() => onPageChange(1)}
-                  className="w-9 px-0 hidden sm:inline-flex"
+                  className="w-7 h-7 px-0 hidden sm:inline-flex tabular-nums"
                 >
                   1
                 </Button>
                 {pageNumbers[0] > 2 && (
-                  <span className="text-text-muted px-1 hidden sm:inline">...</span>
+                  <span className="text-text-muted px-1 hidden sm:inline tabular-nums">...</span>
                 )}
               </>
             )}
@@ -105,11 +106,14 @@ export default function Pagination({
             {pageNumbers.map((page) => (
               <Button
                 key={page}
-                variant={currentPage === page ? "primary" : "ghost"}
+                variant="ghost"
                 size="sm"
                 onClick={() => onPageChange(page)}
                 className={cn(
-                  "w-9 px-0",
+                  "w-7 h-7 px-0 tabular-nums",
+                  currentPage === page
+                    ? "bg-surface-3 text-text-main hover:bg-surface-3"
+                    : "text-text-muted hover:text-text-main hover:bg-surface-2",
                   currentPage === page ? "inline-flex" : "hidden sm:inline-flex"
                 )}
               >
@@ -120,13 +124,13 @@ export default function Pagination({
             {pageNumbers[pageNumbers.length - 1] < totalPages && (
               <>
                 {pageNumbers[pageNumbers.length - 1] < totalPages - 1 && (
-                  <span className="text-text-muted px-1 hidden sm:inline">...</span>
+                  <span className="text-text-muted px-1 hidden sm:inline tabular-nums">...</span>
                 )}
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => onPageChange(totalPages)}
-                  className="w-9 px-0 hidden sm:inline-flex"
+                  className="w-7 h-7 px-0 hidden sm:inline-flex tabular-nums"
                 >
                   {totalPages}
                 </Button>
@@ -134,13 +138,14 @@ export default function Pagination({
             )}
 
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={() => onPageChange(currentPage + 1)}
               disabled={currentPage === totalPages}
-              className="w-9 px-0"
+              className="w-7 h-7 px-0"
+              aria-label="Next page"
             >
-              <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+              <span className="material-symbols-outlined text-[16px]">chevron_right</span>
             </Button>
           </div>
         )}

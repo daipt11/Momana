@@ -17,7 +17,7 @@ export default function Card({
   const paddings = {
     none: "",
     xs: "p-3",
-    sm: "p-4",
+    sm: "p-5",
     md: "p-6",
     lg: "p-8",
   };
@@ -25,28 +25,25 @@ export default function Card({
   return (
     <div
       className={cn(
-        "bg-surface border border-border-subtle",
-        elev ? "rounded-[14px] shadow-[var(--shadow-elev)]" : "rounded-[14px] shadow-[var(--shadow-soft)]",
-        hover && "hover:shadow-[var(--shadow-warm)] hover:border-brand-500/30 transition-all cursor-pointer",
+        "bg-surface border border-border rounded-[8px]",
+        hover && "hover:bg-surface-2 transition-colors cursor-pointer",
         paddings[padding],
         className
       )}
       {...props}
     >
       {(title || action) && (
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-3">
             {icon && (
-              <div className="p-2 rounded-[10px] bg-bg text-text-muted">
-                <span className="material-symbols-outlined text-[20px]">{icon}</span>
-              </div>
+              <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-text-muted shrink-0">{icon}</span>
             )}
             <div>
               {title && (
-                <h3 className="text-text-main font-semibold">{title}</h3>
+                <h3 className="text-[16px] text-text-main font-semibold leading-snug">{title}</h3>
               )}
               {subtitle && (
-                <p className="text-sm text-text-muted">{subtitle}</p>
+                <p className="text-[14px] text-text-muted">{subtitle}</p>
               )}
             </div>
           </div>
@@ -62,7 +59,7 @@ Card.Section = function CardSection({ children, className, ...props }) {
   return (
     <div
       className={cn(
-        "p-4 rounded-[10px]",
+        "p-4 rounded-[6px]",
         "bg-bg border border-border-subtle",
         className
       )}
@@ -79,7 +76,7 @@ Card.Row = function CardRow({ children, className, ...props }) {
       className={cn(
         "p-3 -mx-3 px-3 transition-colors",
         "border-b border-border-subtle last:border-b-0",
-        "hover:bg-surface-2/50",
+        "hover:bg-surface-2",
         className
       )}
       {...props}
@@ -100,7 +97,7 @@ Card.ListItem = function CardListItem({
       className={cn(
         "group flex items-center justify-between p-3 -mx-3 px-3",
         "border-b border-border-subtle last:border-b-0",
-        "hover:bg-surface-2/50 transition-colors",
+        "hover:bg-surface-2 transition-colors",
         className
       )}
       {...props}

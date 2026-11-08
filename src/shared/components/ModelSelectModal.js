@@ -231,7 +231,7 @@ export default function ModelSelectModal({
 
     sortedProviderIds.forEach((providerId) => {
       const alias = getProviderAlias(providerId);
-      const providerInfo = allProviders[providerId] || { name: providerId, color: "#666" };
+      const providerInfo = allProviders[providerId] || { name: providerId, color: "var(--color-text-muted)" };
       const isCustomProvider = isOpenAICompatibleProvider(providerId) || isAnthropicCompatibleProvider(providerId);
 
       // For provider-as-model kinds (webSearch/webFetch): emit a single entry where value === providerId
@@ -570,16 +570,16 @@ export default function ModelSelectModal({
         <div className="flex items-center gap-2">
           <input aria-label={title} placeholder="Search models…" value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            className="min-w-0 flex-1 rounded border border-border bg-surface px-2 py-1 text-sm" />
-          <button type="button" onClick={onClose} aria-label="Close model picker">×</button>
+            className="min-w-0 flex-1 rounded-md border border-border bg-surface px-2 py-1 text-sm" />
+          <button type="button" onClick={onClose} aria-label="Close model picker"><span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span></button>
         </div>
         <ul className="mt-2 max-h-60 overflow-y-auto" aria-label="Available models">
           {options.map((model) => (
             <li key={model.value}>
               <button type="button" onClick={() => handleSelect(model)}
                 aria-pressed={addedModelValues.includes(model.value)}
-                className="w-full rounded px-2 py-1 text-left text-xs hover:bg-primary/10">
-                {addedModelValues.includes(model.value) ? "✓ " : ""}{model.name} <span className="font-mono text-text-muted">{model.value}</span>
+                className="w-full rounded-md px-2 py-1 text-left text-xs hover:bg-surface-2">
+                {addedModelValues.includes(model.value) && <span aria-hidden="true" className="material-symbols-outlined text-[16px]">check</span>}{model.name} <span className="font-mono text-text-muted">{model.value}</span>
               </button>
             </li>
           ))}
@@ -598,12 +598,12 @@ export default function ModelSelectModal({
       }}
       title={title}
       size={size}
-      className="p-4!"
+      className=""
       footer={null}
     >
       {/* Info bar */}
-      <div className="flex items-center gap-2 mb-3 px-2.5 py-2 bg-primary/8 border border-primary/20 rounded-lg text-xs text-text-muted">
-        <span className="material-symbols-outlined text-primary shrink-0" style={{ fontSize: "14px" }}>info</span>
+      <div className="flex items-center gap-2 mb-3 px-2.5 py-2 bg-surface-2 border border-border-subtle rounded-lg text-xs text-text-muted">
+        <span className="material-symbols-outlined text-[16px] text-text-muted shrink-0">info</span>
         <span>
           {allowProviderWildcard
             ? "Click to add/remove a model, or click a provider name for wildcard (e.g. provider/*). Search supports exclusions (e.g. claude -haiku) and RegEx (/pattern/)."
@@ -626,16 +626,16 @@ export default function ModelSelectModal({
             }
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-20 py-1.5 bg-surface border border-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary/50"
+            className="w-full pl-8 pr-20 py-1.5 bg-surface border border-border rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-brand-500/50"
           />
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
             {parsedQuery.isRegex && (
-              <span className="text-[10px] px-1 py-0.2 rounded bg-primary/10 text-primary font-mono font-medium">
+              <span className="text-[11px] px-1 py-0.2 rounded-md bg-surface-2 text-text-main font-medium">
                 regex
               </span>
             )}
             {parsedQuery.negativeTerms.length > 0 && !parsedQuery.isRegex && (
-              <span className="text-[10px] px-1 py-0.2 rounded bg-amber-500/10 text-amber-500 font-mono font-medium">
+              <span className="text-[11px] px-1 py-0.2 rounded-md bg-warning/10 text-warning font-medium">
                 !exclude
               </span>
             )}
@@ -643,10 +643,10 @@ export default function ModelSelectModal({
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="text-text-muted hover:text-text-main cursor-pointer p-0.5 rounded"
+                className="text-text-muted hover:text-text-main cursor-pointer p-0.5 rounded-md"
                 title="Clear search"
               >
-                <span className="material-symbols-outlined text-[14px] leading-none">close</span>
+                <span className="material-symbols-outlined text-[16px] leading-none">close</span>
               </button>
             )}
           </div>
@@ -657,7 +657,7 @@ export default function ModelSelectModal({
             <span className="flex items-center gap-1.5">
               <span>{visibleModels.length} models</span>
               {addedModelValues.length > 0 && (
-                <span className="text-primary font-medium">({addedModelValues.length} selected)</span>
+                <span className="text-text-main font-medium">({addedModelValues.length} selected)</span>
               )}
             </span>
             <div className="flex items-center gap-1.5">
@@ -665,7 +665,7 @@ export default function ModelSelectModal({
                 <button
                   type="button"
                   onClick={handleSelectAllVisible}
-                  className="px-2 py-0.5 rounded text-[11px] font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer"
+                  className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-surface-2 text-text-main hover:bg-surface-3 transition-colors cursor-pointer"
                   title="Select all filtered models"
                 >
                   Select All ({visibleUnadded.length})
@@ -675,7 +675,7 @@ export default function ModelSelectModal({
                 <button
                   type="button"
                   onClick={handleDeselectAllVisible}
-                  className="px-2 py-0.5 rounded text-[11px] font-medium bg-border/40 text-text-muted hover:text-text-main hover:bg-border/60 transition-colors cursor-pointer"
+                  className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-surface-2 text-text-muted hover:text-text-main hover:bg-surface-3 transition-colors cursor-pointer"
                   title="Deselect all filtered models"
                 >
                   Deselect All ({visibleAdded.length})
@@ -692,9 +692,9 @@ export default function ModelSelectModal({
         {filteredCombos.length > 0 && (
           <div>
             <div className="flex items-center gap-1.5 mb-1.5 sticky top-0 bg-surface py-0.5">
-              <span className="material-symbols-outlined text-primary text-[14px]">layers</span>
-              <span className="text-xs font-medium text-primary">Combos</span>
-              <span className="text-[10px] text-text-muted">({filteredCombos.length})</span>
+              <span className="material-symbols-outlined text-text-muted text-[16px]">layers</span>
+              <span className="text-xs font-medium text-text-main">Combos</span>
+              <span className="text-[11px] text-text-muted">({filteredCombos.length})</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {filteredCombos.map((combo) => {
@@ -704,17 +704,17 @@ export default function ModelSelectModal({
                     key={combo.id}
                     onClick={() => handleSelect({ id: combo.name, name: combo.name, value: combo.name })}
                     className={`
-                      px-2 py-1 rounded-xl text-xs font-medium transition-all border hover:cursor-pointer flex items-center gap-1
+                      px-2 py-1 rounded-md text-xs font-mono font-medium transition-colors border hover:cursor-pointer flex items-center gap-1
                       ${isSelected
-                        ? "bg-primary text-white border-primary"
+                        ? "bg-surface-3 text-text-main border-brand-500"
                         : addedModelValues.includes(combo.name)
-                          ? "bg-primary border-primary text-white hover:bg-primary-hover"
-                          : "bg-surface border-border text-text-main hover:border-primary/50 hover:bg-primary/5"
+                          ? "bg-surface-3 border-border text-text-main hover:bg-surface-3"
+                          : "bg-surface border-border text-text-main hover:border-brand-500/50 hover:bg-surface-2"
                       }
                     `}
                   >
                     {addedModelValues.includes(combo.name) && (
-                      <span className="material-symbols-outlined leading-none" style={{ fontSize: "10px" }}>check</span>
+                      <span className="material-symbols-outlined text-[16px] leading-none" style={{ fontSize: "16px" }}>check</span>
                     )}
                     {combo.name}
                   </button>
@@ -745,26 +745,26 @@ export default function ModelSelectModal({
                     type="button"
                     onClick={() => handleSelect({ value: wildcardValue, name: wildcardValue })}
                     title={isWildcardAdded ? `Click to remove wildcard ${wildcardValue}` : `Click to allow all models from ${group.name} (${wildcardValue})`}
-                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium transition-all cursor-pointer border ${
+                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
                       isWildcardAdded
-                        ? "bg-primary text-white border-primary shadow-2xs hover:bg-primary-hover"
-                        : "text-primary border-transparent hover:bg-primary/10 hover:border-primary/20"
+                        ? "bg-surface-3 text-text-main border-brand-500 hover:bg-surface-3"
+                        : "text-text-main border-transparent hover:bg-surface-2 hover:border-brand-500/20"
                     }`}
                   >
                     {isWildcardAdded && (
-                      <span className="material-symbols-outlined leading-none text-[12px]">check</span>
+                      <span className="material-symbols-outlined leading-none text-[16px]">check</span>
                     )}
                     <span>{group.name}</span>
-                    <span className={`text-[10px] font-mono px-1 py-0.2 rounded ${isWildcardAdded ? "bg-white/20 text-white" : "text-text-muted bg-sidebar border border-border/50"}`}>
+                    <span className={`text-[11px] font-mono px-1 py-0.2 rounded-md ${isWildcardAdded ? "bg-surface-2 text-text-main" : "text-text-muted bg-surface-2 border border-border-subtle"}`}>
                       {wildcardValue}
                     </span>
                   </button>
                 ) : (
-                  <span className="text-xs font-medium text-primary">
+                  <span className="text-xs font-medium text-text-main">
                     {group.name}
                   </span>
                 )}
-                <span className="text-[10px] text-text-muted">
+                <span className="text-[11px] text-text-muted">
                   ({group.models.length})
                 </span>
               </div>
@@ -779,30 +779,30 @@ export default function ModelSelectModal({
                     onClick={() => handleSelect(model)}
                     title={isPlaceholder ? "Select to pre-fill, then edit model ID in the input" : undefined}
                     className={`
-                      px-2 py-1 rounded-xl text-xs font-medium transition-all border hover:cursor-pointer
+                      px-2 py-1 rounded-md text-xs ${!isPlaceholder && model.name === model.value ? "font-mono" : ""} font-medium transition-colors border hover:cursor-pointer
                       ${isPlaceholder
-                        ? "border-dashed border-border text-text-muted hover:border-primary/50 hover:text-primary bg-surface italic"
+                        ? "border-dashed border-border text-text-muted hover:border-brand-500/50 hover:text-text-main bg-surface italic"
                         : isSelected
-                          ? "bg-primary text-white border-primary"
+                          ? "bg-surface-3 text-text-main border-brand-500"
                           : addedModelValues.includes(model.value)
-                            ? "bg-primary border-primary text-white hover:bg-primary-hover"
-                            : "bg-surface border-border text-text-main hover:border-primary/50 hover:bg-primary/5"
+                            ? "bg-surface-3 border-border text-text-main hover:bg-surface-3"
+                            : "bg-surface border-border text-text-main hover:border-brand-500/50 hover:bg-surface-2"
                       }
                     `}
                   >
                     <span className="flex items-center gap-1">
                       {addedModelValues.includes(model.value) && !isPlaceholder && (
-                        <span className="material-symbols-outlined leading-none" style={{ fontSize: "10px" }}>check</span>
+                        <span className="material-symbols-outlined text-[16px] leading-none" style={{ fontSize: "16px" }}>check</span>
                       )}
                       {isPlaceholder ? (
                         <>
-                          <span className="material-symbols-outlined text-[11px]">edit</span>
+                          <span className="material-symbols-outlined text-[16px]">edit</span>
                           {model.name}
                         </>
                       ) : model.isCustom ? (
                         <>
                           {model.name}
-                          <span className="text-[9px] opacity-60 font-normal">custom</span>
+                          <span className="text-[11px] opacity-60 font-normal font-sans">custom</span>
                           <CapacityBadges caps={getCaps(model.value)} />
                         </>
                       ) : (
@@ -822,7 +822,7 @@ export default function ModelSelectModal({
 
       {Object.keys(filteredGroups).length === 0 && filteredCombos.length === 0 && (
         <div className="text-center py-4 text-text-muted">
-          <span className="material-symbols-outlined text-2xl mb-1 block">
+          <span className="material-symbols-outlined text-[18px] mb-1 block">
             search_off
           </span>
           <p className="text-xs">No models found</p>

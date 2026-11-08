@@ -53,7 +53,7 @@ export default function SmartPolicyModal({
       badgeVariant: "success",
       icon: "auto_mode",
       recommended: true,
-      desc: "Preserves warm prompt cache across turns. Seamlessly switches models if the conversation topic shifts with high confidence (≥80%).",
+      desc: "Preserves warm prompt cache across turns. Switches models if the conversation topic shifts with high confidence (≥80%).",
     },
     {
       id: "strict",
@@ -100,25 +100,25 @@ export default function SmartPolicyModal({
               <div
                 key={p.id}
                 onClick={() => setSelectedPolicy(p.id)}
-                className={`relative flex flex-col rounded-xl border p-3 cursor-pointer transition-all ${
+                className={`relative flex flex-col rounded-lg border p-5 cursor-pointer transition-colors ${
                   isSelected
-                    ? "border-primary bg-primary/[0.04] shadow-sm"
-                    : "border-border/60 hover:border-border hover:bg-black/[0.01] dark:hover:bg-white/[0.01]"
+                    ? "border-brand-500 bg-surface-2 "
+                    : "border-border-subtle hover:border-border hover:bg-surface-2 "
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`size-4 rounded-full border flex items-center justify-center shrink-0 transition-all ${
+                      className={`size-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
                         isSelected
-                          ? "border-primary bg-primary text-white"
+                          ? "border-brand-500 bg-surface-3 text-text-main"
                           : "border-border-subtle bg-surface"
                       }`}
                     >
-                      {isSelected && <span className="size-1.5 rounded-full bg-white" />}
+                      {isSelected && <span className="size-1.5 rounded-full bg-brand-500" />}
                     </span>
-                    <span className="size-5 rounded flex items-center justify-center shrink-0 text-text-muted">
-                      <span className="material-symbols-outlined text-[15px] leading-none select-none inline-block">
+                    <span className="flex items-center justify-center shrink-0 text-text-muted">
+                      <span className="material-symbols-outlined text-[16px] leading-none select-none inline-block">
                         {p.icon}
                       </span>
                     </span>
@@ -126,12 +126,12 @@ export default function SmartPolicyModal({
                       {p.title}
                     </span>
                     {p.recommended && (
-                      <span className="text-[10px] uppercase tracking-wide font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
+                      <Badge variant="default" size="sm">
                         Recommended
-                      </span>
+                      </Badge>
                     )}
                   </div>
-                  <Badge variant={p.badgeVariant} size="sm">
+                  <Badge variant={p.badgeVariant} size="md">
                     {p.badge}
                   </Badge>
                 </div>
@@ -143,12 +143,12 @@ export default function SmartPolicyModal({
                 {/* Custom Threshold Slider & Chips */}
                 {p.id === "custom" && isSelected && (
                   <div
-                    className="mt-3 pl-6 pt-3 border-t border-border/40 flex flex-col gap-2.5"
+                    className="mt-3 pl-6 pt-3 border-t border-border-subtle flex flex-col gap-2.5"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-medium text-text-muted">Switch Confidence Threshold:</span>
-                      <span className="font-mono font-semibold text-primary text-sm">{threshold}%</span>
+                      <span className="tabular-nums font-semibold text-text-main text-sm">{threshold}%</span>
                     </div>
 
                     <input
@@ -158,20 +158,20 @@ export default function SmartPolicyModal({
                       step="1"
                       value={threshold}
                       onChange={(e) => setThreshold(Number(e.target.value))}
-                      className="w-full accent-primary cursor-pointer h-1.5 bg-black/10 dark:bg-white/10 rounded-lg appearance-none"
+                      className="w-full accent-brand-500 cursor-pointer h-1.5 bg-surface-2 rounded-lg appearance-none"
                     />
 
                     <div className="flex items-center gap-1.5 pt-1">
-                      <span className="text-[10px] text-text-muted mr-1">Presets:</span>
+                      <span className="text-[11px] text-text-muted mr-1">Presets:</span>
                       {QUICK_THRESHOLDS.map((pct) => (
                         <button
                           key={pct}
                           type="button"
                           onClick={() => setThreshold(pct)}
-                          className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
+                          className={`px-2 py-0.5 rounded-md text-[11px] tabular-nums transition-colors ${
                             threshold === pct
-                              ? "bg-primary text-white font-semibold"
-                              : "bg-black/5 dark:bg-white/5 text-text-muted hover:text-text-main"
+                              ? "bg-surface-3 text-text-main font-semibold"
+                              : "bg-surface-2  text-text-muted hover:text-text-main"
                           }`}
                         >
                           {pct}%
@@ -186,8 +186,8 @@ export default function SmartPolicyModal({
         </div>
 
         {/* Prompt Cache Benefit Callout */}
-        <div className="rounded-xl border border-primary/20 bg-primary/[0.03] p-3 text-xs flex items-start gap-2.5">
-          <span className="material-symbols-outlined text-primary text-[18px] shrink-0 mt-0.5">
+        <div className="rounded-lg border border-border bg-surface p-3 text-xs flex items-start gap-2.5">
+          <span className="material-symbols-outlined text-text-muted text-[18px] shrink-0 mt-0.5">
             bolt
           </span>
           <div className="text-text-muted leading-relaxed">
@@ -198,7 +198,7 @@ export default function SmartPolicyModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/40">
+        <div className="flex items-center justify-end gap-2 pt-2 border-t border-border-subtle">
           <Button variant="ghost" size="sm" onClick={onClose}>
             Cancel
           </Button>

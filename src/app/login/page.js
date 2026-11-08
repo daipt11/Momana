@@ -122,11 +122,9 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-bg p-4 relative overflow-hidden">
-      {/* Faint grid background */}
-      <div className="landing-grid absolute inset-0 pointer-events-none" aria-hidden="true" />
       <div className="relative z-10 w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-primary mb-2">9Router</h1>
+          <h1 className="text-[22px] font-semibold text-text-main mb-2">llmcheck</h1>
           <p className="text-text-muted">
             Enter your password to access the dashboard
           </p>
@@ -170,7 +168,7 @@ export default function LoginPage() {
                   {error && <p className="text-xs text-red-500">{error}</p>}
                   {retryAfter > 0 && (
                     <p className="text-xs text-amber-600 dark:text-amber-400">
-                      Locked. Retry in <span className="font-mono">{retryAfter}s</span>.
+                      Locked. Retry in <span className="tabular-nums">{retryAfter}s</span>.
                     </p>
                   )}
                   {resetHint && (

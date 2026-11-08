@@ -48,41 +48,41 @@ export default function ChangelogModal({ isOpen, onClose }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Overlay */}
       <div
-        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/40 fade-in"
         onClick={onClose}
       />
 
       {/* Modal content */}
       <div
         ref={modalRef}
-        className="relative w-full bg-surface border border-black/10 dark:border-white/10 rounded-xl shadow-2xl animate-in fade-in zoom-in-95 duration-200 max-w-3xl flex flex-col max-h-[85vh]"
+        className="relative w-full bg-surface border border-border rounded-[8px] shadow-[var(--shadow-elevated)] fade-in max-w-3xl flex flex-col max-h-[85vh]"
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-3 border-b border-black/5 dark:border-white/5">
-          <h2 className="text-lg font-semibold text-text-main">Change Log</h2>
+        <div className="flex items-center justify-between p-5 border-b border-border">
+          <h2 className="text-[16px] font-semibold text-text-main leading-snug">Changelog</h2>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-text-muted hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+            className="p-1.5 rounded-[6px] text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors cursor-pointer"
             aria-label="Close"
           >
-            <span className="material-symbols-outlined text-[20px]">close</span>
+            <span className="material-symbols-outlined text-[18px]">close</span>
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-6 overflow-y-auto flex-1">
+        <div className="p-6 overflow-y-auto flex-1 custom-scrollbar">
           {loading && (
-            <div className="flex items-center justify-center py-10 text-text-muted">
-              <span className="material-symbols-outlined animate-spin mr-2">progress_activity</span>
+            <div className="flex items-center justify-center py-10 text-text-muted text-sm">
+              <span className="material-symbols-outlined text-[16px] animate-spin mr-2">progress_activity</span>
               Loading...
             </div>
           )}
           {error && (
-            <div className="text-red-500 py-4">Failed to load changelog: {error}</div>
+            <div className="text-danger text-sm py-4">Failed to load changelog: {error}</div>
           )}
           {!loading && !error && html && (
             <div
-              className="changelog-body text-text-main"
+              className="changelog-body text-text-main text-sm"
               dangerouslySetInnerHTML={{ __html: html }}
             />
           )}

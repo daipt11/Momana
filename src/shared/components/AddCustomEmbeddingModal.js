@@ -94,15 +94,15 @@ export default function AddCustomEmbeddingModal({ isOpen, onClose, onCreated, on
     if (valid) {
       return (
         <>
-          <Badge variant="success">Valid</Badge>
-          {dimensions && <span className="text-sm text-text-muted">{dimensions} dims</span>}
+          <Badge className="text-xs" variant="success">Valid</Badge>
+          {dimensions && <span className="text-sm text-text-muted tabular-nums">{dimensions} dims</span>}
         </>
       );
     }
     return (
       <div className="flex flex-col gap-1">
-        <Badge variant="error">Invalid</Badge>
-        {error && <span className="text-sm text-red-500">{error}</span>}
+        <Badge className="text-xs" variant="error">Invalid</Badge>
+        {error && <span className="text-sm text-danger">{error}</span>}
       </div>
     );
   };
@@ -123,6 +123,7 @@ export default function AddCustomEmbeddingModal({ isOpen, onClose, onCreated, on
           onChange={(e) => setFormData({ ...formData, prefix: e.target.value })}
           placeholder="voyage"
           hint="Required. Used as the provider prefix for model IDs (e.g. voyage/voyage-3)."
+          inputClassName="font-mono"
         />
         <Input
           label="Base URL"
@@ -130,12 +131,14 @@ export default function AddCustomEmbeddingModal({ isOpen, onClose, onCreated, on
           onChange={(e) => setFormData({ ...formData, baseUrl: e.target.value })}
           placeholder="https://api.voyageai.com/v1"
           hint="Most embedding APIs are OpenAI-compatible: Voyage, Cohere, Jina, Mistral, Together..."
+          inputClassName="font-mono"
         />
         <Input
           label="API Key (for Check)"
           type="password"
           value={checkKey}
           onChange={(e) => setCheckKey(e.target.value)}
+          inputClassName="font-mono"
         />
         <Input
           label="Model ID (for Check)"

@@ -207,7 +207,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
           placeholder={isOAuth ? "Account name" : "Production Key"}
         />
         {isOAuth && connection.email && (
-          <div className="bg-sidebar/50 p-3 rounded-lg">
+          <div className="bg-surface-2 p-3 rounded-lg">
             <p className="text-sm text-text-muted mb-1">Email</p>
             <p className="font-medium">{connection.email}</p>
           </div>
@@ -230,6 +230,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
                 placeholder="Enter new API key"
                 hint="Leave blank to keep the current API key."
                 className="flex-1"
+                inputClassName="font-mono"
               />
               <div className="pt-6">
                 <Button onClick={handleValidate} disabled={!formData.apiKey || validating || saving} variant="secondary">
@@ -238,7 +239,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
               </div>
             </div>
             {validationResult && (
-              <Badge variant={validationResult === "success" ? "success" : "error"}>
+              <Badge className="text-xs" variant={validationResult === "success" ? "success" : "error"}>
                 {validationResult === "success" ? "Valid" : "Invalid"}
               </Badge>
             )}
@@ -246,9 +247,9 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
         )}
 
         {isAzure && (
-          <div className="bg-sidebar/50 p-4 rounded-lg border border-accent/20">
-            <h3 className="font-semibold mb-3 text-sm">Azure OpenAI Configuration</h3>
-            <div className="flex flex-col gap-3">
+          <div className="bg-surface-2 p-5 rounded-lg border border-border">
+            <h3 className="font-semibold mb-3 text-base">Azure OpenAI Configuration</h3>
+            <div className="flex flex-col gap-4">
               <Input
                 label="Azure Endpoint"
                 value={azureData.azureEndpoint}
@@ -282,9 +283,9 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
         )}
 
         {usesAwsCredentialForm && (
-          <div className="bg-sidebar/50 p-4 rounded-lg border border-accent/20">
-            <h3 className="font-semibold mb-3 text-sm">AWS Bedrock Credentials</h3>
-            <div className="flex flex-col gap-3">
+          <div className="bg-surface-2 p-5 rounded-lg border border-border">
+            <h3 className="font-semibold mb-3 text-base">AWS Bedrock Credentials</h3>
+            <div className="flex flex-col gap-4">
               <Input
                 label="AWS Profile (SSO — recommended)"
                 value={awsData.profile}
@@ -312,6 +313,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
                 placeholder="FwoGZXIvYXdz..."
                 hint="Leave blank to keep the saved token. Enter a new token to replace it."
                 disabled={clearAwsSessionToken}
+                inputClassName="font-mono"
               />
               <label className="flex items-center gap-2 text-sm text-text-muted">
                 <input
@@ -343,7 +345,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
               {testing ? "Testing..." : "Test Connection"}
             </Button>
             {testResult && (
-              <Badge variant={testResult === "success" ? "success" : "error"}>
+              <Badge className="text-xs" variant={testResult === "success" ? "success" : "error"}>
                 {testResult === "success" ? "Valid" : "Failed"}
               </Badge>
             )}

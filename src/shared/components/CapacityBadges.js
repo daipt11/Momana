@@ -4,7 +4,7 @@ import { CAPACITY_META } from "@/shared/constants/models";
 import Tooltip from "./Tooltip";
 
 // Render small icon badges for a model's capabilities (only those set true).
-// colorOverride: force a single color class for all badges (default: per-cap color).
+// colorOverride: override the default muted icon color.
 // size: icon font-size in px (default 16).
 export default function CapacityBadges({ caps, className = "", colorOverride, size = 16 }) {
   if (!caps) return null;
@@ -16,7 +16,7 @@ export default function CapacityBadges({ caps, className = "", colorOverride, si
       {active.map((k) => (
         <Tooltip key={k} text={`${CAPACITY_META[k].label} — ${CAPACITY_META[k].desc}`}>
           <span
-            className={`material-symbols-outlined leading-none cursor-help ${colorOverride || CAPACITY_META[k].color}`}
+            className={`material-symbols-outlined leading-none cursor-help ${colorOverride || "text-text-muted"}`}
             style={{ fontSize: `${size}px` }}
           >
             {CAPACITY_META[k].icon}

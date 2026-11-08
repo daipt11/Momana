@@ -106,7 +106,7 @@ const getPageInfo = (pathname) => {
   if (pathname.includes("/mitm"))
     return {
       title: "MITM Proxy",
-      description: "Intercept CLI tool traffic and route through 9Router",
+      description: "Intercept CLI tool traffic and route through llmcheck",
       icon: "security",
       breadcrumbs: [],
     };
@@ -115,6 +115,12 @@ const getPageInfo = (pathname) => {
       title: "Token Saver",
       description: "Compress prompts and outputs to save tokens",
       icon: "savings",
+      breadcrumbs: [],
+    };
+  if (pathname.includes("/basic-chat"))
+    return {
+      title: "Basic Chat",
+      description: "",
       breadcrumbs: [],
     };
   if (pathname.includes("/cli-tools"))
@@ -134,7 +140,7 @@ const getPageInfo = (pathname) => {
   if (pathname.includes("/skills"))
     return {
       title: "Agent Skills",
-      description: "Copy a link and paste to your AI to use 9Router — no install needed",
+      description: "Copy a link and paste to your AI to use llmcheck — no install needed",
       icon: "extension",
       breadcrumbs: [],
     };
@@ -176,23 +182,39 @@ const getPageInfo = (pathname) => {
   return { title: "", description: "", breadcrumbs: [] };
 };
 
-export default function Header({ onMenuClick, showMenuButton = true }) {
+export default function Header({ onMenuClick, showMenuButton = true, sidebarCollapsed = false, onSidebarToggle }) {
   const pathname = usePathname();
 
   // Memoize page info to prevent unnecessary recalculations
   const pageInfo = useMemo(() => getPageInfo(pathname), [pathname]);
-  const { title, description, icon, breadcrumbs } = pageInfo;
+  const { title, description, breadcrumbs } = pageInfo;
 
   return (
-    <header className="shrink-0 flex items-center justify-between gap-3 px-4 lg:px-8 pt-3 pb-2 border-b border-border-subtle bg-surface/60 backdrop-blur-xl lg:bg-transparent lg:backdrop-blur-none z-20">
+    <header className="shrink-0 flex h-12 items-center justify-between gap-3 px-4 lg:px-8 bg-surface lg:bg-bg z-20">
+      {onSidebarToggle && (
+        <button
+          type="button"
+          onClick={onSidebarToggle}
+          aria-expanded={!sidebarCollapsed}
+          aria-label={sidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
+          title={sidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
+          className="hidden lg:flex size-8 shrink-0 items-center justify-center rounded-brand text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors focus-visible:outline-none focus-visible:shadow-focus"
+        >
+          <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">
+            {sidebarCollapsed ? "left_panel_open" : "left_panel_close"}
+          </span>
+        </button>
+      )}
       {/* Mobile menu button */}
       <div className="flex items-center gap-3 lg:hidden shrink-0">
         {showMenuButton && (
           <button
+            type="button"
             onClick={onMenuClick}
-            className="text-text-main hover:text-primary transition-colors"
+            aria-label="Open navigation"
+            className="flex size-8 items-center justify-center rounded-brand text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors focus-visible:outline-none focus-visible:shadow-focus"
           >
-            <span className="material-symbols-outlined">menu</span>
+            <span aria-hidden="true" className="material-symbols-outlined !text-[18px]">menu</span>
           </button>
         )}
       </div>
@@ -209,14 +231,14 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
                 }`}
               >
                 {index > 0 && (
-                  <span className="material-symbols-outlined text-text-muted text-base hidden sm:inline">
+                  <span aria-hidden="true" className="material-symbols-outlined text-text-muted text-base hidden sm:inline">
                     chevron_right
                   </span>
                 )}
                 {crumb.href ? (
                   <Link
                     href={crumb.href}
-                    className="text-text-muted hover:text-primary transition-colors truncate"
+                    className="text-text-muted hover:text-text-main transition-colors truncate rounded-brand focus-visible:outline-none focus-visible:shadow-focus"
                   >
                     {crumb.label}
                   </Link>
@@ -226,12 +248,12 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
                       <ProviderIcon
                         src={crumb.image}
                         alt={crumb.label}
-                        size={28}
-                        className="object-contain rounded max-w-[24px] max-h-[24px] sm:max-w-[28px] sm:max-h-[28px] shrink-0"
+                        size={18}
+                        className="object-contain size-[18px] shrink-0"
                         fallbackText={crumb.label.slice(0, 2).toUpperCase()}
                       />
                     )}
-                    <h1 className="text-base lg:text-2xl font-semibold text-text-main tracking-tight truncate">
+                    <h1 className="text-[22px] leading-7 font-semibold text-text-main truncate">
                       {translate(crumb.label)}
                     </h1>
                   </div>
@@ -240,19 +262,14 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
             ))}
           </div>
         ) : title ? (
-          <div>
-            <div className="flex items-center gap-2">
-              {icon && (
-                <span className="material-symbols-outlined text-primary text-xl lg:text-2xl">
-                  {icon}
-                </span>
-              )}
-              <h1 className="text-base lg:text-2xl font-semibold tracking-tight truncate">
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="flex min-w-0 items-center gap-2">
+              <h1 className="text-[22px] leading-7 font-semibold truncate">
                 {translate(title)}
               </h1>
             </div>
             {description && (
-              <p className="hidden lg:block text-sm text-text-muted truncate">
+              <p className="hidden xl:block text-xs text-text-muted truncate">
                 {translate(description)}
               </p>
             )}
@@ -263,7 +280,7 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
       {/* Right actions */}
       <div className="flex items-center gap-1 shrink-0">
         <HeaderSearch />
-        <ThemeToggle />
+        <ThemeToggle className="!size-8 !rounded-brand focus-visible:outline-none focus-visible:shadow-focus [&_.material-symbols-outlined]:!text-[18px]" />
       </div>
     </header>
   );
@@ -278,8 +295,8 @@ function HeaderSearch() {
   if (!visible) return null;
 
   return (
-    <div className="relative w-[160px] sm:w-[220px]">
-      <span className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-text-muted text-[16px] pointer-events-none">
+    <div className="relative w-[120px] sm:w-[220px]">
+      <span aria-hidden="true" className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-text-muted !text-[16px] pointer-events-none">
         search
       </span>
       <input
@@ -287,16 +304,16 @@ function HeaderSearch() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={placeholder}
-        className="w-full h-8 pl-7 pr-7 rounded-lg border border-border bg-surface/60 text-sm focus:outline-none focus:border-primary/50 transition-colors"
+        className="w-full h-8 pl-7 pr-7 rounded-brand border border-border bg-surface text-sm placeholder:text-text-subtle focus:outline-none focus:shadow-focus transition-colors"
       />
       {query && (
         <button
           type="button"
           onClick={() => setQuery("")}
-          className="absolute right-1 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-0.5 rounded"
+          className="absolute right-1 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-0.5 rounded-brand focus-visible:outline-none focus-visible:shadow-focus"
           aria-label="Clear search"
         >
-          <span className="material-symbols-outlined text-[16px]">close</span>
+          <span aria-hidden="true" className="material-symbols-outlined !text-[16px]">close</span>
         </button>
       )}
     </div>
@@ -306,4 +323,6 @@ function HeaderSearch() {
 Header.propTypes = {
   onMenuClick: PropTypes.func,
   showMenuButton: PropTypes.bool,
+  sidebarCollapsed: PropTypes.bool,
+  onSidebarToggle: PropTypes.func,
 };

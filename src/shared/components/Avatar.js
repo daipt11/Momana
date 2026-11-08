@@ -29,25 +29,18 @@ export default function Avatar({
 
   // Generate color from name
   const getColorFromName = (name) => {
-    if (!name) return "bg-primary";
+    if (!name) return "bg-brand-500";
     const colors = [
-      "bg-red-500",
-      "bg-orange-500",
-      "bg-amber-500",
-      "bg-yellow-500",
-      "bg-lime-500",
-      "bg-green-500",
-      "bg-emerald-500",
-      "bg-teal-500",
-      "bg-cyan-500",
-      "bg-sky-500",
-      "bg-blue-500",
-      "bg-indigo-500",
-      "bg-violet-500",
-      "bg-purple-500",
-      "bg-fuchsia-500",
-      "bg-pink-500",
-      "bg-rose-500",
+      "bg-brand-500",
+      "bg-brand-600",
+      "bg-info",
+      "bg-success",
+      "bg-text-muted",
+      "bg-brand-700",
+      "bg-teal-600",
+      "bg-cyan-600",
+      "bg-sky-600",
+      "bg-blue-600",
     ];
     const index = name.charCodeAt(0) % colors.length;
     return colors[index];
@@ -58,7 +51,7 @@ export default function Avatar({
       <div
         className={cn(
           "rounded-full bg-cover bg-center bg-no-repeat",
-          "ring-2 ring-white dark:ring-surface-dark shadow-sm",
+          "ring-2 ring-surface",
           sizes[size],
           className
         )}
@@ -72,8 +65,8 @@ export default function Avatar({
   return (
     <div
       className={cn(
-        "rounded-full flex items-center justify-center font-semibold text-white",
-        "ring-2 ring-white dark:ring-surface-dark shadow-sm",
+        "rounded-full flex items-center justify-center font-medium tabular-nums text-white",
+        "ring-2 ring-surface",
         sizes[size],
         getColorFromName(name),
         className
@@ -85,4 +78,3 @@ export default function Avatar({
     </div>
   );
 }
-
