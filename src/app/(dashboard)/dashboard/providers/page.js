@@ -11,7 +11,7 @@ import {
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
-import { getModelsByProviderId } from "@/shared/constants/models";
+import { getAddedModelCount } from "./addedModelCount";
 import { getAddedProviders, getMediaHref, groupByKind } from "./addedProviders";
 import Link from "next/link";
 import { getErrorCode, getRelativeTime } from "@/shared/utils";
@@ -106,6 +106,7 @@ function getConnectionErrorTag(connection) {
 export default function ProvidersPage() {
   const [connections, setConnections] = useState([]);
   const [providerNodes, setProviderNodes] = useState([]);
+  const [modelData, setModelData] = useState({});
   const [loading, setLoading] = useState(true);
   const [showAddProvider, setShowAddProvider] = useState(false);
   const [testingMode, setTestingMode] = useState(null);
@@ -129,15 +130,24 @@ export default function ProvidersPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [connectionsRes, nodesRes] = await Promise.all([
+        const [connectionsRes, nodesRes, customRes, aliasesRes, disabledRes] = await Promise.all([
           fetch("/api/providers"),
           fetch("/api/provider-nodes"),
+          fetch("/api/models/custom", { cache: "no-store" }),
+          fetch("/api/models/alias", { cache: "no-store" }),
+          fetch("/api/models/disabled", { cache: "no-store" }),
         ]);
         const connectionsData = await connectionsRes.json();
         const nodesData = await nodesRes.json();
         if (connectionsRes.ok)
           setConnections(connectionsData.connections || []);
         if (nodesRes.ok) setProviderNodes(nodesData.nodes || []);
+        if (customRes.ok && aliasesRes.ok && disabledRes.ok) {
+          const [customData, aliasesData, disabledData] = await Promise.all([
+            customRes.json(), aliasesRes.json(), disabledRes.json(),
+          ]);
+          setModelData({ customModels: customData.models, modelAliases: aliasesData.aliases, disabled: disabledData.disabled });
+        }
       } catch (error) {
         console.log("Error fetching data:", error);
       } finally {
@@ -147,7 +157,7 @@ export default function ProvidersPage() {
     fetchData();
   }, []);
 
-  const getProviderStats = (providerId) => {
+  const getProviderStats = (providerId, kind = "llm") => {
     const providerConnections = connections.filter(
       (c) => c.provider === providerId,
     );
@@ -187,14 +197,10 @@ export default function ProvidersPage() {
       ? getRelativeTime(latestError.lastErrorAt)
       : null;
 
-    const builtInModels = getModelsByProviderId(providerId);
-    const connModels = new Set(
-      providerConnections
-        .map((c) => c.defaultModel || c.providerSpecificData?.defaultModel)
-        .filter(Boolean),
-    );
-    const modelCount =
-      builtInModels.length > 0 ? builtInModels.length : connModels.size;
+    const modelCount = getAddedModelCount({
+      ...modelData, providerId, kind,
+      providerNode: providerNodes.find((node) => node.id === providerId),
+    });
 
     return {
       connected,
@@ -323,7 +329,7 @@ export default function ProvidersPage() {
                   providerId={provider.id}
                   provider={provider}
                   href={group.id === "llm" ? `/dashboard/providers/${provider.id}` : getMediaHref(group.id, provider.id)}
-                  stats={getProviderStats(provider.id)}
+                  stats={getProviderStats(provider.id, group.id)}
                   onToggle={active => handleToggleProvider(provider.id, active)}
                 />
               ))}
@@ -393,7 +399,7 @@ function ProviderCard({ providerId, provider, href, stats, onToggle }) {
               {total} account{total === 1 ? "" : "s"}
             </span>
             <span className="hidden xs:inline-block sm:inline-block text-xs text-text-muted tabular-nums text-right min-w-[64px]">
-              {modelCount} model{modelCount === 1 ? "" : "s"}
+              {modelCount === 0 ? "No models" : `${modelCount} model${modelCount === 1 ? "" : "s"}`}
             </span>
             {total > 0 ? (
               // Toggle lives inside the Link: stop the click from navigating.

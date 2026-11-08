@@ -6,6 +6,9 @@
 - **Dashboard**: restyle every page — provider rows with worded status, account and model counts; usage by provider shows display names instead of node ids; combos show the fallback chain inline with a collapsible strategy reference; endpoint and API keys as aligned rows
 
 ## Fixes
+- **Providers**: the provider list counts the models the user added (enabled catalog models + custom models), not the whole built-in catalog — Gemini with one added model showed "28 models"
+- **Providers**: drop the "Disabled models" chip list from built-in provider pages; typing a disabled built-in model id into the add-model field re-enables it instead of being rejected as a duplicate
+- **Dashboard**: copy buttons sit right next to the value they copy; endpoint and settings cards use the full sheet width
 - **Dashboard**: icon size classes were ignored because the Material Symbols rule sat outside a Tailwind layer; move global rules into `@layer base`
 - **Dashboard**: accessibility — inputs/selects associate their labels and errors, modals trap focus, close on Escape and restore focus, decorative icons are hidden from screen readers, emoji glyphs replaced with icons
 

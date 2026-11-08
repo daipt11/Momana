@@ -446,6 +446,10 @@ export default function ProviderDetailPage() {
   // STT_TRANSPORT_META); the API only honours it on type "stt" records.
   const handleAddCustomModel = async (modelId, type = "llm", providerAliasOverride = providerStorageAlias, caps, transport) => {
     try {
+      if (providerAliasOverride === providerStorageAlias && disabledModelIds.includes(modelId)) {
+        await handleEnableModel(modelId);
+        return;
+      }
       const res = await fetch("/api/models/custom", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1009,7 +1013,6 @@ export default function ProviderDetailPage() {
       ...kiloFreeModels.filter((fm) => !models.some((m) => m.id === fm.id)),
     ].filter((m) => { const k = getModelKind(m); return !k || k === "llm"; });
     const disabledSet = new Set(disabledModelIds);
-    const disabledDisplayModels = allModels.filter((m) => disabledSet.has(m.id));
     const customModelRows = getProviderCustomModelRows({
       customModels,
       modelAliases,
@@ -1018,11 +1021,16 @@ export default function ProviderDetailPage() {
       type: "llm",
     });
 
+    // Exclude hidden IDs from the input's duplicate checks, including legacy custom/alias rows.
     return (
       <CompatibleModelsSection
         {...sharedProps}
         description="Add models manually or import them from the /models endpoint."
-        builtInModels={allModels}
+        builtInModels={allModels.filter((m) => !disabledSet.has(m.id))}
+        customModels={customModels.filter((m) => !disabledSet.has(m.id))}
+        modelAliases={Object.fromEntries(Object.entries(modelAliases).filter(
+          ([, fullModel]) => !disabledModelIds.some((id) => fullModel === `${providerStorageAlias}/${id}`)
+        ))}
         disabledModelIds={disabledModelIds}
         onDisableModel={handleDisableModel}
         getModelCaps={(modelId) => getCaps(`${providerId}/${modelId}`)}
@@ -1063,25 +1071,6 @@ export default function ProviderDetailPage() {
           );
         })()}
 
-        {/* Disabled models — restorable */}
-        {disabledDisplayModels.length > 0 && (
-          <div className="w-full mt-2">
-            <p className="text-xs text-text-muted mb-2 tabular-nums">Disabled models ({disabledDisplayModels.length}):</p>
-            <div className="flex flex-wrap gap-2">
-              {disabledDisplayModels.map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => handleEnableModel(m.id)}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-dashed border-border-subtle text-xs font-mono text-text-muted hover:text-text-main hover:border-brand-500/40 hover:bg-surface-3 transition-colors"
-                  title="Restore model"
-                >
-                  <span className="material-symbols-outlined text-[14px]">add</span>
-                  {m.id}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </CompatibleModelsSection>
     );
   };
