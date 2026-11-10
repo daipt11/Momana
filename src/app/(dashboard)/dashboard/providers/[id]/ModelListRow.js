@@ -3,7 +3,7 @@
 import PropTypes from "prop-types";
 import { CapacityBadges } from "@/shared/components";
 
-export default function ModelListRow({ modelId, fullModel, copied, onCopy, onRemove, onTest, testStatus, isTesting, name, caps, removeTitle = "Remove model" }) {
+export default function ModelListRow({ modelId, fullModel, copied, onCopy, onRemove, onTest, testStatus, latencyMs, isTesting, name, caps, removeTitle = "Remove model" }) {
   const borderColor = testStatus === "ok"
     ? "border-border"
     : testStatus === "error"
@@ -48,6 +48,9 @@ export default function ModelListRow({ modelId, fullModel, copied, onCopy, onRem
         )}
       </div>
       <div className="flex shrink-0 items-center gap-1">
+        {onTest && latencyMs != null && !isTesting && (
+          <span className={`text-xs tabular-nums ${testStatus === "error" ? "text-danger" : "text-text-muted"}`} title="Response time">{latencyMs}ms</span>
+        )}
         {onTest && (
           <div className="relative group/btn">
             <button
@@ -88,6 +91,7 @@ ModelListRow.propTypes = {
   onRemove: PropTypes.func.isRequired,
   onTest: PropTypes.func,
   testStatus: PropTypes.oneOf(["ok", "error"]),
+  latencyMs: PropTypes.number,
   isTesting: PropTypes.bool,
   name: PropTypes.string,
   caps: PropTypes.object,

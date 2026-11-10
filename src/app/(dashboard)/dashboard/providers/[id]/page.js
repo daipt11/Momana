@@ -51,6 +51,7 @@ export default function ProviderDetailPage() {
   const [customModels, setCustomModels] = useState([]);
   const [headerImgError, setHeaderImgError] = useState(false);
   const [modelTestResults, setModelTestResults] = useState({});
+  const [modelTestLatencies, setModelTestLatencies] = useState({});
   const [modelsTestErrors, setModelsTestErrors] = useState({});
   const [testingModelIds, setTestingModelIds] = useState(() => new Set());
   const [bulkUpdatingProxy, setBulkUpdatingProxy] = useState(false);
@@ -976,6 +977,7 @@ export default function ProviderDetailPage() {
       });
       const data = await res.json();
       setModelTestResults((prev) => ({ ...prev, [modelId]: data.ok ? "ok" : "error" }));
+      setModelTestLatencies((prev) => ({ ...prev, [modelId]: data.latencyMs ?? null }));
       setModelsTestErrors((prev) => {
         const next = { ...prev };
         if (data.ok) delete next[modelId];
@@ -984,6 +986,7 @@ export default function ProviderDetailPage() {
       });
     } catch {
       setModelTestResults((prev) => ({ ...prev, [modelId]: "error" }));
+      setModelTestLatencies((prev) => ({ ...prev, [modelId]: null }));
       setModelsTestErrors((prev) => ({ ...prev, [modelId]: "Network error" }));
     } finally {
       setTestingModelIds((prev) => { const n = new Set(prev); n.delete(modelId); return n; });
@@ -1036,6 +1039,7 @@ export default function ProviderDetailPage() {
         getModelCaps={(modelId) => getCaps(`${providerId}/${modelId}`)}
         onTestModel={connections.length > 0 || isFreeNoAuth ? handleTestModel : undefined}
         testResults={modelTestResults}
+        testLatencies={modelTestLatencies}
         testingModelIds={testingModelIds}
       >
         {/* Suggested models from provider API — show only models not yet added */}

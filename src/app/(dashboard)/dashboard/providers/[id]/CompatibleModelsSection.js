@@ -6,13 +6,14 @@ import { Button } from "@/shared/components";
 import { getProviderCustomModelRows } from "@/shared/utils/providerCustomModels";
 import ModelListRow from "./ModelListRow";
 
-export default function CompatibleModelsSection({ providerStorageAlias, providerDisplayAlias, modelAliases, customModels, copied, onCopy, onDeleteAlias, onAddCustomModel, onDeleteCustomModel, connections, isAnthropic, builtInModels = [], disabledModelIds = [], onDisableModel, getModelCaps, description, onTestModel, testResults, testingModelIds, children }) {
+export default function CompatibleModelsSection({ providerStorageAlias, providerDisplayAlias, modelAliases, customModels, copied, onCopy, onDeleteAlias, onAddCustomModel, onDeleteCustomModel, connections, isAnthropic, builtInModels = [], disabledModelIds = [], onDisableModel, getModelCaps, description, onTestModel, testResults, testLatencies, testingModelIds, children }) {
   const [newModel, setNewModel] = useState("");
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   const [testingModelId, setTestingModelId] = useState(null);
   const [modelTestResults, setModelTestResults] = useState({});
   const [modelTestErrors, setModelTestErrors] = useState({});
+  const [modelLatencies, setModelLatencies] = useState({});
 
   const handleTestModel = async (modelId) => {
     if (testingModelId) return;
@@ -25,6 +26,7 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
       });
       const data = await res.json();
       setModelTestResults((prev) => ({ ...prev, [modelId]: data.ok ? "ok" : "error" }));
+      setModelLatencies((prev) => ({ ...prev, [modelId]: data.latencyMs ?? null }));
       setModelTestErrors((prev) => {
         const next = { ...prev };
         if (data.ok) delete next[modelId];
@@ -33,6 +35,7 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
       });
     } catch {
       setModelTestResults((prev) => ({ ...prev, [modelId]: "error" }));
+      setModelLatencies((prev) => ({ ...prev, [modelId]: null }));
       setModelTestErrors((prev) => ({ ...prev, [modelId]: "Network error" }));
     } finally {
       setTestingModelId(null);
@@ -160,6 +163,7 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
               caps={getModelCaps?.(id)}
               onTest={onTestModel ? () => onTestModel(id) : connections.length > 0 ? () => handleTestModel(id) : undefined}
               testStatus={testResults?.[id] || modelTestResults[id]}
+              latencyMs={testResults ? testLatencies?.[id] : modelLatencies[id]}
               isTesting={testingModelIds ? testingModelIds.has(id) : testingModelId === id}
             />
           ))}
@@ -201,6 +205,7 @@ CompatibleModelsSection.propTypes = {
   description: PropTypes.string,
   onTestModel: PropTypes.func,
   testResults: PropTypes.object,
+  testLatencies: PropTypes.object,
   testingModelIds: PropTypes.instanceOf(Set),
   children: PropTypes.node,
 };

@@ -119,9 +119,7 @@ function SortableModelRow({
                 size="md"
                 dot
               >
-                {result.ok
-                  ? `OK · ${result.latencyMs != null ? `${result.latencyMs}ms` : "-"}`
-                  : "Error"}
+                {result.ok ? "OK" : "Error"}
               </Badge>
             </span>
           )}
@@ -129,6 +127,11 @@ function SortableModelRow({
 
         {/* Right side buttons */}
         <div className="flex shrink-0 items-center gap-1 ml-auto">
+          {result?.latencyMs != null && !isTesting && (
+            <span className={`text-xs tabular-nums ${result.ok ? "text-text-muted" : "text-danger"}`} title="Response time">
+              {result.latencyMs}ms
+            </span>
+          )}
           {/* Test button */}
           <button
             type="button"
