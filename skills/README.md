@@ -1,8 +1,8 @@
-# 9Router — Agent Skills
+# Momana — Agent Skills
 
-Drop-in skills for any AI agent (Claude, Cursor, ChatGPT, custom SDK). Just **copy a link** below and paste it to your AI — it will fetch the skill and use 9Router for you.
+Drop-in skills for any AI agent (Claude, Cursor, ChatGPT, custom SDK). Just **copy a link** below and paste it to your AI — it will fetch the skill and use Momana for you.
 
-> Tip: start with the **9router** entry skill — it covers setup and links to all capability skills.
+> Tip: start with the **momana** entry skill — it covers setup and links to all capability skills.
 
 ## Skills
 
@@ -31,11 +31,11 @@ Then ask normally — *"generate an image of a cat"*, *"transcribe this URL"*, e
 ## Configure your shell once
 
 ```bash
-export NINEROUTER_URL="http://localhost:20128"   # local default, or your VPS / tunnel URL
-export NINEROUTER_KEY="sk-..."                   # from Dashboard → Keys (only if requireApiKey=true)
+export MOMANA_URL="http://localhost:20128"   # local default, or your VPS / tunnel URL
+export MOMANA_KEY="sk-..."                   # from Dashboard → Keys (only if requireApiKey=true)
 ```
 
-Verify: `curl $NINEROUTER_URL/api/health` → `{"ok":true}`.
+Verify: `curl $MOMANA_URL/api/health` → `{"ok":true}`.
 
 ## Links
 

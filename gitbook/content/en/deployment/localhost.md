@@ -1,15 +1,17 @@
 # 🏠 Localhost Deployment
 
-Run 9Router on your local machine for development and personal use.
+Run Momana on your local machine for development and personal use.
 
 ---
 
 ## 📦 Installation
 
-Install 9Router globally via npm:
+Build Momana from a checkout.
 
 ```bash
-npm install -g 9router
+git clone https://github.com/daipt11/Momana.git
+cd Momana
+npm install && npm run build
 ```
 
 **Requirements:**
@@ -20,18 +22,18 @@ npm install -g 9router
 
 ## 🚀 Starting the Server
 
-Start 9Router with a single command:
+Start Momana with a single command:
 
 ```bash
-9router
+npm run start -- --port 20128
 ```
 
-The dashboard will automatically open in your browser at `http://localhost:3000`
+Open the dashboard at `http://localhost:20128`.
 
 **Default Configuration:**
-- **Dashboard**: `http://localhost:3000`
+- **Dashboard**: `http://localhost:20128`
 - **API Endpoint**: `http://localhost:20128/v1`
-- **Data Directory**: `~/.9router`
+- **Data Directory**: `~/.momana`
 
 ---
 
@@ -42,21 +44,21 @@ The dashboard will automatically open in your browser at `http://localhost:3000`
 Set a custom data directory using environment variable:
 
 ```bash
-DATA_DIR=/path/to/data 9router
+DATA_DIR=/path/to/data npm run start -- --port 20128
 ```
 
 ### Custom Port
 
-The API port (20128) and dashboard port (3000) are configured in the application. To change them, you'll need to modify the source code or use environment variables if supported.
+The dashboard and API share one port. To use a different port, run `npm run start -- --port 3000`.
 
 ---
 
 ## 🛑 Stopping the Server
 
-Press `Ctrl+C` in the terminal where 9Router is running.
+Press `Ctrl+C` in the terminal where Momana is running.
 
 ```bash
-# In the terminal running 9router
+# In the terminal running momana
 ^C  # Press Ctrl+C
 ```
 
@@ -69,25 +71,26 @@ The server will gracefully shut down and save all data.
 Simply run the start command again:
 
 ```bash
-9router
+npm run start -- --port 20128
 ```
 
 All your configurations, API keys, and combos are preserved in the data directory.
 
 ---
 
-## 📊 Updating 9Router
+## 📊 Updating Momana
 
 Update to the latest version:
 
 ```bash
-npm update -g 9router
+git pull --ff-only
+npm install && npm run build && npm run start -- --port 20128
 ```
 
 Check your current version:
 
 ```bash
-npm list -g 9router
+node -p 'require("./package.json").version'
 ```
 
 ---
@@ -107,31 +110,16 @@ lsof -i :3000
 kill -9 <PID>
 ```
 
-### Permission Errors
-
-If you encounter permission errors during installation:
-
-```bash
-# Use sudo (not recommended)
-sudo npm install -g 9router
-
-# Or fix npm permissions (recommended)
-mkdir ~/.npm-global
-npm config set prefix '~/.npm-global'
-echo 'export PATH=~/.npm-global/bin:$PATH' >> ~/.bashrc
-source ~/.bashrc
-```
-
 ### Data Directory Issues
 
 If the data directory is not accessible:
 
 ```bash
 # Check permissions
-ls -la ~/.9router
+ls -la ~/.momana
 
 # Fix permissions
-chmod 755 ~/.9router
+chmod 755 ~/.momana
 ```
 
 ---
@@ -139,7 +127,7 @@ chmod 755 ~/.9router
 ## 📁 Data Directory Structure
 
 ```
-~/.9router/
+~/.momana/
 ├── db.json           # Main database (providers, combos, settings)
 ├── logs/             # Application logs
 └── cache/            # Temporary cache files
@@ -149,10 +137,10 @@ chmod 755 ~/.9router
 
 ```bash
 # Backup
-cp -r ~/.9router ~/.9router.backup
+cp -r ~/.momana ~/.momana.backup
 
 # Restore
-cp -r ~/.9router.backup ~/.9router
+cp -r ~/.momana.backup ~/.momana
 ```
 
 ---

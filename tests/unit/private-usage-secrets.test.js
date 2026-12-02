@@ -10,7 +10,7 @@ const keys = ["sk-shared-aaaaaa-same", "sk-shared-bbbbbb-same"];
 const timestamp = new Date(Date.now() - 1000).toISOString();
 
 beforeAll(async () => {
-  tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "9router-private-usage-"));
+  tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "momana-private-usage-"));
   vi.stubEnv("DATA_DIR", tempDir);
   vi.resetModules();
   delete global._dbAdapter;

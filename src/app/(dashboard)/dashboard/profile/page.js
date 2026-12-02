@@ -149,7 +149,7 @@ export default function ProfilePage() {
       const anchor = document.createElement("a");
       const stamp = new Date().toISOString().replace(/[.:]/g, "-");
       anchor.href = url;
-      anchor.download = `llmcheck-backup-${stamp}.json`;
+      anchor.download = `momana-backup-${stamp}.json`;
       document.body.appendChild(anchor);
       anchor.click();
       document.body.removeChild(anchor);
@@ -306,7 +306,7 @@ export default function ProfilePage() {
           <div className="flex flex-col gap-3 rounded-[8px] border border-border bg-surface p-4 divide-y divide-border-subtle">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm font-medium text-text-main">Database Location</p>
-              <code className="text-xs text-text-muted font-mono break-all">~/.9router/db/data.sqlite</code>
+              <code className="text-xs text-text-muted font-mono break-all">~/.momana/db/data.sqlite</code>
             </div>
 
             <div className="flex flex-col gap-3 pt-3 sm:flex-row sm:items-center sm:justify-between">
@@ -470,7 +470,7 @@ export default function ProfilePage() {
             <div className="flex flex-col gap-3 pt-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-text-main">Stop Proxy Server</p>
-                <p className="max-w-prose text-xs text-text-muted mt-0.5">Gracefully terminate the running llmcheck process.</p>
+                <p className="max-w-prose text-xs text-text-muted mt-0.5">Gracefully terminate the running Momana process.</p>
               </div>
               <Button
                 variant="secondary"

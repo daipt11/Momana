@@ -1,6 +1,6 @@
 # Instalación
 
-Guía detallada de instalación de 9Router con consejos de solución de problemas.
+Guía detallada de instalación de Momana con consejos de solución de problemas.
 
 ---
 
@@ -29,62 +29,13 @@ npm --version
 
 ## Métodos de instalación
 
-### Método 1: Instalación global (Recomendado)
-
-Instala 9Router globalmente para usar desde cualquier lugar:
+### Compilar desde el código fuente
 
 ```bash
-npm install -g 9router
+git clone https://github.com/daipt11/Momana.git
+cd Momana
+npm install && npm run build && npm run start -- --port 20128
 ```
-
-**Iniciar 9Router:**
-
-```bash
-9router
-```
-
-**Beneficios:**
-- ✅ Ejecuta desde cualquier directorio
-- ✅ Comando simple: `9router`
-- ✅ Auto-actualizaciones con `npm update -g 9router`
-
-### Método 2: Instalación local
-
-Instala en un proyecto específico:
-
-```bash
-mkdir my-9router
-cd my-9router
-npm install 9router
-```
-
-**Iniciar 9Router:**
-
-```bash
-npx 9router
-```
-
-**Beneficios:**
-- ✅ Aislado por proyecto
-- ✅ Control de versiones por proyecto
-- ✅ Sin contaminación del namespace global
-
-### Método 3: Desde el código fuente (Desarrollo)
-
-Clona y compila desde GitHub:
-
-```bash
-git clone https://github.com/decolua/9router.git
-cd 9router/app
-npm install
-npm run build
-npm start
-```
-
-**Beneficios:**
-- ✅ Últimas características de desarrollo
-- ✅ Contribuir al desarrollo
-- ✅ Modificaciones personalizadas
 
 ---
 
@@ -93,13 +44,13 @@ npm start
 ### Iniciar el servidor
 
 ```bash
-9router
+npm run start -- --port 20128
 ```
 
 **Qué sucede:**
 1. El servidor inicia en `http://localhost:20128`
-2. El dashboard se abre automáticamente en el navegador
-3. Se crea el directorio de datos en `~/.9router`
+2. Abre el panel en `http://localhost:20128`.
+3. Se crea el directorio de datos en `~/.momana`
 4. API key generada automáticamente
 
 ### Login del dashboard
@@ -193,7 +144,7 @@ export JWT_SECRET="your-secure-secret-change-this"
 export INITIAL_PASSWORD="your-password"
 
 # Storage
-export DATA_DIR="~/.9router"
+export DATA_DIR="~/.momana"
 
 # Server
 export PORT="20128"
@@ -205,11 +156,11 @@ export ENABLE_REQUEST_LOGS="false"
 
 ### Directorio de datos
 
-**Ubicación por defecto:** `~/.9router`
+**Ubicación por defecto:** `~/.momana`
 
 **Contenido:**
 ```
-~/.9router/
+~/.momana/
   ├── db.json           # Database (providers, combos, usage)
   ├── api-keys.json     # API keys
   └── logs/             # Request logs (if enabled)
@@ -219,7 +170,7 @@ export ENABLE_REQUEST_LOGS="false"
 
 ```bash
 export DATA_DIR="/custom/path"
-9router
+npm run start -- --port 20128
 ```
 
 ### Configuración de puerto
@@ -229,14 +180,7 @@ export DATA_DIR="/custom/path"
 **Cambiar puerto:**
 
 ```bash
-export PORT="3000"
-9router
-```
-
-**O usa la línea de comandos:**
-
-```bash
-9router --port 3000
+npm run start -- --port 3000
 ```
 
 ---
@@ -263,27 +207,7 @@ kill -9 <PID>
 **Solución 2: Usa otro puerto**
 
 ```bash
-9router --port 3000
-```
-
-### Permiso denegado
-
-**Error:**
-```
-Error: EACCES: permission denied, mkdir '/usr/local/lib/node_modules/9router'
-```
-
-**Solución: Usa sudo (no recomendado) o corrige los permisos de npm**
-
-```bash
-# Corregir permisos de npm (recomendado)
-mkdir ~/.npm-global
-npm config set prefix '~/.npm-global'
-echo 'export PATH=~/.npm-global/bin:$PATH' >> ~/.bashrc
-source ~/.bashrc
-
-# Luego instalar nuevamente
-npm install -g 9router
+npm run start -- --port 3000
 ```
 
 ### Versión de Node.js muy antigua
@@ -345,23 +269,23 @@ Dashboard → Provider → Disconnect → Reconnect
 
 ### Uso alto de memoria
 
-**Problema:** 9Router usa demasiada RAM
+**Problema:** Momana usa demasiada RAM
 
 **Solución: Reinicia el servidor**
 
 ```bash
 # Detener
-pkill -f 9router
+pkill -f momana
 
 # Iniciar
-9router
+npm run start -- --port 20128
 ```
 
 **O usa PM2 para auto-reinicio:**
 
 ```bash
 npm install -g pm2
-pm2 start 9router --name 9router
+pm2 start npm --name momana -- run start -- --port 20128
 pm2 save
 ```
 
@@ -372,8 +296,9 @@ pm2 save
 ### Desarrollo local
 
 ```bash
-npm install -g 9router
-9router
+git clone https://github.com/daipt11/Momana.git
+cd Momana
+npm install && npm run build && npm run start -- --port 20128
 ```
 
 **Caso de uso:** Codificación personal, pruebas
@@ -382,7 +307,9 @@ npm install -g 9router
 
 ```bash
 # Instalar
-npm install -g 9router
+git clone https://github.com/daipt11/Momana.git
+cd Momana
+npm install && npm run build
 
 # Configurar
 export JWT_SECRET="your-secure-secret"
@@ -391,7 +318,7 @@ export NODE_ENV="production"
 
 # Iniciar con PM2
 npm install -g pm2
-pm2 start 9router --name 9router
+pm2 start npm --name momana -- run start -- --port 20128
 pm2 save
 pm2 startup
 ```
@@ -401,15 +328,17 @@ pm2 startup
 ### Docker
 
 ```bash
-docker pull 9router/9router:latest
+git clone https://github.com/daipt11/Momana.git
+cd Momana
+docker build -t momana:latest .
 
 docker run -d \
   -p 20128:20128 \
   -e JWT_SECRET="your-secure-secret" \
   -e INITIAL_PASSWORD="your-password" \
-  -v 9router-data:/root/.9router \
-  --name 9router \
-  9router/9router:latest
+  -v momana-data:/app/data \
+  --name momana \
+  momana:latest
 ```
 
 **Caso de uso:** Despliegue containerizado, Kubernetes
@@ -441,16 +370,10 @@ server {
 
 ## Desinstalación
 
-### Eliminar instalación global
-
-```bash
-npm uninstall -g 9router
-```
-
 ### Eliminar el directorio de datos
 
 ```bash
-rm -rf ~/.9router
+rm -rf ~/.momana
 ```
 
 ### Eliminar la configuración
@@ -458,7 +381,7 @@ rm -rf ~/.9router
 ```bash
 # Eliminar variables de entorno del archivo de configuración del shell
 nano ~/.bashrc  # o ~/.zshrc
-# Eliminar exports relacionados con 9router
+# Eliminar exports relacionados con momana
 ```
 
 ---

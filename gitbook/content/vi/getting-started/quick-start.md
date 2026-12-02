@@ -1,6 +1,6 @@
 # Bắt đầu
 
-Khởi chạy 9Router trong 5 phút và bắt đầu định tuyến các request AI một cách thông minh.
+Khởi chạy Momana trong 5 phút và bắt đầu định tuyến các request AI một cách thông minh.
 
 ---
 
@@ -9,7 +9,9 @@ Khởi chạy 9Router trong 5 phút và bắt đầu định tuyến các reques
 ### 1. Cài đặt
 
 ```bash
-npm install -g 9router
+git clone https://github.com/daipt11/Momana.git
+cd Momana
+npm install && npm run build
 ```
 
 **Yêu cầu:** Node.js 20+ ([Chi tiết cài đặt](getting-started/installation.md))
@@ -17,10 +19,10 @@ npm install -g 9router
 ### 2. Khởi chạy
 
 ```bash
-9router
+npm run start -- --port 20128
 ```
 
-🎉 **Dashboard tự động mở** tại `http://localhost:20128`
+Mở bảng điều khiển tại `http://localhost:20128`.
 
 - Mật khẩu mặc định: `123456` (đổi trong dashboard)
 - API key được tạo tự động
@@ -43,7 +45,7 @@ Dashboard → Providers → Connect [Provider]
 **Ví dụ: Claude Code**
 1. Click "Connect Claude Code"
 2. Đăng nhập tài khoản Claude
-3. Cho phép 9Router
+3. Cho phép Momana
 4. ✅ Xong! Dùng model: `cc/claude-opus-4-5-20251101`
 
 #### Cách B: API Key (Cheap Provider)
@@ -83,14 +85,14 @@ Dashboard → Providers → Connect [Free Provider]
 
 ## 4. Dùng trong CLI Tools
 
-Trỏ công cụ code của bạn tới 9Router:
+Trỏ công cụ code của bạn tới Momana:
 
 ### Cursor IDE
 
 ```
 Settings → Models → Advanced:
   OpenAI API Base URL: http://localhost:20128/v1
-  OpenAI API Key: [from 9router dashboard]
+  OpenAI API Key: [from momana dashboard]
   Model: cc/claude-opus-4-5-20251101
 ```
 
@@ -101,7 +103,7 @@ Sửa `~/.claude/config.json`:
 ```json
 {
   "anthropic_api_base": "http://localhost:20128/v1",
-  "anthropic_api_key": "your-9router-api-key"
+  "anthropic_api_key": "your-momana-api-key"
 }
 ```
 
@@ -118,7 +120,7 @@ Model: cc/claude-opus-4-5-20251101
 
 ```bash
 export OPENAI_BASE_URL="http://localhost:20128"
-export OPENAI_API_KEY="your-9router-api-key"
+export OPENAI_API_KEY="your-momana-api-key"
 
 codex "your prompt"
 ```

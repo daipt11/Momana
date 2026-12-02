@@ -9,7 +9,7 @@ function getStatus(status, tool) {
   if (tool?.configType === "guide") return { label: "Guide", variant: "neutral" };
   if (!status) return { label: "Unknown", variant: "neutral" };
   if (!status.installed) return { label: "Not installed", variant: "neutral" };
-  if (status.has9Router) return { label: "Connected", variant: "success" };
+  if (status.hasMomana) return { label: "Connected", variant: "success" };
   return { label: "Not configured", variant: "warning" };
 }
 

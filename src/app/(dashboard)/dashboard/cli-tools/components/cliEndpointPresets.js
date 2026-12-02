@@ -1,4 +1,4 @@
-import { UPDATER_CONFIG } from "@/shared/constants/config";
+import { APP_PORT } from "@/shared/constants/config";
 
 // Browser-local preset stores (endpoints, API keys) shared by every CLI tool card
 function createStore({ storageKey, changeEvent, itemField, normalize = (v) => v, defaultName = (v) => v }) {
@@ -50,8 +50,8 @@ function createStore({ storageKey, changeEvent, itemField, normalize = (v) => v,
 const stripSlash = (url) => (url || "").replace(/\/+$/, "");
 
 const endpoints = createStore({
-  storageKey: "9router.cliToolEndpointPresets",
-  changeEvent: "9router:endpoint-presets-changed",
+  storageKey: "momana.cliToolEndpointPresets",
+  changeEvent: "momana:endpoint-presets-changed",
   itemField: "baseUrl",
   normalize: stripSlash,
   defaultName: (url) => {
@@ -60,8 +60,8 @@ const endpoints = createStore({
 });
 
 const apiKeys = createStore({
-  storageKey: "9router.cliToolApiKeyPresets",
-  changeEvent: "9router:api-key-presets-changed",
+  storageKey: "momana.cliToolApiKeyPresets",
+  changeEvent: "momana:api-key-presets-changed",
   itemField: "key",
 });
 
@@ -80,7 +80,7 @@ export function rememberEndpoint(baseUrl, { tunnelPublicUrl, tailscaleUrl, cloud
   const url = stripSlash(baseUrl);
   if (!url) return null;
 
-  const builtIns = [`http://127.0.0.1:${UPDATER_CONFIG.appPort}`, tunnelPublicUrl, tailscaleUrl, cloudUrl]
+  const builtIns = [`http://127.0.0.1:${APP_PORT}`, tunnelPublicUrl, tailscaleUrl, cloudUrl]
     .filter(Boolean)
     .flatMap((u) => [stripSlash(u), `${stripSlash(u)}/v1`]);
   if (builtIns.includes(url)) return null;

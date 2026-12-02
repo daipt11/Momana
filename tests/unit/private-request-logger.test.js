@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 it("masks sensitive request headers in files when request logging is enabled", async () => {
-  tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "9router-private-logs-"));
+  tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "momana-private-logs-"));
   vi.stubEnv("ENABLE_REQUEST_LOGS", "true");
   vi.spyOn(process, "cwd").mockReturnValue(tempDir);
   vi.resetModules();

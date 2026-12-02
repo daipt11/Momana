@@ -10,7 +10,6 @@
 
 /* The head script sets this preference before the shell's first paint. */
 .dashboard-sidebar { width: 228px; }
-.sidebar-update-icon { display: none; }
 }
 
 /* Collapsed state shares the utility layer so it can override expanded spacing. */
@@ -25,7 +24,6 @@
     gap: 0;
     padding-inline: 0;
   }
-  html[data-sidebar-collapsed="true"] .sidebar-update-icon { display: flex; }
 }
 
 @media (prefers-reduced-motion: reduce) {

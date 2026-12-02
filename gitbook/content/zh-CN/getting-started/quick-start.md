@@ -1,6 +1,6 @@
 # 入门指南
 
-5 分钟启动 9Router,开始智能路由 AI 请求。
+5 分钟启动 Momana,开始智能路由 AI 请求。
 
 ---
 
@@ -9,7 +9,9 @@
 ### 1. 安装
 
 ```bash
-npm install -g 9router
+git clone https://github.com/daipt11/Momana.git
+cd Momana
+npm install && npm run build
 ```
 
 **要求:** Node.js 20+([安装详情](getting-started/installation.md))
@@ -17,10 +19,10 @@ npm install -g 9router
 ### 2. 启动
 
 ```bash
-9router
+npm run start -- --port 20128
 ```
 
-🎉 **仪表盘自动打开** 地址为 `http://localhost:20128`
+在 `http://localhost:20128` 打开仪表板。
 
 - 默认密码:`123456`(在仪表盘中修改)
 - API key 自动生成
@@ -43,7 +45,7 @@ npm install -g 9router
 **示例:Claude Code**
 1. 点击 "Connect Claude Code"
 2. 用你的 Claude 账户登录
-3. 授权 9Router
+3. 授权 Momana
 4. ✅ 完成!使用模型:`cc/claude-opus-4-5-20251101`
 
 #### 方式 B:API Key(低价提供商)
@@ -83,14 +85,14 @@ npm install -g 9router
 
 ## 4. 在 CLI 工具中使用
 
-将你的编码工具指向 9Router:
+将你的编码工具指向 Momana:
 
 ### Cursor IDE
 
 ```
 Settings → Models → Advanced:
   OpenAI API Base URL: http://localhost:20128/v1
-  OpenAI API Key: [从 9router 仪表盘获取]
+  OpenAI API Key: [从 momana 仪表盘获取]
   Model: cc/claude-opus-4-5-20251101
 ```
 
@@ -101,7 +103,7 @@ Settings → Models → Advanced:
 ```json
 {
   "anthropic_api_base": "http://localhost:20128/v1",
-  "anthropic_api_key": "your-9router-api-key"
+  "anthropic_api_key": "your-momana-api-key"
 }
 ```
 
@@ -118,7 +120,7 @@ Model: cc/claude-opus-4-5-20251101
 
 ```bash
 export OPENAI_BASE_URL="http://localhost:20128"
-export OPENAI_API_KEY="your-9router-api-key"
+export OPENAI_API_KEY="your-momana-api-key"
 
 codex "your prompt"
 ```

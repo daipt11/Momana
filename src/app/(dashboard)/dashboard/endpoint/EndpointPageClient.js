@@ -1138,7 +1138,7 @@ export default function APIPageClient({ machineId }) {
       >
         <div className="flex flex-col gap-4">
           <p className="text-sm text-text-muted">
-            Expose your local llmcheck to the internet. No port forwarding, no static IP needed. Share endpoint URL with your team or use it in Cursor, Cline, and other AI tools from anywhere.
+            Expose your local Momana to the internet. No port forwarding, no static IP needed. Share endpoint URL with your team or use it in Cursor, Cline, and other AI tools from anywhere.
           </p>
 
           <ul className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">

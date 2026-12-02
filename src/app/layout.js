@@ -24,8 +24,8 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata = {
-  title: "llmcheck - AI Infrastructure Management",
-  description: "llmcheck: one endpoint for all your AI providers. Manage keys, monitor usage, and scale effortlessly.",
+  title: "Momana - AI Infrastructure Management",
+  description: "Momana: one endpoint for all your AI providers. Manage keys, monitor usage, and scale effortlessly.",
   icons: {
     icon: "/favicon.svg",
   },

@@ -85,7 +85,7 @@ describe("API Key Preview and Provider Keys Route", () => {
 
     beforeEach(() => {
       originalDataDir = process.env.DATA_DIR;
-      tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "9router-provider-keys-test-"));
+      tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "momana-provider-keys-test-"));
       process.env.DATA_DIR = tempDir;
       vi.resetModules();
       vi.doMock("next/server", () => ({
@@ -147,7 +147,7 @@ describe("API Key Preview and Provider Keys Route", () => {
       });
 
       const response = await getProviderKey(
-        new Request(`https://9router.local/api/provider-keys/${created.id}`),
+        new Request(`https://momana.local/api/provider-keys/${created.id}`),
         { params: Promise.resolve({ id: created.id }) }
       );
 
@@ -169,7 +169,7 @@ describe("API Key Preview and Provider Keys Route", () => {
 
       // Unknown id
       const res404 = await getProviderKey(
-        new Request("https://9router.local/api/provider-keys/unknown-id"),
+        new Request("https://momana.local/api/provider-keys/unknown-id"),
         { params: Promise.resolve({ id: "unknown-id" }) }
       );
       expect(res404.status).toBe(404);
@@ -178,7 +178,7 @@ describe("API Key Preview and Provider Keys Route", () => {
 
       // Connection without key
       const resNoKey = await getProviderKey(
-        new Request(`https://9router.local/api/provider-keys/${noKeyConn.id}`),
+        new Request(`https://momana.local/api/provider-keys/${noKeyConn.id}`),
         { params: Promise.resolve({ id: noKeyConn.id }) }
       );
       expect(resNoKey.status).toBe(404);

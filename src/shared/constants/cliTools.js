@@ -100,11 +100,11 @@ export const CLI_TOOLS = {
     notes: [
       {
         type: "info",
-        text: "Grok Build uses ~/.grok/config.toml. 9Router writes a [model.9router] custom model and sets it as the default.",
+        text: "Grok Build uses ~/.grok/config.toml. Momana writes a [model.momana] custom model and sets it as the default.",
       },
       {
         type: "info",
-        text: "After Apply, run grok (or /model 9router) to use the routed model. Switch back anytime with /model grok-build.",
+        text: "After Apply, run grok (or /model momana) to use the routed model. Switch back anytime with /model grok-build.",
       },
       {
         type: "warning",
@@ -123,7 +123,7 @@ export const CLI_TOOLS = {
     notes: [
       {
         type: "info",
-        text: "Pi uses ~/.pi/agent/models.json. 9Router is configured under providers.9router as an OpenAI-compatible endpoint.",
+        text: "Pi uses ~/.pi/agent/models.json. Momana is configured under providers.momana as an OpenAI-compatible endpoint.",
       },
     ],
   },

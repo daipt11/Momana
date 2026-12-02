@@ -1,14 +1,14 @@
-# Welcome to 9Router
+# Welcome to Momana
 
 **Use Claude, Codex, Gemini for FREE • Ultra-cheap alternatives from $0.20/1M tokens**
 
-9Router is an AI model router that maximizes your subscription value and minimizes costs through intelligent routing and automatic fallback.
+Momana is an AI model router that maximizes your subscription value and minimizes costs through intelligent routing and automatic fallback.
 
 ---
 
-## What is 9Router?
+## What is Momana?
 
-9Router is a smart proxy that sits between your coding tools (Cursor, Cline, Claude Desktop) and AI providers. It automatically routes requests to the best available model based on quota, cost, and availability.
+Momana is a smart proxy that sits between your coding tools (Cursor, Cline, Claude Desktop) and AI providers. It automatically routes requests to the best available model based on quota, cost, and availability.
 
 **Stop wasting money:**
 - ❌ Subscription quota expires unused every month
@@ -66,7 +66,7 @@ Total: $5.20/month vs $2000 on ChatGPT API!
 
 ---
 
-## Why Choose 9Router?
+## Why Choose Momana?
 
 ### Maximize Subscriptions
 
@@ -104,14 +104,12 @@ Emergency backup when everything else is quota-limited:
 Get started in 2 minutes:
 
 ```bash
-# Install globally
-npm install -g 9router
-
-# Start (dashboard opens automatically)
-9router
+git clone https://github.com/daipt11/Momana.git
+cd Momana
+npm install && npm run build && npm run start -- --port 20128
 ```
 
-🎉 **Dashboard opens** → Connect providers → Start coding!
+Open the dashboard at `http://localhost:20128`.
 
 **Use in your CLI tool:**
 

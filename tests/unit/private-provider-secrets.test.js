@@ -35,7 +35,7 @@ let tempDir;
 let models;
 let routes;
 beforeAll(async () => {
-  tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "9router-private-provider-"));
+  tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "momana-private-provider-"));
   vi.stubEnv("DATA_DIR", tempDir);
   vi.resetModules();
   delete global._dbAdapter;
@@ -55,10 +55,10 @@ it("preserves saved secrets and proxy credentials when a region form round-trips
     providerSpecificData: { ...secrets, region: "us-east-1", connectionProxyUrl: "http://user:pass@proxy.example:8080" },
   });
   const params = { params: Promise.resolve({ id: saved.id }) };
-  const detail = await routes.GET(new Request("https://9router.local/api/providers/test"), params);
+  const detail = await routes.GET(new Request("https://momana.local/api/providers/test"), params);
   const { connection } = await detail.json();
   expect(connection.providerSpecificData).not.toHaveProperty("clientSecret");
-  const response = await routes.PUT(new Request("https://9router.local/api/providers/test", {
+  const response = await routes.PUT(new Request("https://momana.local/api/providers/test", {
     method: "PUT", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ providerSpecificData: { ...connection.providerSpecificData, region: "us-west-2" } }),
   }), params);

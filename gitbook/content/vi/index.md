@@ -1,14 +1,14 @@
-# Chào mừng đến với 9Router
+# Chào mừng đến với Momana
 
 **Dùng Claude, Codex, Gemini MIỄN PHÍ • Lựa chọn siêu rẻ từ $0.20/1M tokens**
 
-9Router là bộ định tuyến mô hình AI giúp tối đa hóa giá trị subscription và giảm chi phí thông qua định tuyến thông minh và fallback tự động.
+Momana là bộ định tuyến mô hình AI giúp tối đa hóa giá trị subscription và giảm chi phí thông qua định tuyến thông minh và fallback tự động.
 
 ---
 
-## 9Router là gì?
+## Momana là gì?
 
-9Router là một proxy thông minh nằm giữa các công cụ lập trình của bạn (Cursor, Cline, Claude Desktop) và các nhà cung cấp AI. Nó tự động định tuyến request đến model tốt nhất hiện có dựa trên quota, chi phí và tính khả dụng.
+Momana là một proxy thông minh nằm giữa các công cụ lập trình của bạn (Cursor, Cline, Claude Desktop) và các nhà cung cấp AI. Nó tự động định tuyến request đến model tốt nhất hiện có dựa trên quota, chi phí và tính khả dụng.
 
 **Đừng lãng phí tiền:**
 - ❌ Quota subscription hết hạn mỗi tháng mà không dùng đến
@@ -66,7 +66,7 @@ Tổng: $5.20/tháng so với $2000 trên ChatGPT API!
 
 ---
 
-## Tại sao chọn 9Router?
+## Tại sao chọn Momana?
 
 ### Tối đa hóa Subscription
 
@@ -104,14 +104,12 @@ Backup khẩn cấp khi mọi thứ khác đều bị giới hạn quota:
 Bắt đầu trong 2 phút:
 
 ```bash
-# Install globally
-npm install -g 9router
-
-# Start (dashboard opens automatically)
-9router
+git clone https://github.com/daipt11/Momana.git
+cd Momana
+npm install && npm run build && npm run start -- --port 20128
 ```
 
-🎉 **Dashboard mở** → Kết nối provider → Bắt đầu code!
+Mở bảng điều khiển tại `http://localhost:20128`.
 
 **Dùng trong CLI tool:**
 

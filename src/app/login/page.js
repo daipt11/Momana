@@ -124,7 +124,7 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-bg p-4 relative overflow-hidden">
       <div className="relative z-10 w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-[22px] font-semibold text-text-main mb-2">llmcheck</h1>
+          <h1 className="text-[22px] font-semibold text-text-main mb-2">Momana</h1>
           <p className="text-text-muted">
             Enter your password to access the dashboard
           </p>
@@ -173,7 +173,7 @@ export default function LoginPage() {
                   )}
                   {resetHint && (
                     <p className="text-xs text-text-muted">
-                      Forgot password? Open <code className="bg-sidebar px-1 rounded">9router</code> CLI on the host → <b>Settings</b> → <b>Reset Password to Default</b>.
+                      Forgot password? Open <code className="bg-sidebar px-1 rounded">momana</code> CLI on the host → <b>Settings</b> → <b>Reset Password to Default</b>.
                     </p>
                   )}
                 </div>

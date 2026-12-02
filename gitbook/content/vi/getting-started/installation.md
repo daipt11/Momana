@@ -1,6 +1,6 @@
 # Cài đặt
 
-Hướng dẫn cài đặt chi tiết cho 9Router với mẹo troubleshooting.
+Hướng dẫn cài đặt chi tiết cho Momana với mẹo troubleshooting.
 
 ---
 
@@ -29,62 +29,13 @@ npm --version
 
 ## Phương thức Cài đặt
 
-### Cách 1: Cài Global (Khuyên dùng)
-
-Cài 9Router toàn cục để dùng ở bất kỳ đâu:
+### Build từ mã nguồn
 
 ```bash
-npm install -g 9router
+git clone https://github.com/daipt11/Momana.git
+cd Momana
+npm install && npm run build && npm run start -- --port 20128
 ```
-
-**Khởi động 9Router:**
-
-```bash
-9router
-```
-
-**Lợi ích:**
-- ✅ Chạy từ mọi thư mục
-- ✅ Lệnh đơn giản: `9router`
-- ✅ Auto-update với `npm update -g 9router`
-
-### Cách 2: Cài Local
-
-Cài trong project cụ thể:
-
-```bash
-mkdir my-9router
-cd my-9router
-npm install 9router
-```
-
-**Khởi động 9Router:**
-
-```bash
-npx 9router
-```
-
-**Lợi ích:**
-- ✅ Cô lập mỗi project
-- ✅ Version control mỗi project
-- ✅ Không làm bẩn global namespace
-
-### Cách 3: Từ Source (Development)
-
-Clone và build từ GitHub:
-
-```bash
-git clone https://github.com/decolua/9router.git
-cd 9router/app
-npm install
-npm run build
-npm start
-```
-
-**Lợi ích:**
-- ✅ Tính năng phát triển mới nhất
-- ✅ Đóng góp cho dự án
-- ✅ Tùy chỉnh
 
 ---
 
@@ -93,13 +44,13 @@ npm start
 ### Khởi động Server
 
 ```bash
-9router
+npm run start -- --port 20128
 ```
 
 **Điều gì xảy ra:**
 1. Server khởi động tại `http://localhost:20128`
-2. Dashboard tự động mở trong browser
-3. Data directory được tạo tại `~/.9router`
+2. Mở bảng điều khiển tại `http://localhost:20128`.
+3. Data directory được tạo tại `~/.momana`
 4. API key được tạo tự động
 
 ### Đăng nhập Dashboard
@@ -193,7 +144,7 @@ export JWT_SECRET="your-secure-secret-change-this"
 export INITIAL_PASSWORD="your-password"
 
 # Storage
-export DATA_DIR="~/.9router"
+export DATA_DIR="~/.momana"
 
 # Server
 export PORT="20128"
@@ -205,11 +156,11 @@ export ENABLE_REQUEST_LOGS="false"
 
 ### Data Directory
 
-**Vị trí mặc định:** `~/.9router`
+**Vị trí mặc định:** `~/.momana`
 
 **Nội dung:**
 ```
-~/.9router/
+~/.momana/
   ├── db.json           # Database (providers, combos, usage)
   ├── api-keys.json     # API keys
   └── logs/             # Request logs (if enabled)
@@ -219,7 +170,7 @@ export ENABLE_REQUEST_LOGS="false"
 
 ```bash
 export DATA_DIR="/custom/path"
-9router
+npm run start -- --port 20128
 ```
 
 ### Cấu hình Port
@@ -229,14 +180,7 @@ export DATA_DIR="/custom/path"
 **Đổi port:**
 
 ```bash
-export PORT="3000"
-9router
-```
-
-**Hoặc dùng command line:**
-
-```bash
-9router --port 3000
+npm run start -- --port 3000
 ```
 
 ---
@@ -263,27 +207,7 @@ kill -9 <PID>
 **Giải pháp 2: Dùng port khác**
 
 ```bash
-9router --port 3000
-```
-
-### Permission Denied
-
-**Lỗi:**
-```
-Error: EACCES: permission denied, mkdir '/usr/local/lib/node_modules/9router'
-```
-
-**Giải pháp: Dùng sudo (không khuyến nghị) hoặc fix npm permissions**
-
-```bash
-# Fix npm permissions (recommended)
-mkdir ~/.npm-global
-npm config set prefix '~/.npm-global'
-echo 'export PATH=~/.npm-global/bin:$PATH' >> ~/.bashrc
-source ~/.bashrc
-
-# Then install again
-npm install -g 9router
+npm run start -- --port 3000
 ```
 
 ### Node.js Phiên bản quá cũ
@@ -345,23 +269,23 @@ Dashboard → Provider → Disconnect → Reconnect
 
 ### Sử dụng RAM cao
 
-**Vấn đề:** 9Router dùng quá nhiều RAM
+**Vấn đề:** Momana dùng quá nhiều RAM
 
 **Giải pháp: Khởi động lại server**
 
 ```bash
 # Stop
-pkill -f 9router
+pkill -f momana
 
 # Start
-9router
+npm run start -- --port 20128
 ```
 
 **Hoặc dùng PM2 để auto-restart:**
 
 ```bash
 npm install -g pm2
-pm2 start 9router --name 9router
+pm2 start npm --name momana -- run start -- --port 20128
 pm2 save
 ```
 
@@ -372,8 +296,9 @@ pm2 save
 ### Phát triển cục bộ
 
 ```bash
-npm install -g 9router
-9router
+git clone https://github.com/daipt11/Momana.git
+cd Momana
+npm install && npm run build && npm run start -- --port 20128
 ```
 
 **Use case:** Code cá nhân, testing
@@ -382,7 +307,9 @@ npm install -g 9router
 
 ```bash
 # Install
-npm install -g 9router
+git clone https://github.com/daipt11/Momana.git
+cd Momana
+npm install && npm run build
 
 # Configure
 export JWT_SECRET="your-secure-secret"
@@ -391,7 +318,7 @@ export NODE_ENV="production"
 
 # Start with PM2
 npm install -g pm2
-pm2 start 9router --name 9router
+pm2 start npm --name momana -- run start -- --port 20128
 pm2 save
 pm2 startup
 ```
@@ -401,15 +328,17 @@ pm2 startup
 ### Docker
 
 ```bash
-docker pull 9router/9router:latest
+git clone https://github.com/daipt11/Momana.git
+cd Momana
+docker build -t momana:latest .
 
 docker run -d \
   -p 20128:20128 \
   -e JWT_SECRET="your-secure-secret" \
   -e INITIAL_PASSWORD="your-password" \
-  -v 9router-data:/root/.9router \
-  --name 9router \
-  9router/9router:latest
+  -v momana-data:/app/data \
+  --name momana \
+  momana:latest
 ```
 
 **Use case:** Containerized deployment, Kubernetes
@@ -441,16 +370,10 @@ server {
 
 ## Gỡ cài đặt
 
-### Gỡ Global Installation
-
-```bash
-npm uninstall -g 9router
-```
-
 ### Xóa Data Directory
 
 ```bash
-rm -rf ~/.9router
+rm -rf ~/.momana
 ```
 
 ### Xóa Cấu hình
@@ -458,7 +381,7 @@ rm -rf ~/.9router
 ```bash
 # Remove environment variables from shell config
 nano ~/.bashrc  # or ~/.zshrc
-# Delete 9router-related exports
+# Delete momana-related exports
 ```
 
 ---

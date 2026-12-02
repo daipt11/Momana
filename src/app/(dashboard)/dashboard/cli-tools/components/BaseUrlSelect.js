@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { UPDATER_CONFIG } from "@/shared/constants/config";
+import { APP_PORT } from "@/shared/constants/config";
 import { readPresets, upsertPreset, deletePreset, subscribePresets, stripSlash } from "./cliEndpointPresets";
 
 const CUSTOM_VALUE = "__custom__";
@@ -17,7 +17,7 @@ const buildOptions = ({ requiresExternalUrl, tunnelEnabled, tunnelPublicUrl, tai
   const opts = [];
   const wrap = (url) => (withV1 ? ensureV1(url) : (url || "").replace(/\/+$/, ""));
   if (!requiresExternalUrl) {
-    const localUrl = wrap(`http://127.0.0.1:${UPDATER_CONFIG.appPort}`);
+    const localUrl = wrap(`http://127.0.0.1:${APP_PORT}`);
     opts.push({ value: "local", label: localUrl, url: localUrl });
   }
   if (tunnelEnabled && tunnelPublicUrl) {
@@ -186,7 +186,7 @@ export default function BaseUrlSelect({
           type="text"
           value={customInput}
           onChange={handleCustomInput}
-          placeholder={withV1 ? `http://127.0.0.1:${UPDATER_CONFIG.appPort}/v1` : `http://127.0.0.1:${UPDATER_CONFIG.appPort}`}
+          placeholder={withV1 ? `http://127.0.0.1:${APP_PORT}/v1` : `http://127.0.0.1:${APP_PORT}`}
           className="w-full min-w-0 px-2 py-2 bg-surface rounded-md border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5 font-mono"
         />
       )}

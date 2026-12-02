@@ -1,15 +1,17 @@
 # 🏠 ローカルホストデプロイメント
 
-開発と個人利用のため、ローカルマシンで9Routerを実行。
+開発と個人利用のため、ローカルマシンでMomanaを実行。
 
 ---
 
 ## 📦 インストール
 
-npm経由で9Routerをグローバルインストール:
+リポジトリから Momana をビルドします。
 
 ```bash
-npm install -g 9router
+git clone https://github.com/daipt11/Momana.git
+cd Momana
+npm install && npm run build
 ```
 
 **要件:**
@@ -20,18 +22,18 @@ npm install -g 9router
 
 ## 🚀 サーバーの起動
 
-一つのコマンドで9Routerを起動:
+一つのコマンドでMomanaを起動:
 
 ```bash
-9router
+npm run start -- --port 20128
 ```
 
-ダッシュボードが自動的にブラウザで `http://localhost:3000` に開きます。
+`http://localhost:20128` でダッシュボードを開きます。
 
 **デフォルト設定:**
-- **ダッシュボード**: `http://localhost:3000`
+- **ダッシュボード**: `http://localhost:20128`
 - **APIエンドポイント**: `http://localhost:20128/v1`
-- **データディレクトリ**: `~/.9router`
+- **データディレクトリ**: `~/.momana`
 
 ---
 
@@ -42,21 +44,21 @@ npm install -g 9router
 環境変数を使ってカスタムデータディレクトリを設定:
 
 ```bash
-DATA_DIR=/path/to/data 9router
+DATA_DIR=/path/to/data npm run start -- --port 20128
 ```
 
 ### カスタムポート
 
-APIポート(20128)とダッシュボードポート(3000)はアプリケーションで設定されています。変更するにはソースコードを修正するか、サポートされている場合は環境変数を使用してください。
+ダッシュボードと API は同じポートを使います。別のポートを使うには `npm run start -- --port 3000` を実行します。
 
 ---
 
 ## 🛑 サーバーの停止
 
-9Routerが実行されているターミナルで `Ctrl+C` を押します。
+Momanaが実行されているターミナルで `Ctrl+C` を押します。
 
 ```bash
-# 9routerを実行しているターミナル
+# momanaを実行しているターミナル
 ^C  # Ctrl+Cを押す
 ```
 
@@ -69,25 +71,26 @@ APIポート(20128)とダッシュボードポート(3000)はアプリケーシ�
 起動コマンドを再度実行するだけです:
 
 ```bash
-9router
+npm run start -- --port 20128
 ```
 
 すべての設定、APIキー、コンボはデータディレクトリに保持されます。
 
 ---
 
-## 📊 9Routerの更新
+## 📊 Momanaの更新
 
 最新バージョンに更新:
 
 ```bash
-npm update -g 9router
+git pull --ff-only
+npm install && npm run build && npm run start -- --port 20128
 ```
 
 現在のバージョンを確認:
 
 ```bash
-npm list -g 9router
+node -p 'require("./package.json").version'
 ```
 
 ---
@@ -107,31 +110,16 @@ lsof -i :3000
 kill -9 <PID>
 ```
 
-### 権限エラー
-
-インストール中に権限エラーが発生した場合:
-
-```bash
-# sudoを使用 (非推奨)
-sudo npm install -g 9router
-
-# またはnpm権限を修正 (推奨)
-mkdir ~/.npm-global
-npm config set prefix '~/.npm-global'
-echo 'export PATH=~/.npm-global/bin:$PATH' >> ~/.bashrc
-source ~/.bashrc
-```
-
 ### データディレクトリの問題
 
 データディレクトリにアクセスできない場合:
 
 ```bash
 # 権限を確認
-ls -la ~/.9router
+ls -la ~/.momana
 
 # 権限を修正
-chmod 755 ~/.9router
+chmod 755 ~/.momana
 ```
 
 ---
@@ -139,7 +127,7 @@ chmod 755 ~/.9router
 ## 📁 データディレクトリ構造
 
 ```
-~/.9router/
+~/.momana/
 ├── db.json           # メインデータベース (プロバイダー、コンボ、設定)
 ├── logs/             # アプリケーションログ
 └── cache/            # 一時キャッシュファイル
@@ -149,10 +137,10 @@ chmod 755 ~/.9router
 
 ```bash
 # バックアップ
-cp -r ~/.9router ~/.9router.backup
+cp -r ~/.momana ~/.momana.backup
 
 # 復元
-cp -r ~/.9router.backup ~/.9router
+cp -r ~/.momana.backup ~/.momana
 ```
 
 ---

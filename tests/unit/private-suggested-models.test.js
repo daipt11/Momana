@@ -7,7 +7,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 function request(url, type = "openrouter-free") {
-  return new Request(`https://9router.local/api/providers/suggested-models?${new URLSearchParams({ url, type })}`);
+  return new Request(`https://momana.local/api/providers/suggested-models?${new URLSearchParams({ url, type })}`);
 }
 
 it.each([

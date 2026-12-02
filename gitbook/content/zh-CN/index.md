@@ -1,14 +1,14 @@
-# 欢迎使用 9Router
+# 欢迎使用 Momana
 
 **免费使用 Claude、Codex、Gemini • 超低价替代方案,每 1M token 仅需 $0.20**
 
-9Router 是一款 AI 模型路由工具,通过智能路由和自动回退机制,最大化你的订阅价值并最小化成本。
+Momana 是一款 AI 模型路由工具,通过智能路由和自动回退机制,最大化你的订阅价值并最小化成本。
 
 ---
 
-## 什么是 9Router?
+## 什么是 Momana?
 
-9Router 是一款智能代理,位于你的编码工具(Cursor、Cline、Claude Desktop)与 AI 提供商之间。它会根据配额、成本和可用性,自动将请求路由到最合适的模型。
+Momana 是一款智能代理,位于你的编码工具(Cursor、Cline、Claude Desktop)与 AI 提供商之间。它会根据配额、成本和可用性,自动将请求路由到最合适的模型。
 
 **告别浪费:**
 - ❌ 订阅配额每月未用完就过期
@@ -66,7 +66,7 @@
 
 ---
 
-## 为什么选择 9Router?
+## 为什么选择 Momana?
 
 ### 最大化订阅价值
 
@@ -104,14 +104,12 @@
 2 分钟即可上手:
 
 ```bash
-# 全局安装
-npm install -g 9router
-
-# 启动(仪表盘自动打开)
-9router
+git clone https://github.com/daipt11/Momana.git
+cd Momana
+npm install && npm run build && npm run start -- --port 20128
 ```
 
-🎉 **仪表盘自动打开** → 连接提供商 → 开始编码!
+在 `http://localhost:20128` 打开仪表板。
 
 **在你的 CLI 工具中使用:**
 

@@ -20,7 +20,7 @@ function request(method, token, password) {
   const headers = new Headers({ "Content-Type": "application/json" });
   if (token !== null) headers.set("x-9r-cli-token", token);
   if (password) headers.set("x-9r-password", password);
-  return new Request("https://9router.local/api/settings/database", {
+  return new Request("https://momana.local/api/settings/database", {
     method, headers, ...(method === "POST" ? { body: JSON.stringify({ password, settings: {} }) } : {}),
   });
 }

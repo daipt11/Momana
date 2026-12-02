@@ -12,7 +12,7 @@ import { loadToolSettings, fetchToolStatuses, resetTool, saveAddedTools } from "
 
 function getDetectionBadge(status) {
   if (!status) return { label: "Checking", variant: "neutral" };
-  if (status.has9Router) return { label: "Connected", variant: "success" };
+  if (status.hasMomana) return { label: "Connected", variant: "success" };
   if (status.installed) return { label: "Installed", variant: "info" };
   return { label: "Not installed", variant: "neutral" };
 }
@@ -75,7 +75,7 @@ export default function CLIToolsPageClient() {
       const result = await removeTool(removing, added, {
         getStatus: (id) => {
           const status = statuses[id];
-          if (!status || status.error || (status.installed !== false && typeof status.has9Router !== "boolean")) {
+          if (!status || status.error || (status.installed !== false && typeof status.hasMomana !== "boolean")) {
             throw new Error(status?.error?.message || status?.error || "Unable to verify tool configuration. Try again.");
           }
           return status;
@@ -106,7 +106,7 @@ export default function CLIToolsPageClient() {
         <p className="text-xs text-text-muted">
           {added.length > 0
             ? `${added.length} configured · ${unaddedTools.length} available to add`
-            : "Select a supported CLI agent below to route its traffic through llmcheck."}
+            : "Select a supported CLI agent below to route its traffic through Momana."}
         </p>
         <Button size="sm" icon="add" onClick={() => setAdding(true)} disabled={!loaded || busy}>
           Add configuration
@@ -194,7 +194,7 @@ export default function CLIToolsPageClient() {
       )}
 
       <AddToolModal isOpen={adding} onClose={() => { if (!busy) setAdding(false); }} added={added} onAdd={handleAdd} busy={busy} />
-      <ConfirmModal isOpen={removing !== null} onClose={() => { if (!busy) setRemoving(null); }} onConfirm={handleRemove} title="Remove configuration" message={`Remove ${CLI_TOOLS[removing]?.name || "this tool"}? Its llmcheck configuration will be reset first.`} confirmText="Remove" loading={busy} />
+      <ConfirmModal isOpen={removing !== null} onClose={() => { if (!busy) setRemoving(null); }} onConfirm={handleRemove} title="Remove configuration" message={`Remove ${CLI_TOOLS[removing]?.name || "this tool"}? Its Momana configuration will be reset first.`} confirmText="Remove" loading={busy} />
     </div>
   );
 }

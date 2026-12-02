@@ -34,13 +34,13 @@ it("uses the existing JSONC file for status, apply, clear and reset", async () =
   expect((await POST(new Request("http://local", {
     method: "POST", body: JSON.stringify({ model: "demo", baseUrl: "http://local" }),
   }))).status).toBe(200);
-  expect(await (await GET()).json()).toMatchObject({ has9Router: true, opencode: { activeModel: "demo" } });
+  expect(await (await GET()).json()).toMatchObject({ hasMomana: true, opencode: { activeModel: "demo" } });
   expect((await PATCH(new Request("http://local", {
     method: "PATCH", body: JSON.stringify({ clearActiveModel: true }),
   }))).status).toBe(200);
   expect(await (await GET()).json()).toMatchObject({ opencode: { activeModel: null } });
   expect((await DELETE(new Request("http://local"))).status).toBe(200);
-  expect(await (await GET()).json()).toMatchObject({ has9Router: false });
+  expect(await (await GET()).json()).toMatchObject({ hasMomana: false });
   expect(await fs.readFile(configPath, "utf8")).toContain("// local preference");
   expect(await fs.readFile(configPath, "utf8")).toContain('"theme": "dark"');
   await expect(fs.access(path.join(path.dirname(configPath), "opencode.json"))).rejects.toMatchObject({ code: "ENOENT" });

@@ -107,13 +107,13 @@ function RouterNode({ data }) {
 
       <img
         src="/favicon.svg"
-        alt="llmcheck"
+        alt="Momana"
         className="w-5 h-5 mr-2"
         loading="lazy"
         decoding="async"
       />
       <span className="text-sm font-semibold text-text-main">
-        llmcheck
+        Momana
       </span>
       {data.activeCount > 0 && (
         <span className="ml-2 px-1.5 py-0.5 rounded-full bg-surface-3 text-text-main text-xs tabular-nums">

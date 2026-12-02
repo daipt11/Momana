@@ -194,10 +194,10 @@ export default function CodexToolCard({ tool, isExpanded, onToggle, baseUrl, api
     setApplying(true);
     setMessage(null);
     try {
-      // Use sk_9router for localhost if no key, otherwise use selected key
+      // Use sk_momana for localhost if no key, otherwise use selected key
       const keyToUse = (selectedApiKey && selectedApiKey.trim())
         ? selectedApiKey
-        : (!cloudEnabled ? "sk_9router" : selectedApiKey);
+        : (!cloudEnabled ? "sk_momana" : selectedApiKey);
 
       const res = await fetch("/api/cli-tools/codex-settings", {
         method: "POST",
@@ -258,20 +258,20 @@ export default function CodexToolCard({ tool, isExpanded, onToggle, baseUrl, api
   const getManualConfigs = () => {
     const keyToUse = (selectedApiKey && selectedApiKey.trim())
       ? selectedApiKey
-      : (!cloudEnabled ? "sk_9router" : "<API_KEY_FROM_DASHBOARD>");
+      : (!cloudEnabled ? "sk_momana" : "<API_KEY_FROM_DASHBOARD>");
 
     const effectiveSubagentModel = subagentModel || selectedModel;
 
-    const configContent = `# 9Router Configuration for Codex CLI
+    const configContent = `# Momana Configuration for Codex CLI
 model = "${selectedModel}"
-model_provider = "9router"
+model_provider = "momana"
 
-[model_providers.9router]
-name = "9Router"
+[model_providers.momana]
+name = "Momana"
 base_url = "${getEffectiveBaseUrl()}"
 wire_api = "responses"
 
-[model_providers.9router.http_headers]
+[model_providers.momana.http_headers]
 Authorization = "Bearer ${keyToUse}"
 
 [agents]
@@ -322,7 +322,7 @@ default_subagent_model = "${effectiveSubagentModel}"
                   <span className="material-symbols-outlined text-warning text-[16px]">warning</span>
                   <div className="flex-1">
                     <p className="font-medium text-text-main">Codex CLI not detected locally</p>
-                    <p className="text-sm text-text-muted">Manual configuration is still available if llmcheck is deployed on a remote server.</p>
+                    <p className="text-sm text-text-muted">Manual configuration is still available if Momana is deployed on a remote server.</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 pl-9">

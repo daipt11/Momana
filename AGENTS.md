@@ -6,9 +6,9 @@ Essentials:
 - Plain JavaScript ESM, no TypeScript. Conventional Commits.
 - Security first: never print, log or commit API keys/tokens/`.env*` contents. Preserve the `X-Forwarded-For` handling in `custom-server.js`.
 - Tests: `cd tests && npx vitest run <file>`. The suite is not all-green on a clean checkout; judge regressions with `node tests/__baseline__/verify-no-regression.mjs`, not a raw run.
-- WARNING: the test suite writes into the real data dir (`~/.9router`). Never run tests on the production host. Run vitest with `CI=true` so it does not write new snapshots.
+- WARNING: the test suite writes into the real data dir (`~/.momana`). Never run tests on the production host. Run vitest with `CI=true` so it does not write new snapshots.
 - Keep the diff against `upstream` small: one focused change per commit, no drive-by refactors or formatting changes.
-- Do not commit, push, or touch `~/.9router` unless the task says so.
+- Do not commit, push, or touch `~/.momana` unless the task says so.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

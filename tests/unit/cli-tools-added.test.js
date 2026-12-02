@@ -14,10 +14,10 @@ describe("CLI tools added list", () => {
 
   it("seedAddedTools picks configured whitelisted tools", () => {
     const statuses = {
-      claude: { installed: true, has9Router: true },
-      hermes: { installed: true, has9Router: true },
-      codex: { installed: true, has9Router: false },
-      droid: { installed: true, has9Router: true },
+      claude: { installed: true, hasMomana: true },
+      hermes: { installed: true, hasMomana: true },
+      codex: { installed: true, hasMomana: false },
+      droid: { installed: true, hasMomana: true },
       pi: null,
     };
     expect(seedAddedTools(statuses).sort()).toEqual(["claude", "hermes"]);
@@ -26,7 +26,7 @@ describe("CLI tools added list", () => {
   it("remove resets configured tool first", async () => {
     const calls = [];
     const res = await removeTool("claude", ["claude", "hermes"], {
-      getStatus: async () => ({ has9Router: true }),
+      getStatus: async () => ({ hasMomana: true }),
       reset: async (id) => { calls.push(["reset", id]); },
       save: async (list) => { calls.push(["save", list]); },
     });
@@ -37,7 +37,7 @@ describe("CLI tools added list", () => {
   it("remove keeps tool when reset fails", async () => {
     const save = vi.fn();
     const res = await removeTool("claude", ["claude", "hermes"], {
-      getStatus: async () => ({ has9Router: true }),
+      getStatus: async () => ({ hasMomana: true }),
       reset: async () => { throw new Error("EACCES settings.json"); },
       save,
     });
@@ -49,7 +49,7 @@ describe("CLI tools added list", () => {
     const reset = vi.fn();
     const save = vi.fn();
     const res = await removeTool("codex", ["codex"], {
-      getStatus: async () => ({ has9Router: false }),
+      getStatus: async () => ({ hasMomana: false }),
       reset,
       save,
     });

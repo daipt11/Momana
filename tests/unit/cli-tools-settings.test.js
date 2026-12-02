@@ -11,7 +11,7 @@ it("seeds missing settings once and preserves an explicitly empty list", async (
       writes.push(settings);
       return Response.json(settings);
     }
-    return Response.json(url.endsWith("all-statuses") ? { claude: { has9Router: true }, droid: { has9Router: true } } : settings);
+    return Response.json(url.endsWith("all-statuses") ? { claude: { hasMomana: true }, droid: { hasMomana: true } } : settings);
   });
   expect((await loadToolSettings()).added).toEqual(["claude"]);
   await loadToolSettings();
@@ -34,7 +34,7 @@ it("shares concurrent first-run initialization", async () => {
   let writes = 0;
   vi.stubGlobal("fetch", async (url, options) => {
     if (options?.method === "PATCH") writes++;
-    return Response.json(url.endsWith("all-statuses") ? { codex: { has9Router: true } } : {});
+    return Response.json(url.endsWith("all-statuses") ? { codex: { hasMomana: true } } : {});
   });
   const results = await Promise.all([loadToolSettings(), loadToolSettings()]);
   expect(results.map((result) => result.added)).toEqual([["codex"], ["codex"]]);
