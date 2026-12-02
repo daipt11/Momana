@@ -2,6 +2,7 @@
 
 import { NextResponse } from "next/server";
 import { resolveCliApiKey } from "../resolveApiKey.js";
+import commentJson from "next/dist/compiled/comment-json";
 import { exec } from "child_process";
 import { promisify } from "util";
 import fs from "fs/promises";
@@ -11,43 +12,59 @@ import os from "os";
 const execAsync = promisify(exec);
 
 const getConfigDir = () => path.join(os.homedir(), ".config", "opencode");
-const getConfigPath = () => path.join(getConfigDir(), "opencode.json");
+const getConfigPath = async () => {
+  const json = path.join(getConfigDir(), "opencode.json");
+  const jsonc = path.join(getConfigDir(), "opencode.jsonc");
+  for (const candidate of [json, jsonc]) {
+    try {
+      await fs.access(candidate);
+      return candidate;
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
+  return json;
+};
 
-// Check if opencode CLI is installed (via which/where or config file exists)
-const checkOpenCodeInstalled = async () => {
+const checkBinaryInstalled = async () => {
+  const isWindows = os.platform() === "win32";
+  const env = isWindows
+    ? { ...process.env, PATH: `${process.env.APPDATA}\\npm;${process.env.PATH}` }
+    : process.env;
   try {
-    const isWindows = os.platform() === "win32";
-    const command = isWindows ? "where opencode" : "which opencode";
-    const env = isWindows
-      ? { ...process.env, PATH: `${process.env.APPDATA}\\npm;${process.env.PATH}` }
-      : process.env;
-    await execAsync(command, { windowsHide: true, env });
+    await execAsync(isWindows ? "where opencode" : "which opencode", { windowsHide: true, env });
     return true;
   } catch {
+    if (isWindows) return false;
     try {
-      await fs.access(getConfigPath());
-      return true;
+      const binary = path.join(os.homedir(), ".opencode", "bin", "opencode");
+      await fs.access(binary, fs.constants.X_OK);
+      return (await fs.stat(binary)).isFile();
     } catch {
       return false;
     }
   }
 };
 
-const readConfig = async () => {
+const readConfig = async (configPath) => {
+  let content;
   try {
-    const content = await fs.readFile(getConfigPath(), "utf-8");
-    // opencode config files may use JSONC format (trailing commas, comments).
-    // Strip trailing commas before parsing to avoid SyntaxError on valid JSONC.
-    const stripped = content.replace(/,(\s*[}\]])/g, "$1");
-    return JSON.parse(stripped);
+    content = await fs.readFile(configPath, "utf8");
   } catch (error) {
     if (error.code === "ENOENT") return null;
-    // If the config file exists but is unparseable (corrupted, exotic JSONC),
-    // treat it as "no config" rather than throwing a 500 that the UI
-    // misinterprets as "opencode not installed".
-    return null;
+    throw error;
   }
+  try {
+    const config = commentJson.parse(content);
+    if (config && typeof config === "object" && !Array.isArray(config)) return config;
+  } catch {
+    // Parser errors can include the contents of the user's configuration.
+  }
+  throw new SyntaxError("Invalid OpenCode configuration");
 };
+
+const writeConfig = (configPath, config) =>
+  fs.writeFile(configPath, commentJson.stringify(config, null, 2), { mode: 0o600 });
 
 const has9RouterConfig = (config) => {
   if (!config?.provider) return false;
@@ -57,7 +74,17 @@ const has9RouterConfig = (config) => {
 // GET - Check opencode CLI and read current settings
 export async function GET() {
   try {
-    const isInstalled = await checkOpenCodeInstalled();
+    const configPath = await getConfigPath();
+    let config = null;
+    let hasConfig;
+    try {
+      config = await readConfig(configPath);
+      hasConfig = config !== null;
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      hasConfig = true;
+    }
+    const isInstalled = hasConfig || await checkBinaryInstalled();
 
     if (!isInstalled) {
       return NextResponse.json({
@@ -67,15 +94,17 @@ export async function GET() {
       });
     }
 
-    const config = await readConfig();
     const providerConfig = config?.provider?.["9router"];
     const modelMap = providerConfig?.models || {};
 
     return NextResponse.json({
       installed: true,
-      config,
+      config: config && {
+        provider: providerConfig ? { "9router": { options: { baseURL: providerConfig.options?.baseURL } } } : {},
+        agent: { explorer: { model: config.agent?.explorer?.model } },
+      },
       has9Router: has9RouterConfig(config),
-      configPath: getConfigPath(),
+      configPath,
         opencode: {
           models: Object.keys(modelMap),
           activeModel: config?.model?.startsWith("9router/") ? config.model.replace(/^9router\//, "") : null,
@@ -101,16 +130,11 @@ export async function POST(request) {
     }
 
     const configDir = getConfigDir();
-    const configPath = getConfigPath();
+    const configPath = await getConfigPath();
 
     await fs.mkdir(configDir, { recursive: true });
 
-    // Read existing config or start fresh
-    let config = {};
-    try {
-      const existing = await fs.readFile(configPath, "utf-8");
-      config = JSON.parse(existing);
-    } catch { /* No existing config */ }
+    const config = (await readConfig(configPath)) ?? {};
 
     const normalizedBaseUrl = baseUrl.endsWith("/v1") ? baseUrl : `${baseUrl}/v1`;
     const keyToUse = await resolveCliApiKey(apiKey);
@@ -160,7 +184,7 @@ export async function POST(request) {
       model: `9router/${effectiveSubagentModel}`,
     };
 
-    await fs.writeFile(configPath, JSON.stringify(config, null, 2));
+    await writeConfig(configPath, config);
 
     return NextResponse.json({
       success: true,
@@ -177,18 +201,10 @@ export async function POST(request) {
 export async function PATCH(request) {
   try {
     const { clearActiveModel } = await request.json();
-    const configPath = getConfigPath();
+    const configPath = await getConfigPath();
 
-    let config = {};
-    try {
-      const existing = await fs.readFile(configPath, "utf-8");
-      config = JSON.parse(existing);
-    } catch (error) {
-      if (error.code === "ENOENT") {
-        return NextResponse.json({ success: true, message: "No config file found" });
-      }
-      throw error;
-    }
+    const config = await readConfig(configPath);
+    if (!config) return NextResponse.json({ success: true, message: "No config file found" });
 
     if (clearActiveModel === true) {
       // Clear active model but keep models in the list
@@ -197,7 +213,7 @@ export async function PATCH(request) {
       }
     }
 
-    await fs.writeFile(configPath, JSON.stringify(config, null, 2));
+    await writeConfig(configPath, config);
 
     return NextResponse.json({
       success: true,
@@ -214,18 +230,10 @@ export async function DELETE(request) {
   try {
     const { searchParams } = new URL(request.url);
     const modelToRemove = searchParams.get("model");
-    const configPath = getConfigPath();
+    const configPath = await getConfigPath();
 
-    let config = {};
-    try {
-      const existing = await fs.readFile(configPath, "utf-8");
-      config = JSON.parse(existing);
-    } catch (error) {
-      if (error.code === "ENOENT") {
-        return NextResponse.json({ success: true, message: "No config file to reset" });
-      }
-      throw error;
-    }
+    const config = await readConfig(configPath);
+    if (!config) return NextResponse.json({ success: true, message: "No config file to reset" });
 
     // If specific model provided, remove just that model
     if (modelToRemove && config.provider?.["9router"]?.models) {
@@ -253,7 +261,7 @@ export async function DELETE(request) {
       if (Object.keys(config.agent).length === 0) delete config.agent;
     }
 
-    await fs.writeFile(configPath, JSON.stringify(config, null, 2));
+    await writeConfig(configPath, config);
 
     return NextResponse.json({
       success: true,

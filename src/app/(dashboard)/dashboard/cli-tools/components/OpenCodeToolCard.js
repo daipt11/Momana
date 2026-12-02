@@ -200,7 +200,7 @@ export default function OpenCodeToolCard({ tool, isExpanded, onToggle, baseUrl, 
     });
 
     return [{
-      filename: "~/.config/opencode/opencode.json",
+      filename: status?.configPath || "~/.config/opencode/opencode.json",
       content: JSON.stringify({
         provider: {
           "9router": {
