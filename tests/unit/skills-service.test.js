@@ -176,6 +176,34 @@ it("deletes library links, preserves real target folders and backs up the skill"
   await expect(db.getSkillSource("foo")).resolves.toBeNull();
 });
 
+// npx skills links agent folders through ~/.agents/skills (agent -> global -> library),
+// so removing the global link first must not turn the chained link into a conflict.
+async function chainedLinks() {
+  await service.installFromGithub(install);
+  // Targets are listed by createdAt: register the global one first, as on a real install.
+  const global = await addTarget("global");
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const agent = await addTarget("agent");
+  await link(global, "foo");
+  await fs.mkdir(agent.path, { recursive: true });
+  await fs.symlink(path.join(global.path, "foo"), path.join(agent.path, "foo"), "dir");
+  return { global, agent };
+}
+
+it("deletes a skill whose agent link chains through another target's link", async () => {
+  const { global, agent } = await chainedLinks();
+  await service.deleteSkill("foo");
+  await expect(fs.lstat(path.join(global.path, "foo"))).rejects.toMatchObject({ code: "ENOENT" });
+  await expect(fs.lstat(path.join(agent.path, "foo"))).rejects.toMatchObject({ code: "ENOENT" });
+});
+
+it("renames a skill whose agent link chains through another target's link", async () => {
+  const { global, agent } = await chainedLinks();
+  await service.renameSkill("foo", "renamed");
+  await expect(fs.realpath(path.join(global.path, "renamed"))).resolves.toBe(path.join(fixture.library, "renamed"));
+  await expect(fs.realpath(path.join(agent.path, "renamed"))).resolves.toBe(path.join(fixture.library, "renamed"));
+});
+
 it("changes library metadata and repoints eligible links without moving skill folders", async () => {
   await service.installFromGithub(install);
   const target = await addTarget("linked");

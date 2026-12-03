@@ -326,10 +326,14 @@ async function matchedTargetLinks(libraryDir, name, states) {
   return matches;
 }
 
+// Callers check every target's state before detaching any link. Re-checking here would break
+// chained links (agent -> ~/.agents/skills/<name> -> library): once the global link is gone the
+// agent link no longer resolves into the library. removeLink still refuses anything but the
+// same symlink that was checked.
 async function detachTargetLink(libraryDir, dir, name, removed) {
   const entry = path.join(dir, name);
   const link = await fs.readlink(entry);
-  await unlinkSkill(libraryDir, dir, name);
+  await removeLink(dir, name, link);
   removed.push({ entry, link });
 }
 
