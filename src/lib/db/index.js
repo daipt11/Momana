@@ -6,8 +6,14 @@ import { KEY_ACCESS_UNRESTRICTED } from "@/shared/constants/keyAccess.js";
 
 // Settings
 export {
-  getSettings, updateSettings, isCloudEnabled, getCloudUrl, exportSettings,
+  getSettings, updateSettings, isCloudEnabled, getCloudUrl, exportSettings, updateSkillsLibraryDir,
 } from "./repos/settingsRepo.js";
+
+export {
+  listSkillTargets, addSkillTarget, removeSkillTarget,
+  listSkillSources, getSkillSource, upsertSkillSource, deleteSkillSource, renameSkillSource, clearSkillSources,
+  getSkillSecret, setSkillSecret,
+} from "./repos/skillsRepo.js";
 
 // Provider connections
 export {

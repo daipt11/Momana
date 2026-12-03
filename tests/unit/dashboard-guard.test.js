@@ -306,3 +306,30 @@ describe("dashboard guard helpers", () => {
     expect(__test__.extractApiKey(apiRequest)).toBe("header-key");
   });
 });
+
+describe("dashboard guard Skills API access", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getSettings.mockResolvedValue({ requireLogin: false });
+    mocks.verifyDashboardAuthToken.mockResolvedValue(false);
+  });
+
+  it("requires a session even when dashboard login is optional", async () => {
+    const response = await proxy(request("/api/skills", { host: "router.example.com" }));
+    expect(response.status).toBe(401);
+  });
+
+  it("requires a dashboard session even when a CLI token was supplied", async () => {
+    mocks.getConsistentMachineId.mockResolvedValue("cli-token");
+    const response = await proxy(request("/api/skills/settings", { "x-9r-cli-token": "cli-token" }));
+    expect(response.status).toBe(401);
+  });
+
+  it("allows a logged-in remote session to use a Skills sub-route", async () => {
+    mocks.verifyDashboardAuthToken.mockResolvedValue(true);
+    const remote = request("/api/skills/settings", { host: "router.example.com" });
+    remote.cookies.get.mockReturnValue({ value: "session-fixture" });
+    await expect(proxy(remote)).resolves.toBe(mocks.nextResponse);
+    expect(mocks.verifyDashboardAuthToken).toHaveBeenCalledWith("session-fixture");
+  });
+});

@@ -3,7 +3,7 @@
 // pre-change safety backup in migrate.js: when the stored version is lower,
 // one lightweight DB backup is taken before applying schema changes. Forgetting
 // to bump only skips that backup — it does NOT break the additive auto-sync.
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const PRAGMA_SQL = `
 PRAGMA journal_mode = WAL;
@@ -29,6 +29,38 @@ export const TABLES = {
     columns: {
       id: "INTEGER PRIMARY KEY CHECK (id = 1)",
       data: "TEXT NOT NULL",
+    },
+  },
+  skillTargets: {
+    columns: {
+      id: "TEXT PRIMARY KEY",
+      name: "TEXT NOT NULL",
+      kind: "TEXT NOT NULL",
+      agentId: "TEXT",
+      path: "TEXT NOT NULL UNIQUE",
+      createdAt: "TEXT NOT NULL",
+    },
+  },
+  skillSources: {
+    columns: {
+      name: "TEXT PRIMARY KEY",
+      sourceType: "TEXT NOT NULL",
+      repo: "TEXT",
+      ref: "TEXT",
+      skillPath: "TEXT",
+      installedTreeSha: "TEXT",
+      installedCommit: "TEXT",
+      localHash: "TEXT",
+      remoteTreeSha: "TEXT",
+      checkedAt: "TEXT",
+      installedAt: "TEXT",
+      updatedAt: "TEXT",
+    },
+  },
+  skillSecrets: {
+    columns: {
+      key: "TEXT PRIMARY KEY",
+      value: "TEXT NOT NULL",
     },
   },
   providerConnections: {

@@ -50,6 +50,7 @@ const ALWAYS_PROTECTED = [
   "/api/oauth/minimax-code/lease",
   "/api/oauth/minimax-code-global/lease",
   "/api/provider-keys",
+  "/api/skills",
 ];
 
 // Require auth, but allow through if requireLogin is disabled
@@ -218,7 +219,8 @@ export async function proxy(request) {
 
   // Always protected - require valid JWT or local CLI token (machineId-based)
   if (ALWAYS_PROTECTED.some((p) => pathname.startsWith(p))) {
-    if (await hasValidCliToken(request) || await hasValidToken(request))
+    const requiresSession = pathname.startsWith("/api/skills");
+    if ((!requiresSession && await hasValidCliToken(request)) || await hasValidToken(request))
       return NextResponse.next();
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

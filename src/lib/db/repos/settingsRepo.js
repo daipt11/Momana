@@ -30,12 +30,14 @@ const DEFAULT_SETTINGS = {
   observabilityMaxJsonSize: 5,
   // Per-provider user header overrides applied at dispatch: { [providerId]: { headers: {..} } }
   providerOverrides: {},
+  skillsLibraryDir: "~/.agents/skills",
 };
 
-async function readRaw() {
-  const db = await getAdapter();
+function readSettingsRow(db) {
   const row = db.get(`SELECT data FROM settings WHERE id = 1`);
-  return row ? parseJson(row.data, {}) : {};
+  const settings = row ? parseJson(row.data, {}) : {};
+  if (settings && typeof settings === "object") delete settings.githubToken;
+  return settings;
 }
 
 // Merge raw settings with defaults; backward-compat for missing keys
@@ -60,24 +62,33 @@ export function mergeWithDefaults(raw) {
 }
 
 export async function getSettings() {
-  const raw = await readRaw();
-  return mergeWithDefaults(raw);
+  return mergeWithDefaults(readSettingsRow(await getAdapter()));
+}
+
+function mergeAndWriteSettings(db, updates) {
+  const next = { ...readSettingsRow(db), ...updates };
+  db.run(
+    `INSERT INTO settings(id, data) VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data`,
+    [stringifyJson(next)],
+  );
+  return next;
 }
 
 // Atomic read-merge-write inside transaction (prevents losing concurrent updates)
 export async function updateSettings(updates) {
   const db = await getAdapter();
-  let next;
-  db.transaction(function () {
-    const row = db.get(`SELECT data FROM settings WHERE id = 1`);
-    const current = row ? parseJson(row.data, {}) : {};
-    next = { ...current, ...updates };
-    db.run(
-      `INSERT INTO settings(id, data) VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data`,
-      [stringifyJson(next)],
-    );
+  const safeUpdates = { ...updates };
+  delete safeUpdates.skillsLibraryDir;
+  delete safeUpdates.githubToken;
+  return mergeWithDefaults(db.transaction(() => mergeAndWriteSettings(db, safeUpdates)));
+}
+
+export async function updateSkillsLibraryDir(dir, resetSources) {
+  const db = await getAdapter();
+  db.transaction(() => {
+    mergeAndWriteSettings(db, { skillsLibraryDir: dir });
+    if (resetSources) db.run("DELETE FROM skillSources");
   });
-  return mergeWithDefaults(next);
 }
 
 export async function isCloudEnabled() {
@@ -96,5 +107,5 @@ export async function getCloudUrl() {
 }
 
 export async function exportSettings() {
-  return await readRaw();
+  return readSettingsRow(await getAdapter());
 }
