@@ -134,15 +134,15 @@ export default function TargetsTab({ overview, presets, busy, run, onAdopt }) {
 
   return (
     <section aria-label="Targets" className="flex min-w-0 flex-col gap-6">
-      <Card title="Detected agents" padding="sm">
+      <Card title="Detected agents" padding="none" className="min-w-0 p-4 xl:p-6">
         {!detected.length ? (
           <p className="text-sm text-text-muted">{overview ? "No agent presets detected." : "Checking for agents…"}</p>
         ) : (
-          <ul className="divide-y divide-border-subtle border-t border-border">
+          <ul className="overflow-hidden rounded-lg bg-bg/65">
             {detected.map((preset) => {
               const target = targets.find(({ path }) => path === preset.path);
               return (
-                <li key={preset.id} className="flex items-center justify-between gap-3 py-2.5">
+                <li key={preset.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 even:bg-surface-2/50">
                   <div className="min-w-0 text-sm">
                     <p className="font-medium">{preset.name}</p>
                     <p className="break-all font-mono text-xs text-text-muted">{preset.path}</p>
@@ -176,12 +176,12 @@ export default function TargetsTab({ overview, presets, busy, run, onAdopt }) {
         const other = target.unmanaged.filter(({ hasSkill }) => !hasSkill);
         const broken = target.broken.filter((name) => !skills.some((skill) => skill.name === name));
         return (
-          <Card key={target.id} padding="sm" className="min-w-0">
+          <Card key={target.id} padding="none" className="min-w-0 p-4 xl:p-6">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="break-words font-heading text-lg font-semibold">{target.name}</h3>
-                  <Badge>{target.kind === "project" ? "Project" : "Agent"}</Badge>
+                  <Badge className="rounded-sm!">{target.kind === "project" ? "Project" : "Agent"}</Badge>
                 </div>
                 <p className="mt-1 break-all font-mono text-xs text-text-muted">{target.path}</p>
               </div>
@@ -196,16 +196,16 @@ export default function TargetsTab({ overview, presets, busy, run, onAdopt }) {
             ) : null}
             {!target.exists && <p className="mt-3 text-sm text-text-muted">This folder will be created when a skill is linked.</p>}
             {unmanaged.length > 0 && (
-              <div className="mt-4 border-t border-border pt-3">
-                <h4 className="text-sm font-medium">Unmanaged skills</h4>
-                <ul className="mt-1 divide-y divide-border-subtle">
+              <div className="mt-4 overflow-hidden rounded-lg bg-bg/65">
+                <h4 className="bg-surface-2 px-3 py-2 text-xs font-medium uppercase tracking-wide text-text-muted">Unmanaged skills</h4>
+                <ul>
                   {unmanaged.map((entry) => {
                     const inLibrary = skills.some(({ name }) => name === entry.name);
                     const symlink = entry.kind === "symlink";
                     return (
-                      <li key={entry.name} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                      <li key={entry.name} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 even:bg-surface-2/50">
                         <div className="min-w-0 text-sm">
-                          <p className="break-all font-medium">{entry.name} {inLibrary && <Badge variant="warning">Conflict</Badge>}</p>
+                          <p className="break-all font-medium">{entry.name} {inLibrary && <Badge variant="error" className="rounded-sm!">Conflict</Badge>}</p>
                           {entry.resolvedPath && <p className="break-all font-mono text-xs text-text-muted">{entry.resolvedPath}</p>}
                         </div>
                         <div className="flex flex-wrap gap-1.5">
