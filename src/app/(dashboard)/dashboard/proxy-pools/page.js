@@ -1,8 +1,42 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useRef } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, CardSkeleton, Input, Modal, Toggle, ConfirmModal, PageHeader } from "@/shared/components";
 import { useNotificationStore } from "@/store/notificationStore";
+
+const RELAYS = {
+  cloudflare: { label: "Cloudflare Workers", icon: "cloud", tier: "100,000 requests per day" },
+  vercel: { label: "Vercel", icon: "change_history", tier: "100GB bandwidth/month, 500K edge invocations" },
+  deno: { label: "Deno Deploy", icon: "bolt", tier: "1M requests and 100GiB outbound traffic per month" },
+  netlify: { label: "Netlify Edge", icon: "hub", tier: "125,000 function invocations and 100GB bandwidth per month" },
+};
+const PROXY_TYPE = { label: "Proxy", icon: "lan" };
+const DEPLOY_STEPS = ["Create an API token", "Paste token", "Deploy relay"];
+
+function RelayType({ type }) {
+  const relay = RELAYS[type] || PROXY_TYPE;
+  return (
+    <span className="flex items-center gap-1.5">
+      <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary-ink">{relay.icon}</span>
+      {relay.label}
+    </span>
+  );
+}
+
+function DeploySteps({ current = 1 }) {
+  return (
+    <ol aria-label="Relay deployment steps" className="flex flex-wrap gap-2">
+      {DEPLOY_STEPS.map((label, index) => (
+        <li key={label} aria-current={current === index + 1 ? "step" : undefined} className="flex items-center gap-2 rounded-md bg-field px-3 py-2 text-xs">
+          <span className={`grid size-5 place-items-center rounded-full font-semibold ${current === index + 1 ? "bg-primary text-on-primary" : "bg-surface-3 text-text-main"}`}>
+            {index + 1}
+          </span>
+          {label}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function getStatusVariant(status) {
   if (status === "active") return "success";
@@ -36,7 +70,7 @@ export default function ProxyPoolsPage() {
   const [showCloudflareModal, setShowCloudflareModal] = useState(false);
   const [showDenoModal, setShowDenoModal] = useState(false);
   const [showNetlifyModal, setShowNetlifyModal] = useState(false);
-  const [showRelayMenu, setShowRelayMenu] = useState(false);
+  const [showRelayMenu, setShowRelayMenu] = useState(true);
   const [editingProxyPool, setEditingProxyPool] = useState(null);
   const [formData, setFormData] = useState(normalizeFormData());
   const [batchImportText, setBatchImportText] = useState("");
@@ -53,20 +87,7 @@ export default function ProxyPoolsPage() {
   const [healthProgress, setHealthProgress] = useState({ current: 0, total: 0 });
   const [bulkBusy, setBulkBusy] = useState(false);
   const [confirmState, setConfirmState] = useState(null);
-  const relayMenuRef = useRef(null);
   const notify = useNotificationStore();
-
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (relayMenuRef.current && !relayMenuRef.current.contains(e.target)) {
-        setShowRelayMenu(false);
-      }
-    };
-    if (showRelayMenu) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [showRelayMenu]);
 
   const fetchProxyPools = useCallback(async () => {
     try {
@@ -599,6 +620,7 @@ export default function ProxyPoolsPage() {
     () => proxyPools.filter((pool) => pool.isActive === true).length,
     [proxyPools]
   );
+  const unhealthyCount = proxyPools.filter((pool) => pool.testStatus === "error").length;
 
   if (loading) {
     return (
@@ -613,21 +635,34 @@ export default function ProxyPoolsPage() {
     <div className="min-w-0">
       <PageHeader
         title="Proxy Pools"
-        subtitle="Route upstream traffic through proxies and relays."
+        subtitle="Route upstream traffic through relays for IP diversity."
         actions={(
           <>
-            <Button variant="secondary" icon="upload" onClick={openBatchImportModal}>
+            <Button size="lg" variant="secondary" icon="upload_file" onClick={openBatchImportModal}>
               Batch Import
             </Button>
-            <Button variant="primary" icon="add" onClick={openCreateModal}>
+            <Button size="lg" variant="primary" icon="add" onClick={openCreateModal}>
               Add Proxy Pool
             </Button>
           </>
         )}
       />
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-4 sm:px-6">
+        <p className="flex items-center gap-2 text-sm text-text-muted">
+          <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-primary-ink">info</span>
+          Inactive pools are ignored by runtime resolution.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Badge variant="success" dot>{activeCount} Active</Badge>
+          <Badge variant={unhealthyCount ? "danger" : "neutral"} dot>{unhealthyCount} Unhealthy</Badge>
+        </div>
+      </div>
       <Card padding="none" className="mb-6 min-w-0 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-4 py-4 sm:px-6">
-          <h2 className="font-heading text-xl font-semibold">Configured Proxy Pools</h2>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-surface-2 px-4 py-4 sm:px-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id="configured-relays" className="font-heading text-xl font-semibold">Configured Relays</h2>
+            <Badge variant="neutral">{proxyPools.length} {proxyPools.length === 1 ? "pool" : "pools"}</Badge>
+          </div>
           <div className="flex flex-wrap items-center gap-2.5">
             {proxyPools.length > 0 && (
               <label className="mr-1 flex cursor-pointer items-center gap-1.5 text-xs text-text-muted select-none">
@@ -640,8 +675,6 @@ export default function ProxyPoolsPage() {
                 <span>{allSelected ? "Unselect all" : "Select all"}</span>
               </label>
             )}
-            <Badge variant="default" size="md">Total: {proxyPools.length}</Badge>
-            <Badge variant="success" size="md">Active: {activeCount}</Badge>
             {proxyPools.length > 0 && (
               <Button
                 size="sm"
@@ -695,8 +728,8 @@ export default function ProxyPoolsPage() {
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px] text-left text-sm">
+          <div role="region" aria-labelledby="configured-relays" tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
+            <table aria-labelledby="configured-relays" className="w-full min-w-[820px] text-left text-sm">
               <thead className="bg-field text-xs font-semibold uppercase tracking-wide text-text-muted">
                 <tr className="[&>th]:px-3 [&>th]:py-3">
                   <th scope="col"><span className="sr-only">Select pool</span></th>
@@ -711,7 +744,7 @@ export default function ProxyPoolsPage() {
               </thead>
               <tbody className="divide-y divide-border">
                 {proxyPools.map((pool) => (
-                  <tr key={pool.id} className="transition-colors hover:bg-surface-2 [&>td]:px-3 [&>td]:py-4">
+                  <tr key={pool.id} className={`transition-colors hover:bg-surface-2 [&>td]:px-3 [&>td]:py-4 ${pool.testStatus === "error" ? "bg-danger/5" : ""}`}>
                     <td>
                       <input
                         type="checkbox"
@@ -722,15 +755,9 @@ export default function ProxyPoolsPage() {
                       />
                     </td>
                     <td className="min-w-32 break-all font-semibold">{pool.name}</td>
-                    <td className="text-text-muted">
-                      {pool.type === "vercel" && <Badge variant="neutral">vercel relay</Badge>}
-                      {pool.type === "cloudflare" && <Badge variant="neutral">cloudflare relay</Badge>}
-                      {pool.type === "deno" && <Badge variant="neutral">deno relay</Badge>}
-                      {pool.type === "netlify" && <Badge variant="neutral">netlify relay</Badge>}
-                      {(!pool.type || pool.type === "http") && <Badge variant="neutral">Proxy</Badge>}
-                    </td>
+                    <td className="text-text-muted"><RelayType type={pool.type} /></td>
                     <td className="min-w-36 max-w-64">
-                      <code className="block break-all rounded-md bg-field px-2 py-1 text-xs text-primary-ink">{pool.proxyUrl}</code>
+                      <code title={pool.proxyUrl} className="block max-w-44 truncate rounded-md bg-field px-2 py-1 text-xs text-primary-ink">{pool.proxyUrl}</code>
                       {pool.noProxy ? (
                         <p className="mt-1 break-all text-xs text-text-muted">No proxy: <span className="font-mono">{pool.noProxy}</span></p>
                       ) : null}
@@ -751,8 +778,8 @@ export default function ProxyPoolsPage() {
                           size="sm"
                           checked={pool.isActive === true}
                           onChange={() => handleToggleActive(pool)}
-                          aria-label={`${pool.isActive ? "Disable" : "Enable"} ${pool.name}`}
-                          title={pool.isActive ? "Disable" : "Enable"}
+                          label={<span className="sr-only">{`${pool.name} active`}</span>}
+                          className="gap-0"
                         />
                         <Badge variant={pool.isActive ? "success" : "default"} size="md">
                           {pool.isActive ? "active" : "inactive"}
@@ -805,67 +832,44 @@ export default function ProxyPoolsPage() {
       </Card>
 
       <Card padding="none" className="p-4 sm:p-6">
-        <div className="relative" ref={relayMenuRef}>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="font-heading text-xl font-semibold">Deploy a relay</h2>
+            <p className="mt-1 text-sm text-text-muted">Set up a serverless relay on your preferred platform.</p>
+          </div>
+          <DeploySteps />
           <Button
-            variant="secondary"
-            icon="rocket_launch"
+            size="sm"
+            variant="ghost"
+            icon={showRelayMenu ? "expand_less" : "expand_more"}
+            aria-controls="relay-platforms"
             aria-expanded={showRelayMenu}
             onClick={() => setShowRelayMenu(!showRelayMenu)}
           >
-            Deploy Relay
-            <span className="material-symbols-outlined ml-1 text-[16px]">
-              {showRelayMenu ? "expand_less" : "expand_more"}
-            </span>
+            {showRelayMenu ? "Hide platforms" : "Show platforms"}
           </Button>
-
-          {showRelayMenu && (
-            <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-              <button
-                type="button"
-                onClick={() => {
-                  openCloudflareModal();
-                  setShowRelayMenu(false);
-                }}
-                className="flex w-full items-center gap-2 rounded-lg border border-border bg-field p-4 text-left text-sm font-medium text-text-main transition-colors hover:border-primary hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-focus cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[16px] text-text-muted">cloud</span>
-                Cloudflare Relay
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  openVercelModal();
-                  setShowRelayMenu(false);
-                }}
-                className="flex w-full items-center gap-2 rounded-lg border border-border bg-field p-4 text-left text-sm font-medium text-text-main transition-colors hover:border-primary hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-focus cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[16px] text-text-muted">cloud_upload</span>
-                Vercel Relay
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  openDenoModal();
-                  setShowRelayMenu(false);
-                }}
-                className="flex w-full items-center gap-2 rounded-lg border border-border bg-field p-4 text-left text-sm font-medium text-text-main transition-colors hover:border-primary hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-focus cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[16px] text-text-muted">terminal</span>
-                Deno Relay
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  openNetlifyModal();
-                  setShowRelayMenu(false);
-                }}
-                className="flex w-full items-center gap-2 rounded-lg border border-border bg-field p-4 text-left text-sm font-medium text-text-main transition-colors hover:border-primary hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-focus cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[16px] text-text-muted">deployed_code</span>
-                Netlify Relay
-              </button>
-            </div>
-          )}
+        </div>
+        <div id="relay-platforms" hidden={!showRelayMenu} className={showRelayMenu ? "mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" : undefined}>
+          {Object.entries({
+            cloudflare: openCloudflareModal,
+            vercel: openVercelModal,
+            deno: openDenoModal,
+            netlify: openNetlifyModal,
+          }).map(([type, openModal]) => (
+            <button
+              key={type}
+              type="button"
+              onClick={openModal}
+              className="flex flex-col items-start rounded-lg border border-border bg-field p-4 text-left transition-colors hover:border-primary hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-primary cursor-pointer"
+            >
+              <span aria-hidden="true" className="mb-4 flex w-full items-center justify-between text-text-muted">
+                <span className="material-symbols-outlined rounded-md bg-surface-3 p-2 text-[20px] text-primary-ink">{RELAYS[type].icon}</span>
+                <span className="material-symbols-outlined text-[18px]">arrow_outward</span>
+              </span>
+              <span className="block font-semibold">{RELAYS[type].label}</span>
+              <span className="mt-1 block text-xs leading-relaxed text-text-muted">Free tier: {RELAYS[type].tier}</span>
+            </button>
+          ))}
         </div>
       </Card>
 
@@ -907,6 +911,7 @@ export default function ProxyPoolsPage() {
         size="lg"
       >
         <div className="flex flex-col gap-4">
+          <DeploySteps current={vercelForm.vercelToken.trim() ? 3 : 2} />
           <div className="rounded-xl bg-surface-2 border border-border p-4 flex flex-col gap-1.5">
             <p className="text-sm font-semibold text-text-main">What is Vercel Relay?</p>
             <p className="text-xs text-text-muted">
@@ -957,6 +962,7 @@ export default function ProxyPoolsPage() {
         size="lg"
       >
         <div className="flex flex-col gap-4">
+          <DeploySteps current={cloudflareForm.apiToken.trim() && cloudflareForm.accountId.trim() ? 3 : 2} />
           <div className="rounded-xl bg-surface-2 border border-border p-4 flex flex-col gap-1.5">
             <p className="text-sm font-semibold text-text-main">What is Cloudflare Relay?</p>
             <p className="text-xs text-text-muted">
@@ -1023,6 +1029,7 @@ export default function ProxyPoolsPage() {
         size="lg"
       >
         <div className="flex flex-col gap-4">
+          <DeploySteps current={denoForm.denoToken.trim() && denoForm.orgDomain.trim() ? 3 : 2} />
           <div className="rounded-xl bg-surface-2 border border-border p-4 flex flex-col gap-1.5">
             <p className="text-sm font-semibold text-text-main">What is Deno Relay?</p>
             <p className="text-xs text-text-muted">
@@ -1089,6 +1096,7 @@ export default function ProxyPoolsPage() {
         size="lg"
       >
         <div className="flex flex-col gap-4">
+          <DeploySteps current={netlifyForm.netlifyToken.trim() ? 3 : 2} />
           <div className="rounded-xl bg-surface-2 border border-border p-4 flex flex-col gap-1.5">
             <p className="text-sm font-semibold text-text-main">What is Netlify Relay?</p>
             <p className="text-xs text-text-muted">

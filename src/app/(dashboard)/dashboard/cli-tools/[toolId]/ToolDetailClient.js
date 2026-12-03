@@ -133,7 +133,6 @@ export default function ToolDetailClient({ toolId, machineId }) {
     const commonProps = {
       tool,
       isExpanded: true,
-      onToggle: () => {},
       baseUrl: getBaseUrl(),
       apiKeys,
       tunnelEnabled,
@@ -178,7 +177,7 @@ export default function ToolDetailClient({ toolId, machineId }) {
   }
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <Link href="/dashboard/cli-tools" className="inline-flex w-fit items-center gap-2 text-sm font-medium text-text-muted transition-colors hover:text-primary-ink">
         <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span>
         Back to CLI Tools

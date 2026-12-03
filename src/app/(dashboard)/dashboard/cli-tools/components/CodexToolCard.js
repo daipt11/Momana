@@ -9,8 +9,10 @@ import ApiKeySelect from "./ApiKeySelect";
 import { matchKnownEndpoint } from "./cliEndpointMatch";
 import { rememberEndpoint } from "./cliEndpointPresets";
 import { getCurrentCodexProviderSettings, deriveProfileNameFromModel } from "./codexConfig";
+import ToolConfigLayout, { previewKey } from "./ToolConfigLayout";
+import ToolInstallationGuide from "./ToolInstallationGuide";
 
-export default function CodexToolCard({ tool, isExpanded, onToggle, baseUrl, apiKeys, activeProviders, cloudEnabled, initialStatus, tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl }) {
+export default function CodexToolCard({ tool, isExpanded, baseUrl, apiKeys, activeProviders, cloudEnabled, initialStatus, tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl }) {
   const [codexStatus, setCodexStatus] = useState(initialStatus || null);
   const [checkingCodex, setCheckingCodex] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -255,10 +257,10 @@ export default function CodexToolCard({ tool, isExpanded, onToggle, baseUrl, api
     setModalOpen(false);
   };
 
-  const getManualConfigs = () => {
-    const keyToUse = (selectedApiKey && selectedApiKey.trim())
+  const getManualConfigs = (keyOverride) => {
+    const keyToUse = keyOverride ?? ((selectedApiKey && selectedApiKey.trim())
       ? selectedApiKey
-      : (!cloudEnabled ? "sk_momana" : "<API_KEY_FROM_DASHBOARD>");
+      : (!cloudEnabled ? "sk_momana" : "<API_KEY_FROM_DASHBOARD>"));
 
     const effectiveSubagentModel = subagentModel || selectedModel;
 
@@ -288,14 +290,14 @@ default_subagent_model = "${effectiveSubagentModel}"
 
   return (
     <Card padding="none" className="min-w-0 p-4 text-sm tabular-nums sm:p-6">
-      <div className="flex items-start justify-between gap-3 hover:cursor-pointer sm:items-center" onClick={onToggle}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-2">
             <Image src="/providers/codex.png" alt={tool.name} width={32} height={32} className="size-8 object-contain rounded-lg" sizes="32px" onError={(e) => { e.target.style.display = "none"; }} loading="lazy" decoding="async" />
           </div>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h1 className="break-words font-heading text-[28px] leading-tight font-bold sm:text-[32px]">{tool.name}</h1>
+              <h1 className="break-words font-heading text-2xl font-bold">{tool.name} Configuration</h1>
               {configStatus === "configured" && <Badge variant="success">Connected</Badge>}
               {configStatus === "not_configured" && <Badge variant="warning">Not configured</Badge>}
               {configStatus === "other" && <Badge variant="neutral">Other</Badge>}
@@ -303,11 +305,13 @@ default_subagent_model = "${effectiveSubagentModel}"
             <p className="mt-2 break-words text-sm text-text-muted">{tool.description}</p>
           </div>
         </div>
-        <span className={`material-symbols-outlined text-text-muted text-[18px] transition-transform ${isExpanded ? "rotate-180" : ""}`}>expand_more</span>
+        {isExpanded && !checkingCodex && codexStatus?.installed && (
+          <Button icon="check" onClick={handleApplySettings} disabled={(!selectedApiKey && (cloudEnabled && apiKeys.length > 0)) || !selectedModel} loading={applying}>Apply Changes</Button>
+        )}
       </div>
 
       {isExpanded && (
-        <div className="mt-6 flex min-w-0 flex-col gap-4 border-t border-border pt-6">
+        <ToolConfigLayout className="mt-6 border-t border-border pt-6" configs={!checkingCodex && codexStatus ? getManualConfigs(previewKey(selectedApiKey)) : []}>
           {checkingCodex && (
             <div className="flex items-center gap-2 text-text-muted">
               <span className="material-symbols-outlined animate-spin text-[16px] text-text-muted">progress_activity</span>
@@ -339,19 +343,7 @@ default_subagent_model = "${effectiveSubagentModel}"
               {showInstallGuide && (
                 <div className="rounded-xl border border-border bg-surface-2 p-4">
                   <h4 className="mb-4 font-heading text-lg font-semibold">Installation Guide</h4>
-                  <div className="space-y-3 text-sm">
-                    <div>
-                      <p className="text-text-muted mb-1">macOS / Linux / Windows:</p>
-                      <code className="block max-w-full overflow-x-auto whitespace-nowrap rounded-lg border border-border bg-bg p-3 font-mono text-xs">npm install -g @openai/codex</code>
-                    </div>
-                    <p className="text-text-muted">After installation, run <code className="px-1 font-mono bg-surface-2 border border-border rounded-md">codex</code> to verify.</p>
-                    <div className="pt-2 border-t border-border">
-                      <p className="text-text-muted text-xs">
-                        Codex reads custom providers from <code className="px-1 font-mono bg-surface-2 border border-border rounded-md">~/.codex/config.toml</code>.
-                        Click &quot;Apply&quot; to auto-configure.
-                      </p>
-                    </div>
-                  </div>
+                  <ToolInstallationGuide tool={tool} />
                 </div>
               )}
             </div>
@@ -447,9 +439,6 @@ default_subagent_model = "${effectiveSubagentModel}"
               )}
 
               <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
-                <Button variant="primary" size="sm" onClick={handleApplySettings} disabled={(!selectedApiKey && (cloudEnabled && apiKeys.length > 0)) || !selectedModel} loading={applying}>
-                  <span className="material-symbols-outlined text-[16px] mr-1">save</span>Apply
-                </Button>
                 <Button variant="outline" size="sm" onClick={handleResetSettings} disabled={restoring} loading={restoring}>
                   <span className="material-symbols-outlined text-[16px] mr-1 text-text-muted">restore</span>Reset
                 </Button>
@@ -601,7 +590,7 @@ default_subagent_model = "${effectiveSubagentModel}"
               </div>
             </>
           )}
-        </div>
+        </ToolConfigLayout>
       )}
 
       {modalOpen && (

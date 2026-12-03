@@ -6,6 +6,8 @@ import Image from "next/image";
 import BaseUrlSelect from "./BaseUrlSelect";
 import { rememberEndpoint } from "./cliEndpointPresets";
 import ApiKeySelect from "./ApiKeySelect";
+import ToolConfigLayout, { previewKey } from "./ToolConfigLayout";
+import ToolInstallationGuide from "./ToolInstallationGuide";
 
 const ENDPOINT = "/api/cli-tools/cowork-settings";
 
@@ -19,7 +21,6 @@ const ensureV1 = (url) => {
 export default function CoworkToolCard({
   tool,
   isExpanded,
-  onToggle,
   baseUrl,
   apiKeys,
   activeProviders,
@@ -230,10 +231,10 @@ export default function CoworkToolCard({
     setPlugins(plugins.filter((p) => p.name !== name));
   };
 
-  const getManualConfigs = () => {
-    const keyToUse = (selectedApiKey && selectedApiKey.trim())
+  const getManualConfigs = (keyOverride) => {
+    const keyToUse = keyOverride ?? ((selectedApiKey && selectedApiKey.trim())
       ? selectedApiKey
-      : (!cloudEnabled ? "sk_momana" : "<API_KEY_FROM_DASHBOARD>");
+      : (!cloudEnabled ? "sk_momana" : "<API_KEY_FROM_DASHBOARD>"));
 
     const modelsToShow = selectedModels.length > 0 ? selectedModels : ["provider/model-id"];
     const cfg = {
@@ -251,14 +252,14 @@ export default function CoworkToolCard({
 
   return (
     <Card padding="none" className="min-w-0 p-4 text-sm tabular-nums sm:p-6">
-      <div className="flex items-start justify-between gap-3 hover:cursor-pointer sm:items-center" onClick={onToggle}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-2">
             <Image src={tool.image} alt={tool.name} width={32} height={32} className="size-8 object-contain rounded-lg" sizes="32px" onError={(e) => { e.target.style.display = "none"; }} loading="lazy" decoding="async" />
           </div>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h1 className="break-words font-heading text-[28px] leading-tight font-bold sm:text-[32px]">{tool.name}</h1>
+              <h1 className="break-words font-heading text-2xl font-bold">{tool.name} Configuration</h1>
               {configStatus === "configured" && <Badge variant="success">Connected</Badge>}
               {configStatus === "not_configured" && <Badge variant="warning">Not configured</Badge>}
               {configStatus === "other" && <Badge variant="neutral">Other</Badge>}
@@ -266,11 +267,13 @@ export default function CoworkToolCard({
             <p className="mt-2 break-words text-sm text-text-muted">{tool.description}</p>
           </div>
         </div>
-        <span className={`material-symbols-outlined text-text-muted text-[18px] transition-transform ${isExpanded ? "rotate-180" : ""}`}>expand_more</span>
+        {isExpanded && !checking && status?.installed && (
+          <Button icon="check" onClick={handleApply} disabled={selectedModels.length === 0} loading={applying}>Apply Changes</Button>
+        )}
       </div>
 
       {isExpanded && (
-        <div className="mt-6 flex min-w-0 flex-col gap-4 border-t border-border pt-6">
+        <ToolConfigLayout className="mt-6 border-t border-border pt-6" configs={!checking && status ? getManualConfigs(previewKey(selectedApiKey)) : []}>
           {checking && (
             <div className="flex items-center gap-2 text-text-muted">
               <span className="material-symbols-outlined animate-spin text-[16px] text-text-muted">progress_activity</span>
@@ -282,9 +285,9 @@ export default function CoworkToolCard({
             <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-2 p-4">
               <div className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-warning text-[16px]">warning</span>
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <p className="font-medium text-text-main">Claude Desktop (Cowork mode) not detected</p>
-                  <p className="text-sm text-text-muted">Open Claude Desktop → Help → Troubleshooting → Enable Developer mode → Configure third-party inference, then return here.</p>
+                  <ToolInstallationGuide tool={tool} />
                 </div>
               </div>
               <div className="pl-9">
@@ -390,12 +393,12 @@ export default function CoworkToolCard({
                       <div className="px-2 py-1.5 bg-field rounded-md border border-border text-xs text-text-muted">No MCPs added</div>
                     )}
                     {/* Actions row */}
-                    <div className="flex items-center gap-2 mt-0.5">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2">
                       <button onClick={() => setMarketplaceOpen(true)} className="px-2 py-1 rounded-md border text-xs bg-surface border-border text-text-main hover:bg-surface-2 cursor-pointer whitespace-nowrap">
                         + Browse
                       </button>
                       <button onClick={() => { setAddMcpForm({ name: "", url: "" }); setAddMcpOpen(true); }} className="px-2 py-1 rounded-md border text-xs bg-surface border-border text-text-muted hover:border-primary hover:text-primary cursor-pointer whitespace-nowrap">
-                        + Custom
+                        + Add custom MCP
                       </button>
                       <a href="https://mcp.so" target="_blank" rel="noopener noreferrer" className="text-xs text-text-muted hover:text-primary underline ml-auto">Find MCPs →</a>
                     </div>
@@ -498,9 +501,6 @@ export default function CoworkToolCard({
               )}
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                <Button variant="primary" size="sm" onClick={handleApply} disabled={selectedModels.length === 0} loading={applying} className="w-full sm:w-auto">
-                  <span className="material-symbols-outlined text-[16px] mr-1">save</span>Apply
-                </Button>
                 <Button variant="outline" size="sm" onClick={handleReset} disabled={!status.hasMomana} loading={restoring} className="w-full sm:w-auto">
                   <span className="material-symbols-outlined text-[16px] mr-1 text-text-muted">restore</span>Reset
                 </Button>
@@ -510,7 +510,7 @@ export default function CoworkToolCard({
               </div>
             </>
           )}
-        </div>
+        </ToolConfigLayout>
       )}
 
       <ManualConfigModal

@@ -8,6 +8,8 @@ import { rememberEndpoint, readPresets } from "./cliEndpointPresets";
 import ApiKeySelect from "./ApiKeySelect";
 import { matchKnownEndpoint } from "./cliEndpointMatch";
 import { CLI_TOOLS } from "@/shared/constants/cliTools";
+import ToolConfigLayout, { previewKey } from "./ToolConfigLayout";
+import ToolInstallationGuide from "./ToolInstallationGuide";
 
 const ENDPOINT = "/api/cli-tools/hermes-settings";
 const HERMES_ROLES = CLI_TOOLS.hermes?.roles || [];
@@ -15,7 +17,6 @@ const HERMES_ROLES = CLI_TOOLS.hermes?.roles || [];
 export default function HermesToolCard({
   tool,
   isExpanded,
-  onToggle,
   baseUrl,
   hasActiveProviders,
   apiKeys,
@@ -337,10 +338,10 @@ export default function HermesToolCard({
     setModalOpen(true);
   };
 
-  const getManualConfigs = () => {
-    const keyToUse = (selectedApiKey && selectedApiKey.trim())
+  const getManualConfigs = (keyOverride) => {
+    const keyToUse = keyOverride ?? ((selectedApiKey && selectedApiKey.trim())
       ? selectedApiKey
-      : (!cloudEnabled ? "sk_momana" : "<API_KEY_FROM_DASHBOARD>");
+      : (!cloudEnabled ? "sk_momana" : "<API_KEY_FROM_DASHBOARD>"));
 
     const base = getEffectiveBaseUrl();
     const homeDir = activeProfile === "default" ? "~/.hermes" : `~/.hermes/profiles/${activeProfile}`;
@@ -368,14 +369,14 @@ export default function HermesToolCard({
 
   return (
     <Card padding="none" className="min-w-0 p-4 text-sm tabular-nums sm:p-6">
-      <div className="flex items-start justify-between gap-3 hover:cursor-pointer sm:items-center" onClick={onToggle}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-2">
             <Image src="/providers/hermes.png" alt={tool.name} width={32} height={32} className="size-8 object-contain rounded-lg" sizes="32px" onError={(e) => { e.target.style.display = "none"; }} loading="lazy" decoding="async" />
           </div>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h1 className="break-words font-heading text-[28px] leading-tight font-bold sm:text-[32px]">{tool.name}</h1>
+              <h1 className="break-words font-heading text-2xl font-bold">{tool.name} Configuration</h1>
               {configStatus === "configured" && <Badge variant="success">Connected</Badge>}
               {configStatus === "not_configured" && <Badge variant="warning">Not configured</Badge>}
               {configStatus === "other" && <Badge variant="neutral">Other</Badge>}
@@ -386,11 +387,13 @@ export default function HermesToolCard({
             <p className="mt-2 break-words text-sm text-text-muted">{tool.description}</p>
           </div>
         </div>
-        <span className={`material-symbols-outlined text-text-muted text-[18px] transition-transform ${isExpanded ? "rotate-180" : ""}`}>expand_more</span>
+        {isExpanded && !checking && hermesStatus?.installed && (
+          <Button icon="check" onClick={handleApply} disabled={!selectedModel || (audioEnabled && !sttModel.trim())} title={audioEnabled && !sttModel.trim() ? "Select an STT model first" : undefined} loading={applying}>Apply Changes</Button>
+        )}
       </div>
 
       {isExpanded && (
-        <div className="mt-6 flex min-w-0 flex-col gap-4 border-t border-border pt-6">
+        <ToolConfigLayout className="mt-6 border-t border-border pt-6" configs={!checking && hermesStatus ? getManualConfigs(previewKey(selectedApiKey)) : []}>
           {checking && (
             <div className="flex items-center gap-2 text-text-muted">
               <span className="material-symbols-outlined animate-spin text-[16px] text-text-muted">progress_activity</span>
@@ -405,7 +408,7 @@ export default function HermesToolCard({
                   <span className="material-symbols-outlined text-warning text-[16px]">warning</span>
                   <div className="min-w-0 flex-1">
                     <p className="font-medium text-text-main">Hermes Agent not detected locally</p>
-                    <p className="text-sm text-text-muted">Install: <code className="mt-2 block max-w-full overflow-x-auto whitespace-nowrap rounded-lg border border-border bg-bg p-3 font-mono text-xs">curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash</code></p>
+                    <ToolInstallationGuide tool={tool} />
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 sm:pl-9">
@@ -584,9 +587,6 @@ export default function HermesToolCard({
               )}
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                <Button variant="primary" size="sm" onClick={handleApply} disabled={!selectedModel || (audioEnabled && !sttModel.trim())} title={audioEnabled && !sttModel.trim() ? "Select an STT model first" : undefined} loading={applying} className="w-full sm:w-auto">
-                  <span className="material-symbols-outlined text-[16px] mr-1">save</span>Apply
-                </Button>
                 {profiles.length > 1 && (
                   <Button
                     variant="secondary"
@@ -608,7 +608,7 @@ export default function HermesToolCard({
               </div>
             </>
           )}
-        </div>
+        </ToolConfigLayout>
       )}
 
       {modalOpen && (

@@ -41,29 +41,40 @@ function MetaBadge({ label, value, variant = "default" }) {
   return (
     <Badge variant={variant} size="md" className="h-auto! min-h-6 max-w-full py-1 text-xs">
       <span className="text-text-muted font-sans text-xs">{label}:</span>
-      {isMono ? <code className="min-w-0 break-all font-mono">{value}</code> : <span>{value}</span>}
+      {isMono ? <code className="min-w-0 break-all font-mono">{value || "Not detected"}</code> : <span>{value || "Not detected"}</span>}
     </Badge>
+  );
+}
+
+function StagePicker({ stages, active, onChange, label }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1">
+      {stages.map(([id, name]) => (
+        <Button key={id} size="sm" variant={id === active ? "primary" : "ghost"} aria-pressed={id === active} onClick={() => onChange(id)}>
+          {name}
+        </Button>
+      ))}
+    </div>
   );
 }
 
 export default function TranslatorPage() {
   const { isDark } = useTheme();
   const [contents, setContents] = useState({});
-  const [expanded, setExpanded] = useState({ 1: true });
+  const [clientStep, setClientStep] = useState(1);
+  const [responseStep, setResponseStep] = useState(5);
+  const [collapsed, setCollapsed] = useState({});
   const [loading, setLoading] = useState({});
   // Detected from step 1: { provider, model, sourceFormat, targetFormat }
   const [meta, setMeta] = useState(null);
 
   const setLoad = (key, val) => setLoading(prev => ({ ...prev, [key]: val }));
   const setContent = (id, val) => setContents(prev => ({ ...prev, [id]: val }));
-  const toggle = (id) => setExpanded(prev => ({ ...prev, [id]: !prev[id] }));
-
-  const openNext = (nextId) => setExpanded(prev => {
-    const next = {};
-    STEPS.forEach(s => { next[s.id] = false; });
-    next[nextId] = true;
-    return next;
-  });
+  const openNext = (nextId) => {
+    if (nextId === 5) setResponseStep(5);
+    setCollapsed((prev) => ({ ...prev, [nextId]: false }));
+    document.getElementById(`translator-stage-${nextId}`)?.scrollIntoView({ block: "nearest" });
+  };
 
   // Load file from logs/translator/
   const handleLoad = async (stepId) => {
@@ -222,12 +233,86 @@ export default function TranslatorPage() {
     } catch { /* not JSON, skip */ }
   };
 
-  // Render action button per step
-  const getAction = (stepId) => {
-    if (stepId === 1) return <Button size="sm" variant="primary" iconRight="arrow_forward" loading={loading["toOpenAI"]} onClick={handleToOpenAI}>To OpenAI</Button>;
-    if (stepId === 3) return <Button size="sm" variant="primary" iconRight="arrow_forward" loading={loading["toTarget"]} onClick={handleToTarget}>To Target</Button>;
-    if (stepId === 4) return <Button size="sm" variant="primary" icon="send" loading={loading["send"]} onClick={handleSend}>Send</Button>;
-    return null;
+  const loadButton = (stepId, label = "Load", panelId = stepId) => (
+    <Button
+      size="sm"
+      variant="secondary"
+      icon="folder_open"
+      loading={loading[`load-${stepId}`]}
+      onClick={() => {
+        if (stepId === 1) setClientStep(1);
+        setCollapsed((prev) => ({ ...prev, [panelId]: false }));
+        handleLoad(stepId);
+      }}
+    >
+      {label}
+    </Button>
+  );
+
+  const renderPanel = ({ id, stepId, title, format, tabs, action, height = "400px" }) => {
+    const step = STEPS[stepId - 1];
+    const content = contents[stepId] || "";
+    const isCopied = copied === `translator-step-${stepId}`;
+    const isCollapsed = Boolean(collapsed[id]);
+
+    return (
+      <section id={`translator-stage-${id}`} aria-label={title} className="min-w-0 scroll-mt-20">
+        <Card padding="none" className="min-w-0 overflow-hidden">
+          <div className="flex min-h-12 flex-wrap items-center gap-2 border-b border-border bg-surface-2 px-4 py-2">
+            <h2 className="text-sm font-semibold">{title}</h2>
+            <Badge variant={format ? "primary" : "neutral"}>{format || (step.lang === "json" ? "JSON" : "Text")}</Badge>
+            {id === 5 && tabs}
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              icon={isCopied ? "check" : "content_copy"}
+              onClick={() => handleCopy(stepId)}
+              disabled={!content}
+              aria-label={`Copy ${step.label} payload`}
+              title={isCopied ? "Copied" : `Copy ${step.label} payload`}
+              className="ml-auto"
+            />
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              icon={isCollapsed ? "expand_more" : "expand_less"}
+              aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${title} editor`}
+              aria-expanded={!isCollapsed}
+              aria-controls={`translator-editor-${id}`}
+              onClick={() => setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }))}
+            />
+          </div>
+          <div id={`translator-editor-${id}`} hidden={isCollapsed} className="translator-editor min-w-0 overflow-hidden bg-field">
+            {!isCollapsed && (
+              <Editor
+                key={stepId}
+                height={height}
+                defaultLanguage={step.lang === "text" ? "plaintext" : "json"}
+                value={content}
+                onChange={(v) => {
+                  setContent(stepId, v || "");
+                  if (stepId === 1) detectMeta(v || "");
+                }}
+                theme={isDark ? "vs-dark" : "vs"}
+                options={{ ...EDITOR_OPTIONS, ariaLabel: `${step.label} editor` }}
+              />
+            )}
+          </div>
+          {id === 1 && <div className="border-t border-border px-3 py-2">{tabs}</div>}
+          <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2">
+            {stepId !== 1 && loadButton(stepId, "Load", id)}
+            <Button size="sm" variant="secondary" icon="data_object" onClick={() => handleFormat(stepId)}>Format</Button>
+            {action}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-3 text-xs text-text-muted">
+            <code className="min-w-0 break-all font-mono" title={step.desc}>{step.file}</code>
+            {content && <span className="tabular-nums">({content.length} chars)</span>}
+          </div>
+        </Card>
+      </section>
+    );
   };
 
   return (
@@ -236,99 +321,45 @@ export default function TranslatorPage() {
         title="Translator"
         subtitle="Inspect, edit, and replay each payload transformation stage between the client and provider."
       />
-      {meta && (
-        <Card padding="none" className="mb-6 p-4">
-          <div className="flex min-w-0 flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
-            <MetaBadge label="src" value={meta.sourceFormat} variant="info" />
-            <span className="material-symbols-outlined text-text-muted text-[16px]">arrow_forward</span>
-            <MetaBadge label="dst" value={meta.targetFormat} variant="warning" />
-            <MetaBadge label="provider" value={meta.provider} variant="success" />
-            <MetaBadge label="model" value={meta.model} variant="neutral" />
-          </div>
-        </Card>
-      )}
+      <Card padding="none" className="mb-6 space-y-4 p-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
+          <MetaBadge label="src" value={meta?.sourceFormat} variant="info" />
+          <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary-ink">arrow_forward</span>
+          <MetaBadge label="dst" value={meta?.targetFormat} variant="warning" />
+          <MetaBadge label="provider" value={meta?.provider} variant="success" />
+          <MetaBadge label="model" value={meta?.model} variant="neutral" />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {loadButton(1, "Load client request")}
+          <Button size="sm" icon="send" loading={loading.send} onClick={handleSend}>Send</Button>
+        </div>
+      </Card>
 
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
-        {STEPS.map((step) => {
-          const action = getAction(step.id);
-          const isExpanded = !!expanded[step.id];
-          const content = contents[step.id] || "";
-
-          return (
-            <Card key={step.id} padding="none" className="min-w-0 overflow-hidden">
-              <div className="divide-y divide-border">
-                {/* Step header */}
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-surface-2 p-4">
-                  <button
-                    type="button"
-                    onClick={() => toggle(step.id)}
-                    className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-left group cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[18px] text-text-muted group-hover:text-text-main transition-colors">
-                      {isExpanded ? "expand_more" : "chevron_right"}
-                    </span>
-                    <span className="text-xs text-text-muted w-4 tabular-nums">{step.id}.</span>
-                    <h3 className="font-heading text-sm font-semibold text-text-main">{step.label}</h3>
-                    <code className="break-all font-mono text-xs text-text-muted">{step.file}</code>
-                    <span className="hidden text-xs text-text-muted sm:inline">· {step.desc}</span>
-                    {content && <span className="text-xs text-text-muted tabular-nums">({content.length} chars)</span>}
-                  </button>
-                  {!isExpanded && (
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        icon="folder_open"
-                        aria-label={`Load ${step.file}`}
-                        title={`Load ${step.file}`}
-                        loading={loading[`load-${step.id}`]}
-                        onClick={() => handleLoad(step.id)}
-                      />
-                      {action}
-                    </div>
-                  )}
-                </div>
-
-                {/* Expanded content */}
-                {isExpanded && (
-                  <>
-                    <div className="translator-editor relative min-w-0 overflow-hidden bg-field">
-                      <Editor
-                        height="400px"
-                        defaultLanguage={step.lang === "text" ? "plaintext" : "json"}
-                        value={content}
-                        onChange={(v) => {
-                          setContent(step.id, v || "");
-                          if (step.id === 1) detectMeta(v || "");
-                        }}
-                        theme={isDark ? "vs-dark" : "vs"}
-                        options={EDITOR_OPTIONS}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(step.id)}
-                        disabled={!content}
-                        aria-label={`Copy ${step.label} payload`}
-                        title={copied === `translator-step-${step.id}` ? "Copied" : `Copy ${step.label} payload`}
-                        className="absolute right-2 top-2 z-10 inline-flex size-7 items-center justify-center rounded-[6px] bg-surface-2 border border-border text-text-muted hover:text-text-main hover:bg-surface-3 transition-colors disabled:opacity-50"
-                      >
-                        <span className="material-symbols-outlined text-[16px]">
-                          {copied === `translator-step-${step.id}` ? "check" : "content_copy"}
-                        </span>
-                      </button>
-                    </div>
-                    <div className="flex flex-wrap gap-2 p-4">
-                      <Button size="sm" variant="secondary" icon="folder_open" loading={loading[`load-${step.id}`]} onClick={() => handleLoad(step.id)}>Load</Button>
-                      <Button size="sm" variant="secondary" icon="data_object" onClick={() => handleFormat(step.id)}>Format</Button>
-                      {action}
-                    </div>
-                  </>
-                )}
-              </div>
-            </Card>
-          );
+      <div className="mb-6 grid min-w-0 gap-4 lg:grid-cols-3">
+        {renderPanel({
+          id: 1,
+          stepId: clientStep,
+          title: clientStep === 1 ? "Client request" : "Source body",
+          format: meta?.sourceFormat,
+          tabs: <StagePicker label="Client request stages" stages={[[1, "Client request"], [2, "Source body"]]} active={clientStep} onChange={setClientStep} />,
+          action: clientStep === 1 && <Button size="sm" iconRight="arrow_forward" loading={loading.toOpenAI} onClick={handleToOpenAI}>To OpenAI</Button>,
         })}
+        {renderPanel({
+          id: 3,
+          stepId: 3,
+          title: "To OpenAI (pivot)",
+          format: "OpenAI",
+          action: <Button size="sm" iconRight="arrow_forward" loading={loading.toTarget} onClick={handleToTarget}>To Target</Button>,
+        })}
+        {renderPanel({ id: 4, stepId: 4, title: "To Target", format: meta?.targetFormat })}
       </div>
+      {renderPanel({
+        id: 5,
+        stepId: responseStep,
+        title: "Response",
+        tabs: <StagePicker label="Response stages" stages={[[5, "Raw SSE"], [7, "Translated"], [6, "OpenAI (pivot)"]]} active={responseStep} onChange={setResponseStep} />,
+        height: "280px",
+      })}
     </div>
   );
 }

@@ -8,6 +8,8 @@ import { rememberEndpoint } from "./cliEndpointPresets";
 import ApiKeySelect from "./ApiKeySelect";
 import { matchKnownEndpoint } from "./cliEndpointMatch";
 import { getModelsByProviderId, PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
+import ToolConfigLayout, { previewKey } from "./ToolConfigLayout";
+import ToolInstallationGuide from "./ToolInstallationGuide";
 
 const PI_CONTEXT_WINDOWS = [200000, 400000, 600000, 1000000];
 const PI_MAX_TOKENS = [16000, 32000, 64000, 128000];
@@ -44,7 +46,6 @@ const readPiModels = (cfg) => {
 export default function GenericCliToolCard({
   tool,
   isExpanded,
-  onToggle,
   baseUrl,
   apiKeys,
   activeProviders = [],
@@ -274,8 +275,6 @@ export default function GenericCliToolCard({
 
   const getInstallCommand = () => {
     switch (tool.id) {
-      case "pi":
-        return "curl -fsSL https://pi.dev/install.sh | sh  # or: npm install -g --ignore-scripts @earendil-works/pi-coding-agent";
       case "omp":
         return "npm install -g oh-my-pi";
       case "crush":
@@ -291,9 +290,9 @@ export default function GenericCliToolCard({
     }
   };
 
-  const getManualConfigContent = () => {
+  const getManualConfigContent = (keyOverride) => {
     const effectiveUrl = getEffectiveBaseUrl();
-    const key = selectedApiKey || "sk_momana";
+    const key = keyOverride ?? (selectedApiKey || "sk_momana");
     const mod = selectedModel || "provider/model-id";
 
     switch (tool.id) {
@@ -380,7 +379,7 @@ export default function GenericCliToolCard({
   return (
     <Card padding="none" className="min-w-0 p-4 text-sm tabular-nums sm:p-6">
       {/* Header clickable */}
-      <div className="flex items-start justify-between gap-3 hover:cursor-pointer sm:items-center" onClick={onToggle}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-2">
             {tool.image ? (
@@ -405,7 +404,7 @@ export default function GenericCliToolCard({
           </div>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h1 className="break-words font-heading text-[28px] leading-tight font-bold sm:text-[32px]">{tool.name}</h1>
+              <h1 className="break-words font-heading text-2xl font-bold">{tool.name} Configuration</h1>
               {configStatus === "configured" && (
                 <Badge variant="success">Connected</Badge>
               )}
@@ -419,13 +418,15 @@ export default function GenericCliToolCard({
             <p className="mt-2 break-words text-sm text-text-muted">{tool.description}</p>
           </div>
         </div>
-        <span className={`material-symbols-outlined text-text-muted text-[18px] transition-transform ${isExpanded ? "rotate-180" : ""}`}>
-          expand_more
-        </span>
+        {isExpanded && !checking && status?.installed && (
+          <Button icon="check" onClick={handleApply} disabled={applying || checking}>
+            {applying ? "Applying..." : "Apply Changes"}
+          </Button>
+        )}
       </div>
 
       {isExpanded && (
-        <div className="mt-6 flex min-w-0 flex-col gap-4 border-t border-border pt-6">
+        <ToolConfigLayout className="mt-6 border-t border-border pt-6" configs={!checking && status ? getManualConfigContent(previewKey(selectedApiKey)) : []}>
           {checking && (
             <div className="flex items-center gap-2 text-text-muted">
               <span className="material-symbols-outlined animate-spin text-[16px] text-text-muted">progress_activity</span>
@@ -462,17 +463,7 @@ export default function GenericCliToolCard({
               {showInstallGuide && (
                 <div className="rounded-xl border border-border bg-surface-2 p-4">
                   <h4 className="mb-4 font-heading text-lg font-semibold">Installation Guide</h4>
-                  <div className="space-y-3 text-sm">
-                    <div>
-                      <p className="text-text-muted mb-1">Install command:</p>
-                      <code className="block max-w-full overflow-x-auto whitespace-nowrap rounded-lg border border-border bg-bg p-3 font-mono text-xs">{getInstallCommand()}</code>
-                    </div>
-                    {tool.docsUrl && (
-                      <p className="text-xs text-text-muted">
-                        Docs: <a href={tool.docsUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">{tool.docsUrl}</a>
-                      </p>
-                    )}
-                  </div>
+                  <ToolInstallationGuide tool={tool} fallbackCommand={getInstallCommand()} />
                 </div>
               )}
             </div>
@@ -655,14 +646,6 @@ export default function GenericCliToolCard({
               {/* Action Buttons */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                 <div className="flex items-center gap-2">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={handleApply}
-                    disabled={applying || checking}
-                  >
-                    {applying ? "Applying..." : "Apply Settings"}
-                  </Button>
                   {status?.hasMomana && (
                     <Button
                       variant="outline"
@@ -686,7 +669,7 @@ export default function GenericCliToolCard({
               </div>
             </>
           )}
-        </div>
+        </ToolConfigLayout>
       )}
 
       <ModelSelectModal

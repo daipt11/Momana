@@ -8,6 +8,8 @@ import BaseUrlSelect from "./BaseUrlSelect";
 import { rememberEndpoint } from "./cliEndpointPresets";
 import ApiKeySelect from "./ApiKeySelect";
 import { matchKnownEndpoint } from "./cliEndpointMatch";
+import ToolConfigLayout, { previewKey } from "./ToolConfigLayout";
+import ToolInstallationGuide from "./ToolInstallationGuide";
 
 const ENDPOINT = "/api/cli-tools/grok-build-settings";
 const MODEL_SLOT = "momana";
@@ -63,7 +65,6 @@ function ModelField({ label, value, placeholder, onChange, onSelect, disabled, h
 export default function GrokBuildToolCard({
   tool,
   isExpanded,
-  onToggle,
   hasActiveProviders,
   apiKeys,
   activeProviders,
@@ -230,9 +231,9 @@ export default function GrokBuildToolCard({
     setModelTarget(null);
   };
 
-  const getManualConfigs = () => {
-    const keyToUse = selectedApiKey?.trim()
-      || (!cloudEnabled ? "sk_momana" : "<API_KEY_FROM_DASHBOARD>");
+  const getManualConfigs = (keyOverride) => {
+    const keyToUse = keyOverride ?? (selectedApiKey?.trim()
+      || (!cloudEnabled ? "sk_momana" : "<API_KEY_FROM_DASHBOARD>"));
     const baseUrl = getEffectiveBaseUrl();
     const mainModel = selectedModel || "provider/model-id";
     const blocks = [
@@ -253,7 +254,7 @@ export default function GrokBuildToolCard({
 
   return (
     <Card padding="none" className="min-w-0 p-4 text-sm tabular-nums sm:p-6">
-      <div className="flex items-start justify-between gap-3 hover:cursor-pointer sm:items-center" onClick={onToggle}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-2">
             <Image
@@ -270,7 +271,7 @@ export default function GrokBuildToolCard({
           </div>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h1 className="break-words font-heading text-[28px] leading-tight font-bold sm:text-[32px]">{tool.name}</h1>
+              <h1 className="break-words font-heading text-2xl font-bold">{tool.name} Configuration</h1>
               {configStatus === "configured" && <Badge variant="success">Connected</Badge>}
               {configStatus === "not_configured" && <Badge variant="warning">Not configured</Badge>}
               {configStatus === "other" && <Badge variant="neutral">Other</Badge>}
@@ -278,20 +279,22 @@ export default function GrokBuildToolCard({
             <p className="mt-2 break-words text-sm text-text-muted">{tool.description}</p>
           </div>
         </div>
-        <span className={`material-symbols-outlined text-text-muted text-[18px] transition-transform ${isExpanded ? "rotate-180" : ""}`}>expand_more</span>
+        {isExpanded && !checking && grokStatus?.installed && (
+          <Button icon="check" onClick={handleApply} disabled={!selectedModel} loading={applying}>Apply Changes</Button>
+        )}
       </div>
 
       {isExpanded && (
-        <div className="mt-6 flex min-w-0 flex-col gap-4 border-t border-border pt-6">
+        <ToolConfigLayout className="mt-6 border-t border-border pt-6" configs={!checking && grokStatus ? getManualConfigs(previewKey(selectedApiKey)) : []}>
           {checking && <div className="flex items-center gap-2 text-text-muted"><span className="material-symbols-outlined animate-spin text-[16px] text-text-muted">progress_activity</span><span>Checking Grok Build...</span></div>}
 
           {!checking && grokStatus && !grokStatus.installed && (
             <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-2 p-4">
               <div className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-warning text-[16px]">warning</span>
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <p className="font-medium text-text-main">Grok Build not detected locally</p>
-                  <code className="mt-2 block max-w-full overflow-x-auto whitespace-nowrap rounded-lg border border-border bg-bg p-3 font-mono text-xs">curl -fsSL https://x.ai/cli/install.sh | bash</code>
+                  <ToolInstallationGuide tool={tool} />
                 </div>
               </div>
               <Button variant="secondary" size="sm" onClick={() => setShowManualConfigModal(true)} className="w-full sm:w-auto"><span className="material-symbols-outlined text-[18px] mr-1 text-text-muted">content_copy</span>Manual Config</Button>
@@ -360,13 +363,12 @@ export default function GrokBuildToolCard({
               {message && <div className={`flex items-center gap-2 px-2 py-1.5 rounded-md text-xs ${message.type === "success" ? "bg-surface-2 text-success" : "bg-surface-2 text-danger"}`}><span className="material-symbols-outlined text-[16px] text-text-muted">{message.type === "success" ? "check_circle" : "error"}</span><span>{message.text}</span></div>}
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                <Button variant="primary" size="sm" onClick={handleApply} disabled={!selectedModel} loading={applying} className="w-full sm:w-auto"><span className="material-symbols-outlined text-[16px] mr-1">save</span>Apply</Button>
                 <Button variant="outline" size="sm" onClick={handleReset} disabled={!grokStatus?.hasMomana} loading={restoring} className="w-full sm:w-auto"><span className="material-symbols-outlined text-[16px] mr-1 text-text-muted">restore</span>Reset</Button>
                 <Button variant="ghost" size="sm" onClick={() => setShowManualConfigModal(true)} className="w-full sm:w-auto"><span className="material-symbols-outlined text-[16px] mr-1 text-text-muted">content_copy</span>Manual Config</Button>
               </div>
             </>
           )}
-        </div>
+        </ToolConfigLayout>
       )}
 
       {modelTarget && (

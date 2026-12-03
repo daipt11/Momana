@@ -1,13 +1,15 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Badge, Card, Button, ModelSelectModal, ManualConfigModal, Tooltip } from "@/shared/components";
+import { Badge, Card, Button, ModelSelectModal, ManualConfigModal, Toggle, Tooltip } from "@/shared/components";
 import Image from "next/image";
 import BaseUrlSelect from "./BaseUrlSelect";
 import { rememberEndpoint } from "./cliEndpointPresets";
 import ApiKeySelect from "./ApiKeySelect";
 import { matchKnownEndpoint } from "./cliEndpointMatch";
 import { stripModelContextMarker } from "open-sse/utils/modelMarkers.js";
+import ToolConfigLayout, { previewKey } from "./ToolConfigLayout";
+import ToolInstallationGuide from "./ToolInstallationGuide";
 
 const CLOUD_URL = process.env.NEXT_PUBLIC_CLOUD_URL;
 
@@ -29,7 +31,6 @@ const CONTEXT_OPTIONS = [
 export default function ClaudeToolCard({
   tool,
   isExpanded,
-  onToggle,
   activeProviders,
   modelMappings,
   onModelMappingChange,
@@ -274,10 +275,10 @@ export default function ClaudeToolCard({
   };
 
   // Generate settings.json content for manual copy
-  const getManualConfigs = () => {
-    const keyToUse = (selectedApiKey && selectedApiKey.trim())
+  const getManualConfigs = (keyOverride) => {
+    const keyToUse = keyOverride ?? ((selectedApiKey && selectedApiKey.trim())
       ? selectedApiKey
-      : (!cloudEnabled ? "sk_momana" : "<API_KEY_FROM_DASHBOARD>");
+      : (!cloudEnabled ? "sk_momana" : "<API_KEY_FROM_DASHBOARD>"));
     const env = { ANTHROPIC_BASE_URL: getEffectiveBaseUrl(), ANTHROPIC_AUTH_TOKEN: keyToUse };
     tool.defaultModels.forEach((model) => {
       const targetModel = modelMappings[model.alias];
@@ -295,16 +296,18 @@ export default function ClaudeToolCard({
     ];
   };
 
+  const configuredModel = claudeStatus?.settings?.model || claudeStatus?.settings?.env?.ANTHROPIC_MODEL;
+
   return (
     <Card padding="none" className="min-w-0 p-4 text-sm tabular-nums sm:p-6">
-      <div className="flex items-start justify-between gap-3 hover:cursor-pointer sm:items-center" onClick={onToggle}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-2">
             <Image src="/providers/claude.png" alt={tool.name} width={32} height={32} className="size-8 object-contain rounded-lg" sizes="32px" onError={(e) => { e.target.style.display = "none"; }} loading="lazy" decoding="async" />
           </div>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h1 className="break-words font-heading text-[28px] leading-tight font-bold sm:text-[32px]">{tool.name}</h1>
+              <h1 className="break-words font-heading text-2xl font-bold">{tool.name} Configuration</h1>
               {configStatus === "configured" && <Badge variant="success">Connected</Badge>}
               {configStatus === "not_configured" && <Badge variant="warning">Not configured</Badge>}
               {configStatus === "other" && <Badge variant="neutral">Other</Badge>}
@@ -312,11 +315,13 @@ export default function ClaudeToolCard({
             <p className="mt-2 break-words text-sm text-text-muted">{tool.description}</p>
           </div>
         </div>
-        <span className={`material-symbols-outlined text-text-muted text-[18px] transition-transform ${isExpanded ? "rotate-180" : ""}`}>expand_more</span>
+        {isExpanded && !checkingClaude && claudeStatus?.installed && (
+          <Button icon="check" onClick={handleApplySettings} disabled={!hasActiveProviders} loading={applying}>Apply Changes</Button>
+        )}
       </div>
 
       {isExpanded && (
-        <div className="mt-6 flex min-w-0 flex-col gap-4 border-t border-border pt-6">
+        <ToolConfigLayout className="mt-6 border-t border-border pt-6" configs={!checkingClaude && claudeStatus ? getManualConfigs(previewKey(selectedApiKey)) : []}>
           {checkingClaude && (
             <div className="flex items-center gap-2 text-text-muted">
               <span className="material-symbols-outlined animate-spin text-[16px] text-text-muted">progress_activity</span>
@@ -348,13 +353,7 @@ export default function ClaudeToolCard({
               {showInstallGuide && (
                 <div className="rounded-xl border border-border bg-surface-2 p-4">
                   <h4 className="mb-4 font-heading text-lg font-semibold">Installation Guide</h4>
-                  <div className="space-y-3 text-sm">
-                    <div>
-                      <p className="text-text-muted mb-1">macOS / Linux / Windows:</p>
-                      <code className="block max-w-full overflow-x-auto whitespace-nowrap rounded-lg border border-border bg-bg p-3 font-mono text-xs">npm install -g @anthropic-ai/claude-code</code>
-                    </div>
-                    <p className="text-text-muted">After installation, run <code className="px-1 font-mono bg-surface-2 border border-border rounded-md">claude</code> to verify.</p>
-                  </div>
+                  <ToolInstallationGuide tool={tool} />
                 </div>
               )}
             </div>
@@ -363,6 +362,12 @@ export default function ClaudeToolCard({
           {!checkingClaude && claudeStatus?.installed && (
             <>
               <div className="flex flex-col gap-4">
+                {typeof configuredModel === "string" && configuredModel && (
+                  <div>
+                    <h2 className="mb-2 font-semibold text-text-main">Default Model</h2>
+                    <code className="block break-all rounded-lg border border-border bg-field px-3 py-2 text-xs">{configuredModel}</code>
+                  </div>
+                )}
                 {/* Endpoint (selector) */}
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-[8rem_auto_minmax(0,1fr)] sm:items-center sm:gap-2">
                   <span className="text-xs font-semibold text-text-muted sm:text-sm">Select Endpoint</span>
@@ -398,14 +403,16 @@ export default function ClaudeToolCard({
                 </div>
 
                 {/* Model Mappings */}
+                <h2 className="font-semibold text-text-main">Per-role Model Mapping</h2>
                 {tool.defaultModels.map((model) => (
-                  <div key={model.alias} className="grid grid-cols-1 gap-2 sm:grid-cols-[8rem_auto_minmax(0,1fr)] sm:items-center sm:gap-2">
+                  <div key={model.alias} className="grid grid-cols-1 gap-2 rounded-lg bg-field p-2 sm:grid-cols-[8rem_auto_minmax(0,1fr)] sm:items-center">
                     <span className="text-xs font-semibold text-text-muted sm:text-sm">{model.name}</span>
                     <span className="material-symbols-outlined hidden text-text-muted text-[16px] sm:inline">arrow_forward</span>
                     <div className="flex items-center gap-2 min-w-0">
                       <div className="relative flex-1 min-w-0">
                         <input
                           type="text"
+                          aria-label={`${model.name} model mapping`}
                           value={modelMappings[model.alias] || ""}
                           onChange={(e) => onModelMappingChange(model.alias, e.target.value)}
                           placeholder="provider/model-id"
@@ -437,10 +444,10 @@ export default function ClaudeToolCard({
                 ))}
 
                 {/* Auto-compact window */}
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-[8rem_auto_minmax(0,1fr)] sm:items-center sm:gap-2">
+                <div className="grid grid-cols-1 gap-2 rounded-lg bg-field p-3 sm:grid-cols-[8rem_auto_minmax(0,1fr)] sm:items-center">
                   <span className="text-xs font-semibold text-text-muted sm:text-sm">Auto-compact</span>
                   <span className="material-symbols-outlined hidden text-text-muted text-[16px] sm:inline">arrow_forward</span>
-                  <select value={autoCompactWindow} onChange={(e) => setAutoCompactWindow(e.target.value)} className="w-full min-w-0 px-2 py-2 bg-field rounded-md border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5 tabular-nums">
+                  <select aria-label="Auto-compact window" value={autoCompactWindow} onChange={(e) => setAutoCompactWindow(e.target.value)} className="w-full min-w-0 px-2 py-2 bg-field rounded-md border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5 tabular-nums">
                     {CONTEXT_OPTIONS.map((opt) => (
                       <option key={opt.label} value={opt.value}>{opt.label}</option>
                     ))}
@@ -474,17 +481,14 @@ export default function ClaudeToolCard({
                 </div>
 
                 {/* Exa MCP: ~/.claude.json mcpServers (not settings.json) */}
-                <div className="flex flex-wrap items-center justify-between gap-1.5 sm:grid sm:grid-cols-[8rem_auto_minmax(0,1fr)] sm:items-center sm:gap-2">
-                  <span className="text-xs font-semibold text-text-muted sm:text-sm">Web Search</span>
-                  <span className="material-symbols-outlined hidden text-text-muted text-[16px] sm:inline">arrow_forward</span>
-                  <label className="flex items-center gap-1.5 cursor-pointer select-none">
-                    <input type="checkbox" checked={exaMcpEnabled} onChange={(e) => setExaMcpEnabled(e.target.checked)} className="w-3.5 h-3.5 accent-primary cursor-pointer shrink-0" />
-                    <span className="text-xs text-text-muted">Exa MCP</span>
-                    <Tooltip text="Injects Exa MCP into ~/.claude.json so non-Claude models gain web search. Restart Claude Code after Apply.">
-                      <span className="material-symbols-outlined text-text-muted text-[16px] cursor-help">info</span>
-                    </Tooltip>
-                  </label>
-                </div>
+                <h2 className="font-semibold text-text-main">MCP Servers</h2>
+                <Toggle
+                  className="flex-row-reverse justify-between rounded-lg bg-field p-3"
+                  checked={exaMcpEnabled}
+                  onChange={(checked) => setExaMcpEnabled(checked)}
+                  label="Exa MCP"
+                  description="Adds web search for non-Claude models in ~/.claude.json. Restart Claude Code after applying."
+                />
               </div>
 
               {message && (
@@ -495,9 +499,6 @@ export default function ClaudeToolCard({
               )}
 
               <div className="flex flex-wrap items-center gap-2">
-                <Button variant="primary" size="sm" onClick={handleApplySettings} disabled={!hasActiveProviders} loading={applying}>
-                  <span className="material-symbols-outlined text-[16px] mr-1">save</span>Apply
-                </Button>
                 <Button variant="outline" size="sm" onClick={handleResetSettings} disabled={!claudeStatus?.hasMomana} loading={restoring}>
                   <span className="material-symbols-outlined text-[16px] mr-1 text-text-muted">restore</span>Reset
                 </Button>
@@ -507,7 +508,7 @@ export default function ClaudeToolCard({
               </div>
             </>
           )}
-        </div>
+        </ToolConfigLayout>
       )}
 
       {modalOpen && (

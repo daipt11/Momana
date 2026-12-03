@@ -7,11 +7,11 @@ import BaseUrlSelect from "./BaseUrlSelect";
 import { rememberEndpoint } from "./cliEndpointPresets";
 import ApiKeySelect from "./ApiKeySelect";
 import { matchKnownEndpoint } from "./cliEndpointMatch";
+import ToolConfigLayout, { previewKey } from "./ToolConfigLayout";
 
 export default function OpenClawToolCard({
   tool,
   isExpanded,
-  onToggle,
   baseUrl,
   hasActiveProviders,
   apiKeys,
@@ -194,10 +194,10 @@ export default function OpenClawToolCard({
     setModalOpen(false);
   };
 
-  const getManualConfigs = () => {
-    const keyToUse = (selectedApiKey && selectedApiKey.trim())
+  const getManualConfigs = (keyOverride) => {
+    const keyToUse = keyOverride ?? ((selectedApiKey && selectedApiKey.trim())
       ? selectedApiKey
-      : (!cloudEnabled ? "sk_momana" : "<API_KEY_FROM_DASHBOARD>");
+      : (!cloudEnabled ? "sk_momana" : "<API_KEY_FROM_DASHBOARD>"));
 
     const settingsContent = {
       agents: {
@@ -234,14 +234,14 @@ export default function OpenClawToolCard({
 
   return (
     <Card padding="none" className="min-w-0 p-4 text-sm tabular-nums sm:p-6">
-      <div className="flex items-start justify-between gap-3 hover:cursor-pointer sm:items-center" onClick={onToggle}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-2">
             <Image src="/providers/openclaw.png" alt={tool.name} width={32} height={32} className="size-8 object-contain rounded-lg" sizes="32px" onError={(e) => { e.target.style.display = "none"; }} loading="lazy" decoding="async" />
           </div>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h1 className="break-words font-heading text-[28px] leading-tight font-bold sm:text-[32px]">{tool.name}</h1>
+              <h1 className="break-words font-heading text-2xl font-bold">{tool.name} Configuration</h1>
               {configStatus === "configured" && <Badge variant="success">Connected</Badge>}
               {configStatus === "not_configured" && <Badge variant="warning">Not configured</Badge>}
               {configStatus === "other" && <Badge variant="neutral">Other</Badge>}
@@ -249,11 +249,13 @@ export default function OpenClawToolCard({
             <p className="mt-2 break-words text-sm text-text-muted">{tool.description}</p>
           </div>
         </div>
-        <span className={`material-symbols-outlined text-text-muted text-[18px] transition-transform ${isExpanded ? "rotate-180" : ""}`}>expand_more</span>
+        {isExpanded && !checkingOpenclaw && openclawStatus?.installed && (
+          <Button icon="check" onClick={handleApplySettings} disabled={!selectedModel} loading={applying}>Apply Changes</Button>
+        )}
       </div>
 
       {isExpanded && (
-        <div className="mt-6 flex min-w-0 flex-col gap-4 border-t border-border pt-6">
+        <ToolConfigLayout className="mt-6 border-t border-border pt-6" configs={!checkingOpenclaw && openclawStatus ? getManualConfigs(previewKey(selectedApiKey)) : []}>
           {checkingOpenclaw && (
             <div className="flex items-center gap-2 text-text-muted">
               <span className="material-symbols-outlined animate-spin text-[16px] text-text-muted">progress_activity</span>
@@ -357,9 +359,6 @@ export default function OpenClawToolCard({
               )}
 
               <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
-                <Button variant="primary" size="sm" onClick={handleApplySettings} disabled={!selectedModel} loading={applying}>
-                  <span className="material-symbols-outlined text-[16px] mr-1">save</span>Apply
-                </Button>
                 <Button variant="outline" size="sm" onClick={handleResetSettings} disabled={!openclawStatus?.hasMomana} loading={restoring}>
                   <span className="material-symbols-outlined text-[16px] mr-1 text-text-muted">restore</span>Reset
                 </Button>
@@ -369,7 +368,7 @@ export default function OpenClawToolCard({
               </div>
             </>
           )}
-        </div>
+        </ToolConfigLayout>
       )}
 
       {modalOpen && (
