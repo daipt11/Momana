@@ -11,7 +11,7 @@
   font-size: 12px;
 }
 
-.content th {
+.content thead th {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -21,16 +21,6 @@
 
 .content button {
   min-height: 32px;
-}
-
-.content :global(.items-stretch) {
-  align-items: start;
-}
-
-/* Recent requests should follow their rows, rather than fill the topology's height. */
-.content :global(.items-stretch) > :last-child {
-  height: auto !important;
-  max-height: 360px;
 }
 
 @media (max-width: 639px) {

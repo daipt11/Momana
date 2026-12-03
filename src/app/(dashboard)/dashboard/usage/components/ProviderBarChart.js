@@ -41,46 +41,43 @@ export default function ProviderBarChart({ byProvider }) {
   }, [byProvider, viewMode, providerNames]);
 
   const total = chartData.reduce((sum, row) => sum + row[viewMode], 0);
-  const fmt = viewMode === "tokens" ? fmtTokens : String;
-  const label = viewMode === "tokens" ? "Tokens" : "Requests";
 
   return (
-    <Card padding="none" className="flex min-w-0 flex-col gap-4 self-start p-4 sm:p-6 w-full">
+    <Card padding="none" className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-heading text-xl font-semibold text-text-main">Usage by provider</h2>
-        <SegmentedControl options={[{ value: "tokens", label: "Tokens" }, { value: "requests", label: "Requests" }]} value={viewMode} onChange={setViewMode} />
+        <h2 className="font-heading text-xl font-semibold text-text-main">By provider</h2>
+        <SegmentedControl options={[{ value: "tokens", label: "Tokens" }, { value: "requests", label: "Requests" }]} value={viewMode} onChange={setViewMode} size="sm" />
       </div>
 
       {!chartData.length ? (
         <div className="py-6 text-text-muted text-sm">No provider usage yet</div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm tabular-nums">
-            <thead className="text-xs uppercase tracking-wide text-text-muted">
-              <tr>
-                <th className="py-2 text-left font-medium">Provider</th>
-                <th className="py-2 text-right font-medium">{label}</th>
-                <th className="py-2 pl-4 text-right font-medium">Share</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border-subtle">
-              {chartData.map((row) => (
-                <tr key={row.id} className="hover:bg-surface-2 transition-colors">
-                  <td className={`py-3 pr-4 ${row.name === row.id ? "font-mono" : "font-medium"}`} title={row.id}>
-                    <span className="block max-w-[180px] truncate sm:max-w-[260px]">{row.name}</span>
-                  </td>
-                  <td className="py-3 text-right whitespace-nowrap">{fmt(row[viewMode])}</td>
-                  <td className="py-3 pl-4 text-right text-text-muted">
-                    {((row[viewMode] / total) * 100).toFixed(1)}%
-                    <div aria-hidden="true" className="mt-1 h-1.5 min-w-12 rounded-full bg-surface-3">
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${(row[viewMode] / total) * 100}%` }} />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="space-y-3 text-sm tabular-nums">
+          {chartData.map((row) => {
+            const share = (row[viewMode] / total) * 100;
+            return (
+              <li key={row.id}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  <span className="min-w-0 break-words font-medium" title={row.id}>{row.name}</span>
+                  <span className="text-xs text-text-muted">
+                    {fmtTokens(row.tokens)} tokens <span aria-hidden="true">&middot;</span> {row.requests.toLocaleString()} req.
+                  </span>
+                </div>
+                <div
+                  role="meter"
+                  aria-label={`${row.name} share of ${viewMode}`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Number(share.toFixed(1))}
+                  title={`${share.toFixed(1)}% of ${viewMode}`}
+                  className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3"
+                >
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${share}%` }} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </Card>
   );
