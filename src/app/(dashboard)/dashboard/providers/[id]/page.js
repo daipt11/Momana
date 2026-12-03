@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { getProviderIconSrc, markProviderIconMissing } from "@/shared/utils/providerIcon";
-import { Card, Button, Modal, CardSkeleton, PageHeader, OAuthModal, EditConnectionModal, ConfirmModal, Toggle, NoAuthProxyCard } from "@/shared/components";
+import { Badge, Card, Button, Modal, CardSkeleton, PageHeader, OAuthModal, EditConnectionModal, ConfirmModal, Toggle, NoAuthProxyCard } from "@/shared/components";
 import { OAUTH_PROVIDERS, APIKEY_PROVIDERS, FREE_PROVIDERS, FREE_TIER_PROVIDERS, WEB_COOKIE_PROVIDERS, getProviderAlias, isOpenAICompatibleProvider, isAnthropicCompatibleProvider } from "@/shared/constants/providers";
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
@@ -869,7 +869,7 @@ export default function ProviderDetailPage() {
   };
 
   const connectionsList = (
-    <div className="flex min-w-0 flex-col divide-y divide-border-subtle max-h-[500px] overflow-y-auto rounded-lg border border-border">
+    <div className="flex min-w-0 flex-col divide-y divide-border max-h-[500px] overflow-y-auto rounded-lg border border-border bg-bg">
       {connections
         .map((conn, index) => (
           <div key={conn.id} className="flex min-w-0 items-stretch">
@@ -1111,7 +1111,7 @@ export default function ProviderDetailPage() {
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-6">
       {/* Header */}
       <div className="min-w-0 [&>div:last-child]:mb-2">
         <Link
@@ -1221,13 +1221,13 @@ export default function ProviderDetailPage() {
       {isFreeNoAuth ? (
         <NoAuthProxyCard providerId={providerId} />
       ) : (
-        <Card>
+        <Card padding="none" className="min-w-0 p-4 sm:p-6">
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
               <h2 className="font-heading text-xl font-semibold">Connections</h2>
-              <span className="text-xs text-text-muted tabular-nums">({connections.length})</span>
+              <Badge>{connections.length} {connections.length === 1 ? "account" : "accounts"}</Badge>
             </div>
-            <div className="flex flex-wrap items-center gap-2 tabular-nums">
+            <div className="flex flex-wrap items-center gap-2">
               {connections.length > 0 && proxyPools.length > 0 && (
                 <Button size="sm" variant="secondary" icon="lan" onClick={() => setShowBulkProxyModal(true)}>
                   Apply Proxy
@@ -1245,24 +1245,38 @@ export default function ProviderDetailPage() {
                   )}
                 </>
               )}
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-text-muted font-medium">Round Robin</span>
-                <Toggle checked={providerStrategy === "round-robin"} onChange={handleRoundRobinToggle} />
-                {providerStrategy === "round-robin" && (
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs text-text-muted">Sticky:</span>
-                    <input
-                      type="number"
-                      min={1}
-                      value={providerStickyLimit}
-                      onChange={(e) => handleStickyLimitChange(e.target.value)}
-                      placeholder="1"
-                      className="w-14 px-2 py-1 text-xs border border-border rounded-md bg-surface focus:outline-none focus:border-brand-500 tabular-nums"
-                    />
-                  </div>
-                )}
-              </div>
+              {hasDualAuthModes ? (
+                <>
+                  <Button size="sm" icon="lock" variant="secondary" onClick={triggerOAuthConnection}>
+                    {oauthConnectionLabel}
+                  </Button>
+                  <Button size="sm" icon="key" onClick={triggerApiKeyConnection}>
+                    {apiKeyConnectionLabel}
+                  </Button>
+                </>
+              ) : (
+                <Button size="sm" icon="add" onClick={triggerAddConnection}>
+                  {isCompatible ? "Add API Key" : "Add Connection"}
+                </Button>
+              )}
             </div>
+          </div>
+
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-field px-3 py-2">
+            <Toggle label="Round Robin" checked={providerStrategy === "round-robin"} onChange={handleRoundRobinToggle} />
+            {providerStrategy === "round-robin" && (
+              <label className="flex items-center gap-2 text-xs text-text-muted">
+                Sticky:
+                <input
+                  type="number"
+                  min={1}
+                  value={providerStickyLimit}
+                  onChange={(e) => handleStickyLimitChange(e.target.value)}
+                  placeholder="1"
+                  className="w-14 rounded-md border border-border bg-surface px-2 py-1 text-xs tabular-nums focus:border-primary-ink focus:outline-none"
+                />
+              </label>
+            )}
           </div>
 
           {connections.length > 0 && (
@@ -1285,31 +1299,12 @@ export default function ProviderDetailPage() {
             </>
           )}
 
-          <div className={`${connections.length > 0 ? "mt-4 pt-3 border-t border-border-subtle" : ""} grid grid-cols-1 gap-2 sm:flex`}>
-            {connections.length === 0 && <p className="text-sm text-text-muted sm:mr-auto sm:self-center">No connections yet</p>}
-            {hasDualAuthModes ? (
-              <>
-                <Button size="sm" icon="lock" variant="secondary" onClick={triggerOAuthConnection} className="w-full sm:w-auto">
-                  {oauthConnectionLabel}
-                </Button>
-                <Button size="sm" icon="key" onClick={triggerApiKeyConnection} className="w-full sm:w-auto">
-                  {apiKeyConnectionLabel}
-                </Button>
-              </>
-            ) : (
-              <Button size="sm" icon="add" onClick={triggerAddConnection} className="w-full sm:w-auto">
-                {isCompatible ? "Add API Key" : "Add Connection"}
-              </Button>
-            )}
-          </div>
+          {connections.length === 0 && <p className="py-4 text-center text-sm text-text-muted">No connections yet</p>}
         </Card>
       )}
 
-      {/* Per-provider user overrides (custom headers / connect timeout) */}
-      <CustomConfigCard providerId={providerId} />
-
       {/* Models */}
-      <Card>
+      <Card padding="none" className="min-w-0 p-4 sm:p-6">
         <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <h2 className="font-heading text-xl font-semibold">
@@ -1373,6 +1368,9 @@ export default function ProviderDetailPage() {
           </div>
         ))}
       </Card>
+
+      {/* Per-provider user overrides (custom headers / connect timeout) */}
+      <CustomConfigCard providerId={providerId} />
 
       {bulkActionModal}
 

@@ -69,8 +69,24 @@ export default function MediaProviderDetailPage() {
   const kinds = isCustom ? ["embedding"] : (provider.serviceKinds ?? ["llm"]);
   if (!isCustom && !kinds.includes(kind)) return notFound();
 
+  const hasProviderConfig = !isCustom && (provider.searchConfig || provider.fetchConfig || provider.ttsConfig || provider.sttConfig || provider.embeddingConfig || provider.systemoneConfig || provider.searchViaChat);
+  const providerConfig = hasProviderConfig && (
+    kind === "webFetch" ? provider.fetchConfig
+      : kind === "tts" ? provider.ttsConfig
+      : kind === "stt" ? provider.sttConfig
+      : kind === "embedding" ? provider.embeddingConfig
+      : kind === "systemone" ? provider.systemoneConfig
+      : provider.searchConfig || {
+        mode: "chat-completions",
+        defaultModel: provider.searchViaChat?.defaultModel,
+        pricingUrl: provider.searchViaChat?.pricingUrl,
+        freeTier: provider.searchViaChat?.freeTier,
+      }
+  );
+  const hasExamples = kind === "embedding" || kind === "tts" || (!isCustom && (kind === "stt" || KIND_EXAMPLE_CONFIG[kind]));
+
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-6">
       {/* Back */}
       <div className="min-w-0 [&>div:last-child]:mb-2">
         <Link
@@ -161,54 +177,39 @@ export default function MediaProviderDetailPage() {
         </div>
       )}
 
-      {/* Connections */}
-      {!isCustom && provider.noAuth ? (
-        <NoAuthProxyCard providerId={id} />
-      ) : kind === "stt" && OAUTH_PROVIDERS[id] ? (
-        <Card>
-          <p className="text-sm text-text-muted mb-3">This service shares your existing OAuth connections.</p>
-          <Link href={`/dashboard/providers/${id}`} className="text-brand-500 hover:underline">Manage OAuth connections →</Link>
-        </Card>
-      ) : (
-        <ConnectionsCard
-          providerId={id}
-          isOAuth={false}
-          loginProviderId={null}
-        />
-      )}
+      <div className={`grid min-w-0 items-start gap-6 ${providerConfig || hasExamples ? "xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}>
+        <div className="flex min-w-0 flex-col gap-6">
+          {!isCustom && provider.noAuth ? (
+            <NoAuthProxyCard providerId={id} />
+          ) : kind === "stt" && OAUTH_PROVIDERS[id] ? (
+            <Card padding="none" className="p-4 sm:p-6">
+              <h2 className="mb-2 font-heading text-xl font-semibold">Connections</h2>
+              <p className="mb-3 text-sm text-text-muted">This service shares your existing OAuth connections.</p>
+              <Link href={`/dashboard/providers/${id}`} className="text-sm text-primary-ink hover:underline">Manage OAuth connections →</Link>
+            </Card>
+          ) : (
+            <ConnectionsCard providerId={id} isOAuth={false} loginProviderId={null} />
+          )}
 
-      {/* Models - hidden for tts/webSearch/webFetch (provider IS the model); custom uses prefix as alias */}
-      {kind !== "tts" && kind !== "webSearch" && kind !== "webFetch" && (
-        <ModelsCard
-          providerId={id}
-          kindFilter={kind}
-          providerAliasOverride={isCustom ? customNode?.prefix : undefined}
-        />
-      )}
-
-      {/* Provider Info — config-driven, supports searchConfig, fetchConfig, ttsConfig, embeddingConfig, systemoneConfig, searchViaChat */}
-      {!isCustom && (provider.searchConfig || provider.fetchConfig || provider.ttsConfig || provider.sttConfig || provider.embeddingConfig || provider.systemoneConfig || provider.searchViaChat) && (
-        <ProviderInfoCard
-          config={
-            kind === "webFetch" ? provider.fetchConfig
-              : kind === "tts" ? provider.ttsConfig
-              : kind === "stt" ? provider.sttConfig
-              : kind === "embedding" ? provider.embeddingConfig
-              : kind === "systemone" ? provider.systemoneConfig
-              : provider.searchConfig || { mode: "chat-completions", defaultModel: provider.searchViaChat?.defaultModel, pricingUrl: provider.searchViaChat?.pricingUrl, freeTier: provider.searchViaChat?.freeTier }
-          }
-          provider={provider}
-          title={`${kindConfig.label} Config`}
-        />
-      )}
-
-      {/* Example — per kind */}
-      {kind === "embedding" && (
-        <EmbeddingExampleCard providerId={id} customAlias={customNode?.prefix} />
-      )}
-      {kind === "tts" && <TtsExampleCard providerId={id} />}
-      {kind === "stt" && !isCustom && <SttExampleCard providerId={id} />}
-      {!isCustom && KIND_EXAMPLE_CONFIG[kind] && <GenericExampleCard providerId={id} kind={kind} />}
+          {/* For TTS and web, the provider is the model. */}
+          {kind !== "tts" && kind !== "webSearch" && kind !== "webFetch" && (
+            <ModelsCard
+              providerId={id}
+              kindFilter={kind}
+              providerAliasOverride={isCustom ? customNode?.prefix : undefined}
+            />
+          )}
+        </div>
+        {(providerConfig || hasExamples) && (
+          <div className="flex min-w-0 flex-col gap-6">
+            {providerConfig && <ProviderInfoCard config={providerConfig} provider={provider} title={`${kindConfig.label} Config`} />}
+            {kind === "embedding" && <EmbeddingExampleCard providerId={id} customAlias={customNode?.prefix} />}
+            {kind === "tts" && <TtsExampleCard providerId={id} />}
+            {kind === "stt" && !isCustom && <SttExampleCard providerId={id} />}
+            {!isCustom && KIND_EXAMPLE_CONFIG[kind] && <GenericExampleCard providerId={id} kind={kind} />}
+          </div>
+        )}
+      </div>
 
       {isCustom && (
         <AddCustomEmbeddingModal

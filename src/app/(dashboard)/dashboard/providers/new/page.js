@@ -73,7 +73,7 @@ export default function NewProviderPage() {
   const selectedProvider = AI_PROVIDERS[formData.provider];
 
   return (
-    <div className="w-full max-w-3xl">
+    <div className="min-w-0">
       {/* Header */}
       <div className="mb-6">
         <Link
@@ -90,8 +90,9 @@ export default function NewProviderPage() {
       </div>
 
       {/* Form */}
-      <Card>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form onSubmit={handleSubmit} className="grid items-start gap-4 md:grid-cols-2">
+        <Card padding="none" className="flex min-w-0 flex-col gap-4 p-4 sm:p-6">
+          <h2 className="font-heading text-xl font-semibold">Provider Details</h2>
           {/* Provider Selection */}
           <Select
             label="Provider"
@@ -105,12 +106,13 @@ export default function NewProviderPage() {
 
           {/* Provider Info */}
           {selectedProvider && (
-            <Card.Section className="flex items-center gap-3">
+            <Card.Section className="flex items-center gap-3 bg-field">
               <div
-                className="inline-flex items-center justify-center text-text-muted"
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-primary-ink"
               >
                 <span
-                  className="material-symbols-outlined text-[18px] text-text-muted"
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-xl"
                 >
                   {selectedProvider.icon}
                 </span>
@@ -124,21 +126,42 @@ export default function NewProviderPage() {
             </Card.Section>
           )}
 
+          <Input
+            label="Display Name"
+            placeholder="e.g., Production API, Dev Environment"
+            value={formData.displayName}
+            onChange={(e) => handleChange("displayName", e.target.value)}
+            hint="Optional. A friendly name to identify this configuration."
+          />
+
+          <Card.Section>
+            <Toggle
+              checked={formData.isActive}
+              onChange={(checked) => handleChange("isActive", checked)}
+              label="Active"
+              description="Enable this provider for use in your applications"
+            />
+          </Card.Section>
+        </Card>
+
+        <Card padding="none" className="flex min-w-0 flex-col gap-4 p-4 sm:p-6">
+          <h2 className="font-heading text-xl font-semibold">Authentication</h2>
           {/* Auth Method */}
-          <div className="flex flex-col gap-4">
-            <label className="text-sm font-medium">
+          <fieldset className="min-w-0">
+            <legend className="mb-2 text-sm font-medium">
               Authentication Method <span className="text-danger">*</span>
-            </label>
+            </legend>
             <div className="flex flex-wrap gap-2">
               {authMethodOptions.map((method) => (
                 <button
                   key={method.value}
                   type="button"
+                  aria-pressed={formData.authMethod === method.value}
                   onClick={() => handleChange("authMethod", method.value)}
-                  className={`flex-1 flex items-center justify-center gap-2 p-4 rounded-md border transition-colors ${
+                  className={`flex flex-1 items-center justify-center gap-2 rounded-lg border p-3 transition-colors focus-visible:outline-none focus-visible:shadow-focus ${
                     formData.authMethod === method.value
                       ? "border-primary-ink bg-primary/10 text-primary-ink"
-                      : "border-border hover:border-primary-ink"
+                      : "border-border bg-field hover:border-primary-ink"
                   }`}
                 >
                   <span className="material-symbols-outlined text-[16px] text-text-muted">
@@ -148,7 +171,7 @@ export default function NewProviderPage() {
                 </button>
               ))}
             </div>
-          </div>
+          </fieldset>
 
           {/* API Key Input */}
           {formData.authMethod === "api_key" && (
@@ -177,23 +200,6 @@ export default function NewProviderPage() {
             </Card.Section>
           )}
 
-          {/* Display Name */}
-          <Input
-            label="Display Name"
-            placeholder="e.g., Production API, Dev Environment"
-            value={formData.displayName}
-            onChange={(e) => handleChange("displayName", e.target.value)}
-            hint="Optional. A friendly name to identify this configuration."
-          />
-
-          {/* Active Toggle */}
-          <Toggle
-            checked={formData.isActive}
-            onChange={(checked) => handleChange("isActive", checked)}
-            label="Active"
-            description="Enable this provider for use in your applications"
-          />
-
           {/* Error Message */}
           {errors.submit && (
             <div className="p-4 rounded-lg border border-danger/25 bg-danger/10 text-danger-ink text-sm">
@@ -203,18 +209,15 @@ export default function NewProviderPage() {
 
           {/* Actions */}
           <div className="flex gap-3 pt-4 border-t border-border">
-            <Link href="/dashboard/providers" className="flex-1">
-              <Button type="button" variant="ghost" fullWidth>
-                Cancel
-              </Button>
+            <Link href="/dashboard/providers" className="inline-flex h-8 items-center justify-center rounded-md px-4 text-sm font-medium text-text-muted hover:bg-surface-2 hover:text-text-main focus-visible:outline-none focus-visible:shadow-focus">
+              Cancel
             </Link>
             <Button type="submit" loading={loading} fullWidth className="flex-1">
               Create Provider
             </Button>
           </div>
-        </form>
-      </Card>
+        </Card>
+      </form>
     </div>
   );
 }
-

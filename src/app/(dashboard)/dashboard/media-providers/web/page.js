@@ -44,6 +44,7 @@ function ProviderCard({ provider, kind, connections }) {
       iconSrc={`/providers/${provider.id}.png`}
       total={total}
       hasError={error > 0 && !allDisabled}
+      statusTone={!allDisabled && (connected > 0 || isNoAuth) ? "success" : "neutral"}
       status={renderStatus()}
     />
   );

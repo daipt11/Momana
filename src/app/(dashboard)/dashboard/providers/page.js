@@ -3,22 +3,32 @@
 import { useState, useEffect } from "react";
 import PropTypes from "prop-types";
 import {
+  Card,
   CardSkeleton,
-  Modal,
+  Input,
   PageHeader,
   Badge,
   Button,
   Toggle,
 } from "@/shared/components";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
-import { AI_PROVIDERS } from "@/shared/constants/providers";
-import { getAddedModelCount } from "./addedModelCount";
-import { getAddedProviders, getMediaHref, groupByKind } from "./addedProviders";
+import { AI_PROVIDERS, FREE_PROVIDERS, MEDIA_PROVIDER_KINDS, isCustomEmbeddingProvider } from "@/shared/constants/providers";
+import { getAddedModelIds } from "./addedModelCount";
+import { getAddedProviders, getMediaHref, getServiceKinds } from "./addedProviders";
 import { getErrorCode, getRelativeTime } from "@/shared/utils";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useHeaderSearchStore } from "@/store/headerSearchStore";
 import AddProviderModal from "./components/AddProviderModal";
-import ProviderSummaryCard from "./components/ProviderSummaryCard";
+import ProviderSummaryCard, { getProviderAuthModes, PROVIDER_AUTH_LABELS } from "./components/ProviderSummaryCard";
+
+const SERVICE_KINDS = [{ id: "llm", label: "Chat" }, ...MEDIA_PROVIDER_KINDS];
+const FILTERS = [
+  ["all", "All"],
+  ["oauth", PROVIDER_AUTH_LABELS.oauth],
+  ["apikey", PROVIDER_AUTH_LABELS.apikey],
+  ["free", "Free"],
+  ["errors", "Errors"],
+];
 
 function getStatusDisplay(connected, error, errorCode, allDisabled, noAuth) {
   if (allDisabled) {
@@ -112,8 +122,10 @@ export default function ProvidersPage() {
   const [showAddProvider, setShowAddProvider] = useState(false);
   const [testingMode, setTestingMode] = useState(null);
   const [testResults, setTestResults] = useState(null);
+  const [filter, setFilter] = useState("all");
   const notify = useNotificationStore();
   const searchQuery = useHeaderSearchStore((s) => s.query);
+  const setSearchQuery = useHeaderSearchStore((s) => s.setQuery);
   const registerSearch = useHeaderSearchStore((s) => s.register);
   const unregisterSearch = useHeaderSearchStore((s) => s.unregister);
 
@@ -121,12 +133,6 @@ export default function ProvidersPage() {
     registerSearch("Search providers...");
     return () => unregisterSearch();
   }, [registerSearch, unregisterSearch]);
-
-  const matchSearch = (name) => {
-    if (!searchQuery.trim()) return true;
-    if (!name) return false;
-    return name.toLowerCase().includes(searchQuery.trim().toLowerCase());
-  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -158,7 +164,7 @@ export default function ProvidersPage() {
     fetchData();
   }, []);
 
-  const getProviderStats = (providerId, kind = "llm") => {
+  const getProviderStats = (providerId, services) => {
     const providerConnections = connections.filter(
       (c) => c.provider === providerId,
     );
@@ -198,10 +204,11 @@ export default function ProvidersPage() {
       ? getRelativeTime(latestError.lastErrorAt)
       : null;
 
-    const modelCount = getAddedModelCount({
+    const providerNode = providerNodes.find((node) => node.id === providerId);
+    const modelCount = new Set(services.flatMap(({ id: kind }) => getAddedModelIds({
       ...modelData, providerId, kind,
-      providerNode: providerNodes.find((node) => node.id === providerId),
-    });
+      providerNode,
+    }))).size;
 
     return {
       connected,
@@ -257,9 +264,28 @@ export default function ProvidersPage() {
   };
 
   const addedProviders = getAddedProviders(AI_PROVIDERS, connections, providerNodes);
-  const visibleProviders = addedProviders.filter(p => matchSearch(p.name));
+  const query = searchQuery.trim().toLowerCase();
+  const providerEntries = addedProviders.map((provider) => {
+    const kinds = provider.type === "custom-embedding" || isCustomEmbeddingProvider(provider.id)
+      ? ["embedding"]
+      : getServiceKinds(provider);
+    const services = SERVICE_KINDS.filter(({ id }) => kinds.includes(id)).map(({ id, label }) => ({
+      id,
+      label,
+      href: id === "llm" ? `/dashboard/providers/${provider.id}` : getMediaHref(id, provider.id),
+    }));
+    return { provider, services, stats: getProviderStats(provider.id, services) };
+  });
+  const visibleProviders = providerEntries.filter(({ provider, stats }) => {
+    if (query && ![provider.name, provider.id, provider.alias, provider.prefix]
+      .some((value) => value?.toLowerCase().includes(query))) return false;
+    if (filter === "all") return true;
+    if (filter === "errors") return stats.error > 0 && !stats.allDisabled;
+    if (filter === "free") return !!(FREE_PROVIDERS[provider.id] || provider.hasFree);
+    return getProviderAuthModes(provider).includes(filter);
+  });
 
-  const allStats = visibleProviders.map((p) => getProviderStats(p.id));
+  const allStats = visibleProviders.map(({ stats }) => stats);
   const totalAccounts = allStats.reduce((sum, s) => sum + s.total, 0);
   const providersWithError = allStats.filter((s) => s.error > 0 && !s.allDisabled).length;
   const connectedProviders = allStats.filter((s) => s.connected > 0 && !s.allDisabled).length;
@@ -275,6 +301,11 @@ export default function ProvidersPage() {
 
   return (
     <div className="min-w-0">
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-text-muted">
+        <span className="font-medium uppercase tracking-wider text-primary-ink">Upstream gateway</span>
+        <span aria-hidden="true">·</span>
+        <span className="font-mono">{addedProviders.length} configured</span>
+      </div>
       <PageHeader
         title="Providers"
         subtitle="Connect upstream accounts via OAuth or API key"
@@ -288,7 +319,35 @@ export default function ProvidersPage() {
         }
       />
       <div className="flex flex-col gap-6">
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-text-muted">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <Input
+            type="search"
+            icon="search"
+            aria-label="Search providers"
+            placeholder="Search providers"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            className="w-full sm:w-72"
+            inputClassName="h-9 rounded-lg"
+          />
+          <div role="group" aria-label="Filter providers" className="flex flex-wrap items-center gap-2">
+            {FILTERS.map(([value, label]) => (
+              <Button
+                key={value}
+                type="button"
+                size="sm"
+                variant={filter === value ? "primary" : "secondary"}
+                className="rounded-full"
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+              >
+                {value === "errors" && <span aria-hidden="true" className="size-1.5 rounded-full bg-danger" />}
+                {label}
+              </Button>
+            ))}
+          </div>
+        </div>
+        <div role="status" className="-mt-3 flex flex-wrap items-center gap-2 font-mono text-xs text-text-muted">
           <span className="font-medium text-text-main tabular-nums">
             {visibleProviders.length} provider{visibleProviders.length === 1 ? "" : "s"}
           </span>
@@ -320,45 +379,47 @@ export default function ProvidersPage() {
           </div>
         ) : visibleProviders.length === 0 ? (
           <div className="rounded-xl border border-border bg-surface p-8 text-center">
-            <p className="text-sm text-text-muted">No providers match your search.</p>
+            <p className="text-sm text-text-muted">No providers match your search and filters.</p>
           </div>
         ) : (
-          groupByKind(visibleProviders).map(group => (
-            <section key={group.id} className="flex flex-col gap-4">
-              <h2 className="font-heading text-xl font-semibold">
-                {group.label} <span className="font-mono text-xs font-normal text-text-muted">({group.providers.length})</span>
-              </h2>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {group.providers.map(provider => (
-                  <ProviderCard
-                    key={provider.id}
-                    providerId={provider.id}
-                    provider={provider}
-                    href={group.id === "llm" ? `/dashboard/providers/${provider.id}` : getMediaHref(group.id, provider.id)}
-                    stats={getProviderStats(provider.id, group.id)}
-                    onToggle={active => handleToggleProvider(provider.id, active)}
-                  />
-                ))}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {visibleProviders.map(({ provider, services, stats }) => (
+              <ProviderCard
+                key={provider.id}
+                providerId={provider.id}
+                provider={provider}
+                services={services}
+                stats={stats}
+                onToggle={active => handleToggleProvider(provider.id, active)}
+              />
+            ))}
+          </div>
+        )}
+        {testResults && (
+          <Card padding="none" className="min-w-0">
+            <details open className="group">
+              <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 rounded-xl p-4 focus-visible:outline-none focus-visible:shadow-focus sm:p-6 [&::-webkit-details-marker]:hidden">
+                <span aria-hidden="true" className="material-symbols-outlined text-xl text-primary-ink">fact_check</span>
+                <span className="font-heading text-xl font-semibold">Test Results</span>
+                {testResults.summary && <Badge>{testResults.summary.total} tested</Badge>}
+                <span aria-hidden="true" className="material-symbols-outlined ml-auto text-text-muted group-open:rotate-180">expand_more</span>
+              </summary>
+              <div className="px-4 pb-4 sm:px-6 sm:pb-6">
+                <ProviderTestResultsView results={testResults} providers={addedProviders} />
               </div>
-            </section>
-          ))
+            </details>
+          </Card>
         )}
       </div>
       {showAddProvider && <AddProviderModal connections={connections} onClose={() => setShowAddProvider(false)} onCreated={node => {
         setProviderNodes(prev => [...prev, node]);
         setShowAddProvider(false);
       }} />}
-
-      {testResults && (
-        <Modal isOpen onClose={() => setTestResults(null)} title="Test Results" size="xl">
-          <ProviderTestResultsView results={testResults} />
-        </Modal>
-      )}
     </div>
   );
 }
 
-function ProviderCard({ providerId, provider, href, stats, onToggle }) {
+function ProviderCard({ providerId, provider, services, stats, onToggle }) {
   const { connected, error, errorCode, errorTime, allDisabled, total, modelCount } = stats;
   const iconSrc = provider.type === "anthropic-compatible" ? "/providers/anthropic-m.png"
     : provider.type === "openai-compatible" ? (provider.apiType === "responses" ? "/providers/oai-r.png" : "/providers/oai-cc.png")
@@ -366,11 +427,13 @@ function ProviderCard({ providerId, provider, href, stats, onToggle }) {
   return (
     <ProviderSummaryCard
       provider={provider}
-      href={href}
+      href={services[0]?.href || `/dashboard/providers/${providerId}`}
+      services={services}
       iconSrc={iconSrc}
       total={total}
       modelCount={modelCount}
       hasError={error > 0 && !allDisabled}
+      statusTone={!allDisabled && (connected > 0 || provider.noAuth) ? "success" : "neutral"}
       status={
         <>
           {getStatusDisplay(connected, error, errorCode, allDisabled, provider.noAuth)}
@@ -383,7 +446,7 @@ function ProviderCard({ providerId, provider, href, stats, onToggle }) {
           className="gap-0"
           checked={!allDisabled}
           onChange={onToggle}
-          label={<span className="sr-only">{allDisabled ? "Enable provider" : "Disable provider"}</span>}
+          label={<span className="sr-only">{allDisabled ? "Enable" : "Disable"} {provider.name || providerId}</span>}
         />
       )}
     />
@@ -393,12 +456,12 @@ function ProviderCard({ providerId, provider, href, stats, onToggle }) {
 ProviderCard.propTypes = {
   providerId: PropTypes.string.isRequired,
   provider: PropTypes.object.isRequired,
-  href: PropTypes.string.isRequired,
+  services: PropTypes.array.isRequired,
   stats: PropTypes.object.isRequired,
   onToggle: PropTypes.func.isRequired,
 };
 
-function ProviderTestResultsView({ results }) {
+function ProviderTestResultsView({ results, providers }) {
   if (results.error && !results.results) {
     return (
       <div className="text-center py-6">
@@ -434,38 +497,41 @@ function ProviderTestResultsView({ results }) {
               {summary.failed} failed
             </Badge>
           )}
-          <span className="text-text-muted sm:ml-auto tabular-nums">
-            {summary.total} tested
-          </span>
         </div>
       )}
       {items.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-border">
-          <table className="w-full text-left text-sm">
+        <div role="region" aria-label="Provider test results" tabIndex={0} className="overflow-x-auto rounded-lg border border-border focus-visible:outline-none focus-visible:shadow-focus">
+          <table className="w-full min-w-[30rem] text-left text-sm">
             <thead className="bg-bg text-xs font-medium uppercase tracking-wider text-text-muted">
               <tr>
-                <th scope="col" className="px-4 py-2">Connection</th>
+                <th scope="col" className="px-4 py-2">Provider</th>
+                <th scope="col" className="px-4 py-2">Auth</th>
                 <th scope="col" className="px-4 py-2">Status</th>
                 <th scope="col" className="px-4 py-2 text-right">Latency</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {items.map((r, i) => (
-                <tr key={r.connectionId || i} className={r.valid ? undefined : "bg-danger/5"}>
+              {items.map((r, i) => {
+                const rateLimited = !r.valid && r.diagnosis?.type === "upstream_rate_limited";
+                const status = r.valid ? "Healthy" : rateLimited ? "Rate limited" : r.diagnosis?.type?.replaceAll("_", " ") || "Error";
+                return <tr key={r.connectionId || i} className={r.valid ? undefined : rateLimited ? "bg-warning/5" : "bg-danger/5"}>
                   <td className="px-4 py-2">
-                    <span className="block font-medium [overflow-wrap:anywhere]">{r.connectionName}</span>
-                    <span className="block font-mono text-xs text-text-muted [overflow-wrap:anywhere]">({r.provider})</span>
+                    <span className="block font-medium [overflow-wrap:anywhere]">
+                      {providers.find(({ id }) => id === r.provider)?.name || r.provider}
+                    </span>
+                    <span className="block font-mono text-xs text-text-muted [overflow-wrap:anywhere]">{r.connectionName}</span>
                   </td>
+                  <td className="whitespace-nowrap px-4 py-2">{PROVIDER_AUTH_LABELS[r.authType] || r.authType || "Not reported"}</td>
                   <td className="px-4 py-2">
-                    <Badge variant={r.valid ? "success" : "error"} dot>
-                      {r.valid ? "OK" : r.diagnosis?.type || "ERROR"}
+                    <Badge variant={r.valid ? "success" : rateLimited ? "warning" : "error"} dot>
+                      {status}
                     </Badge>
                   </td>
                   <td className="whitespace-nowrap px-4 py-2 text-right font-mono text-xs text-text-muted">
-                    {r.latencyMs !== undefined && `${r.latencyMs}ms`}
+                    {r.latencyMs > 0 ? `${r.latencyMs}ms` : "Not reported"}
                   </td>
-                </tr>
-              ))}
+                </tr>;
+              })}
             </tbody>
           </table>
         </div>
@@ -480,6 +546,7 @@ function ProviderTestResultsView({ results }) {
 }
 
 ProviderTestResultsView.propTypes = {
+  providers: PropTypes.array.isRequired,
   results: PropTypes.shape({
     mode: PropTypes.string,
     results: PropTypes.array,

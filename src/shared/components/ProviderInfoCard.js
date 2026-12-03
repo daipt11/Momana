@@ -35,7 +35,7 @@ export default function ProviderInfoCard({ config, provider, title = "Provider I
   const noticeText = provider?.notice?.text;
 
   return (
-    <Card>
+    <Card padding="none" className="min-w-0 p-4 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-heading text-xl font-semibold">{title}</h2>
         {signupUrl && (
@@ -50,33 +50,35 @@ export default function ProviderInfoCard({ config, provider, title = "Provider I
           </a>
         )}
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <dl className="divide-y divide-border rounded-lg border border-border bg-field">
         {rows.map((r) => (
-          <div key={r.key} className="flex min-w-0 items-start gap-2">
-            <span className="w-24 shrink-0 text-xs text-text-muted">{r.label}</span>
-            {r.isLink ? (
-              <a
-                href={r.raw}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`text-sm text-primary-ink hover:underline [overflow-wrap:anywhere] ${r.mono ? "font-mono" : ""}`}
-              >
-                {r.value}
-              </a>
-            ) : (
-              <span className={`text-sm text-text-main tabular-nums [overflow-wrap:anywhere] ${r.mono ? "font-mono" : ""}`}>
-                {r.value}
-              </span>
-            )}
+          <div key={r.key} className="flex min-w-0 items-baseline gap-2 px-3 py-2">
+            <dt className="w-20 shrink-0 text-xs text-text-muted">{r.label}</dt>
+            <dd className="min-w-0">
+              {r.isLink ? (
+                <a
+                  href={r.raw}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`text-sm text-primary-ink hover:underline [overflow-wrap:anywhere] ${r.mono ? "font-mono" : ""}`}
+                >
+                  {r.value}
+                </a>
+              ) : (
+                <span className={`text-sm text-text-main tabular-nums [overflow-wrap:anywhere] ${r.mono ? "font-mono" : ""}`}>
+                  {r.value}
+                </span>
+              )}
+            </dd>
           </div>
         ))}
         {noticeText && (
-          <div className="flex items-start gap-3 min-w-0 sm:col-span-2">
-            <span className="w-24 shrink-0 text-xs text-text-muted mt-0.5">Notice</span>
-            <span className="text-sm text-text-main leading-relaxed">{noticeText}</span>
+          <div className="flex min-w-0 items-baseline gap-2 px-3 py-2">
+            <dt className="w-20 shrink-0 text-xs text-text-muted">Notice</dt>
+            <dd className="min-w-0 text-sm leading-relaxed text-text-main">{noticeText}</dd>
           </div>
         )}
-      </div>
+      </dl>
     </Card>
   );
 }

@@ -58,6 +58,7 @@ function MediaProviderCard({ provider, kind, connections, isCustom, onToggle }) 
       total={total}
       modelCount={modelCount}
       hasError={error > 0 && !allDisabled}
+      statusTone={!allDisabled && (connected > 0 || isNoAuth) ? "success" : "neutral"}
       status={renderStatus()}
       isCustom={isCustom}
       toggle={total > 0 && (
@@ -66,7 +67,7 @@ function MediaProviderCard({ provider, kind, connections, isCustom, onToggle }) 
           className="gap-0"
           checked={!allDisabled}
           onChange={(active) => onToggle?.(provider.id, active)}
-          label={<span className="sr-only">{allDisabled ? "Enable provider" : "Disable provider"}</span>}
+          label={<span className="sr-only">{allDisabled ? "Enable" : "Disable"} {provider.name || provider.id}</span>}
         />
       )}
     />
