@@ -41,7 +41,7 @@ export default function RequestLogger() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold">Request Logs</h2>
+        <h2 className="font-heading text-xl font-semibold">Request Logs</h2>
         <div className="flex items-center gap-2">
           <label className="text-sm font-medium text-text-muted flex items-center gap-2 cursor-pointer">
             <span>Auto Refresh (3s)</span>
@@ -59,7 +59,7 @@ export default function RequestLogger() {
         </div>
       </div>
 
-      <Card className="overflow-hidden bg-surface">
+      <Card className="min-w-0 overflow-hidden bg-surface">
         <div className="p-0 overflow-x-auto max-h-[600px] overflow-y-auto text-sm">
           {loading && logs.length === 0 ? (
             <div className="p-8 text-center text-text-muted">Loading logs...</div>
@@ -67,7 +67,7 @@ export default function RequestLogger() {
             <div className="p-8 text-center text-text-muted">No logs recorded yet.</div>
           ) : (
             <table className="tabular-nums w-full text-left border-collapse whitespace-nowrap">
-              <thead className="sticky top-0 bg-surface text-xs text-text-muted border-b border-border z-10">
+              <thead className="sticky top-0 z-10 border-b border-border bg-field text-xs uppercase tracking-wide text-text-muted">
                 <tr>
                   <th className="px-3 py-2">DateTime</th>
                   <th className="px-3 py-2">Model</th>

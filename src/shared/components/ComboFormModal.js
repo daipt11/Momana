@@ -23,11 +23,11 @@ function ModelItem({ index, model, isFirst, isLast, onEdit, onMoveUp, onMoveDown
     if (e.key === "Escape") { setDraft(model); setEditing(false); }
   };
   return (
-    <div className="group flex min-w-0 items-center gap-1.5 rounded-md bg-surface-2 px-2 py-1 transition-colors hover:bg-surface-2">
+    <div className="group flex min-w-0 items-center gap-2 rounded-lg border border-border bg-surface-2 p-2 transition-colors hover:bg-surface-3">
       <span className="text-[11px] font-medium text-text-muted w-3 text-center shrink-0">{index + 1}</span>
       {editing ? (
         <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={handleKeyDown}
-          className="min-w-0 flex-1 rounded-md border border-brand-500/40 bg-surface px-1.5 py-0.5 font-mono text-xs text-text-main outline-none" />
+          className="min-w-0 flex-1 rounded-md border border-brand-500/40 bg-field px-2 py-1 font-mono text-xs text-text-main outline-none" />
       ) : (
         <div className="min-w-0 flex-1 cursor-text truncate rounded-md px-1.5 py-0.5 font-mono text-xs text-text-main hover:bg-surface-2"
           onClick={() => setEditing(true)} title="Click to edit">{model}</div>
@@ -132,14 +132,14 @@ export default function ComboFormModal({ isOpen, combo, onClose, onSave, activeP
           </div>
 
           <div>
-            <label className="text-sm font-medium mb-1.5 block">Models</label>
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-text-muted">Models</label>
             {models.length === 0 ? (
               <div className="text-center py-4 border border-dashed border-border-subtle rounded-lg bg-surface-2">
                 <span className="material-symbols-outlined text-text-muted text-[18px] mb-1">layers</span>
                 <p className="text-xs text-text-muted">No models added yet</p>
               </div>
             ) : (
-              <div className="flex max-h-[55vh] min-w-0 flex-col gap-1 overflow-y-auto sm:max-h-[350px]">
+              <div className="flex max-h-[55vh] min-w-0 flex-col gap-2 overflow-y-auto sm:max-h-[350px]">
                 {models.map((model, index) => (
                   <ModelItem key={index} index={index} model={model}
                     isFirst={index === 0} isLast={index === models.length - 1}
@@ -151,7 +151,7 @@ export default function ComboFormModal({ isOpen, combo, onClose, onSave, activeP
               </div>
             )}
             <button onClick={() => setShowModelSelect(true)}
-              className="w-full mt-2 py-2 border border-dashed border-border-subtle rounded-lg text-xs text-text-main font-medium hover:text-text-main hover:border-brand-500/50 transition-colors flex items-center justify-center gap-1">
+              className="w-full mt-2 py-2 border border-dashed border-border rounded-lg bg-field text-xs text-text-main font-medium hover:text-text-main hover:border-brand-500/50 transition-colors flex items-center justify-center gap-1">
               <span className="material-symbols-outlined text-[16px]">add</span>
               Add Model
             </button>

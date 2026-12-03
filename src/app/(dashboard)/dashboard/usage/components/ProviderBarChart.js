@@ -40,13 +40,14 @@ export default function ProviderBarChart({ byProvider }) {
       .sort((a, b) => b[viewMode] - a[viewMode]);
   }, [byProvider, viewMode, providerNames]);
 
+  const total = chartData.reduce((sum, row) => sum + row[viewMode], 0);
   const fmt = viewMode === "tokens" ? fmtTokens : String;
   const label = viewMode === "tokens" ? "Tokens" : "Requests";
 
   return (
-    <Card className="flex min-w-0 flex-col gap-4 self-start p-5 sm:p-6 w-full">
+    <Card padding="none" className="flex min-w-0 flex-col gap-4 self-start p-4 sm:p-6 w-full">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-text-main">Usage by provider</h2>
+        <h2 className="font-heading text-xl font-semibold text-text-main">Usage by provider</h2>
         <SegmentedControl options={[{ value: "tokens", label: "Tokens" }, { value: "requests", label: "Requests" }]} value={viewMode} onChange={setViewMode} />
       </div>
 
@@ -55,7 +56,7 @@ export default function ProviderBarChart({ byProvider }) {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm tabular-nums">
-            <thead className="text-xs text-text-muted">
+            <thead className="text-xs uppercase tracking-wide text-text-muted">
               <tr>
                 <th className="py-2 text-left font-medium">Provider</th>
                 <th className="py-2 text-right font-medium">{label}</th>
@@ -70,7 +71,10 @@ export default function ProviderBarChart({ byProvider }) {
                   </td>
                   <td className="py-3 text-right whitespace-nowrap">{fmt(row[viewMode])}</td>
                   <td className="py-3 pl-4 text-right text-text-muted">
-                    {((row[viewMode] / chartData.reduce((total, item) => total + item[viewMode], 0)) * 100).toFixed(1)}%
+                    {((row[viewMode] / total) * 100).toFixed(1)}%
+                    <div aria-hidden="true" className="mt-1 h-1.5 min-w-12 rounded-full bg-surface-3">
+                      <div className="h-full rounded-full bg-primary" style={{ width: `${(row[viewMode] / total) * 100}%` }} />
+                    </div>
                   </td>
                 </tr>
               ))}

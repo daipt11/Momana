@@ -55,11 +55,11 @@ export default function ChangelogModal({ isOpen, onClose }) {
       {/* Modal content */}
       <div
         ref={modalRef}
-        className="relative w-full bg-surface border border-border rounded-[8px] shadow-[var(--shadow-elevated)] fade-in max-w-3xl flex flex-col max-h-[85vh]"
+        className="relative w-full bg-surface border border-border rounded-xl shadow-elevated fade-in max-w-3xl flex flex-col max-h-[85dvh]"
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-border">
-          <h2 className="text-[16px] font-semibold text-text-main leading-snug">Changelog</h2>
+        <div className="flex items-center justify-between gap-2 border-b border-border p-4 sm:p-6">
+          <h2 className="font-heading text-xl font-semibold leading-snug text-text-main">Changelog</h2>
           <button
             onClick={onClose}
             className="p-1.5 rounded-[6px] text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors cursor-pointer"
@@ -70,7 +70,7 @@ export default function ChangelogModal({ isOpen, onClose }) {
         </div>
 
         {/* Body */}
-        <div className="p-6 overflow-y-auto flex-1 custom-scrollbar">
+        <div className="flex-1 overflow-auto p-4 custom-scrollbar sm:p-6">
           {loading && (
             <div className="flex items-center justify-center py-10 text-text-muted text-sm">
               <span className="material-symbols-outlined text-[16px] animate-spin mr-2">progress_activity</span>

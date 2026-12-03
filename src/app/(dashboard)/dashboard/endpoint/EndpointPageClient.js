@@ -4,7 +4,7 @@ import Badge from "@/shared/components/Badge";
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import PropTypes from "prop-types";
-import { Card, Button, Input, Modal, CardSkeleton, Toggle, ConfirmModal } from "@/shared/components";
+import { Card, Button, Input, Modal, CardSkeleton, Toggle, ConfirmModal, PageHeader } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import {
   TUNNEL_BENEFITS,
@@ -733,13 +733,17 @@ export default function APIPageClient({ machineId }) {
   const tunnelFullUrl = `${tunnelPublicUrl || tunnelUrl}/v1`;
 
   return (
-    <div className="flex w-full flex-col gap-6">
+    <div className="min-w-0">
+      <PageHeader
+        title="Endpoint & Key"
+        subtitle="Manage your OpenAI-compatible /v1 gateway endpoint, tunnel access, and API keys."
+      />
       {/* Endpoint Card */}
-      <Card padding="none" className="p-4 sm:p-6">
-        <h2 className="mb-4 text-base font-semibold text-text-main">API Endpoint</h2>
+      <Card padding="none" className="mb-6 p-4 sm:p-6">
+        <h2 className="mb-4 font-heading text-xl font-semibold text-text-main">API Endpoint</h2>
 
-        {/* Endpoint rows: label column + value (mono URL or Enable) */}
-        <div className="flex flex-col">
+        {/* Keep the local URL and each remote connection control visible. */}
+        <div className="grid min-w-0 gap-2 md:grid-cols-2 [&>*:first-child]:md:col-span-2">
           {/* Local */}
           <EndpointRow
             label="Local"
@@ -936,7 +940,7 @@ export default function APIPageClient({ machineId }) {
         {/* Tunnel dashboard access option */}
         {(tunnelEnabled || tsEnabled) && (
           <SettingRow
-            className="mt-5 border-t border-border-subtle pt-5"
+            className="mt-4"
             title="Allow dashboard access via tunnel"
             hint={<Tooltip text="When enabled, the dashboard can be accessed through your tunnel or Tailscale URL (login still required). When disabled, dashboard access via tunnel/Tailscale is completely blocked." />}
             checked={tunnelDashboardAccess}
@@ -947,15 +951,15 @@ export default function APIPageClient({ machineId }) {
 
       {/* API Keys */}
       <Card id="require-api-key" padding="none" className="p-4 sm:p-6">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-base font-semibold text-text-main">API Keys</h2>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="font-heading text-xl font-semibold text-text-main">API Keys</h2>
           <Button icon="add" onClick={() => setShowAddModal(true)}>
             Create Key
           </Button>
         </div>
 
         <SettingRow
-          className="mt-4 border-b border-border-subtle pb-4"
+          className="mt-4"
           title="Require API key"
           description="Requests without a valid key will be rejected"
           checked={requireApiKey}
@@ -977,23 +981,23 @@ export default function APIPageClient({ machineId }) {
             </Button>
           </div>
         ) : (
-          <ul className="flex flex-col divide-y divide-border-subtle">
+          <ul className="mt-4 grid gap-2">
             {keys.map((key) => {
               const paused = key.isActive === false;
               const shown = visibleKeys.has(key.id);
               const isCopied = copied === key.id;
               return (
-                <li key={key.id} className="flex items-start gap-4 py-4 last:pb-0">
+                <li key={key.id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-surface-2 p-4 sm:flex-row sm:items-start sm:gap-4">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <p className={`text-sm font-medium text-text-main ${paused ? "opacity-60" : ""}`}>{key.name}</p>
-                      {paused && <Badge variant="warning">Paused</Badge>}
+                      <p className={`break-all text-sm font-semibold text-text-main ${paused ? "opacity-60" : ""}`}>{key.name}</p>
+                      <Badge variant={paused ? "warning" : "success"} dot>{paused ? "Paused" : "Active"}</Badge>
                       <span className="text-xs text-text-muted tabular-nums">
                         Created {new Date(key.createdAt).toLocaleDateString()}
                       </span>
                     </div>
-                    <div className="mt-1 flex min-w-0 items-center gap-0.5">
-                      <code className={`mr-1 min-w-0 break-all font-mono text-[13px] text-text-main ${paused ? "opacity-60" : ""}`}>
+                    <div className="mt-2 flex min-w-0 items-center gap-1">
+                      <code className={`min-w-0 max-w-full overflow-x-auto whitespace-nowrap rounded-md bg-field px-2 py-1 font-mono text-[13px] text-text-main ${paused ? "opacity-60" : ""}`}>
                         {shown ? key.key : maskKey(key.key)}
                       </code>
                       <IconButton
@@ -1023,7 +1027,7 @@ export default function APIPageClient({ machineId }) {
                     />
                   </div>
                   {/* Same cluster on every row, so the enable switch sits on one right-edge line. */}
-                  <div className="-mt-1.5 flex shrink-0 items-center gap-1">
+                  <div className="flex shrink-0 items-center justify-end gap-2">
                     <IconButton
                       icon="delete"
                       label={`Delete API key ${key.name}`}
@@ -1101,7 +1105,7 @@ export default function APIPageClient({ machineId }) {
         onClose={() => setCreatedKey(null)}
       >
         <div className="flex flex-col gap-4">
-          <div className="rounded-[6px] border border-warning/35 p-3">
+          <div className="rounded-lg border border-warning/50 bg-warning/10 p-4">
             <p className="text-sm text-warning mb-1 font-medium">
               Save this key now!
             </p>
@@ -1109,11 +1113,11 @@ export default function APIPageClient({ machineId }) {
               Store this key securely. You can view or copy it later from the API Keys list.
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex min-w-0 gap-2">
             <Input
               value={createdKey || ""}
               readOnly
-              className="flex-1"
+              className="min-w-0 flex-1"
               inputClassName="font-mono text-sm"
             />
             <Button
@@ -1219,7 +1223,7 @@ export default function APIPageClient({ machineId }) {
                 Installing Tailscale...
               </div>
               {tsInstallLog.length > 0 && (
-                <div ref={tsLogRef} className="bg-surface-2 rounded-md p-2 max-h-40 overflow-y-auto font-mono text-xs text-text-muted">
+                <div ref={tsLogRef} className="bg-surface-2 rounded-md p-2 max-h-40 overflow-auto font-mono text-xs text-text-muted">
                   {tsInstallLog.map((line, i) => (
                     <div key={i}>{line}</div>
                   ))}
@@ -1297,7 +1301,7 @@ function IconButton({ icon, label, onClick, tone = "default", iconClassName = ""
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={`inline-flex size-8 shrink-0 items-center justify-center rounded-[6px] text-text-muted transition-colors focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] ${toneCls}`}
+      className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-field text-text-muted transition-colors focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] ${toneCls}`}
     >
       <span aria-hidden="true" className={`material-symbols-outlined text-[16px] ${iconClassName}`}>{icon}</span>
     </button>
@@ -1315,9 +1319,9 @@ IconButton.propTypes = {
 /** Endpoint row without a URL yet (Enable button / progress / error); same grid as EndpointRow. */
 function EndpointStateRow({ label, children }) {
   return (
-    <div className="flex flex-col gap-1.5 py-2.5 sm:flex-row sm:items-center sm:gap-4 first:pt-0 last:pb-0">
-      <span className="w-[120px] shrink-0 text-[13px] text-text-muted">{label}</span>
-      <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-2">{children}</div>
+    <div className="flex min-w-0 flex-col gap-2 rounded-lg bg-surface-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <span className="shrink-0 text-sm font-medium text-text-main">{label}</span>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">{children}</div>
     </div>
   );
 }
@@ -1352,7 +1356,7 @@ StatusText.propTypes = {
 /** Settings row: title + description on the left, switch on the right edge. */
 function SettingRow({ title, description, hint, checked, onChange, className = "" }) {
   return (
-    <div className={`flex items-center justify-between gap-6 ${className}`}>
+    <div className={`flex items-center justify-between gap-4 rounded-lg bg-surface-2 p-4 ${className}`}>
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
           <p className="text-sm font-medium text-text-main">{title}</p>

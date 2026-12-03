@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Card from "@/shared/components/Card";
+import { Button, Card, PageHeader } from "@/shared/components";
 import PricingModal from "@/shared/components/PricingModal";
 
 export default function PricingSettingsPage() {
@@ -51,46 +51,36 @@ export default function PricingSettingsPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Pricing Settings</h1>
-          <p className="text-text-muted mt-1">
-            Configure pricing rates for cost tracking and calculations
-          </p>
-        </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="px-4 py-2 bg-primary text-white rounded hover:bg-primary/90 transition-colors"
-        >
-          Edit Pricing
-        </button>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+      <PageHeader
+        title="Pricing Settings"
+        subtitle="Configure pricing rates for cost tracking and calculations"
+        actions={<Button onClick={() => setShowModal(true)}>Edit Pricing</Button>}
+      />
 
       {/* Quick Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="p-4">
-          <div className="text-text-muted text-sm uppercase font-semibold">
+        <Card padding="none" className="p-4">
+          <div className="text-xs font-semibold uppercase tracking-wide text-text-muted">
             Total Models
           </div>
-          <div className="text-2xl font-bold mt-1">
+          <div className="mt-2 font-heading text-2xl font-bold tabular-nums">
             {loading ? "..." : getModelCount()}
           </div>
         </Card>
-        <Card className="p-4">
-          <div className="text-text-muted text-sm uppercase font-semibold">
+        <Card padding="none" className="p-4">
+          <div className="text-xs font-semibold uppercase tracking-wide text-text-muted">
             Providers
           </div>
-          <div className="text-2xl font-bold mt-1">
+          <div className="mt-2 font-heading text-2xl font-bold tabular-nums">
             {loading ? "..." : getProviders().length}
           </div>
         </Card>
-        <Card className="p-4">
-          <div className="text-text-muted text-sm uppercase font-semibold">
+        <Card padding="none" className="p-4">
+          <div className="text-xs font-semibold uppercase tracking-wide text-text-muted">
             Status
           </div>
-          <div className="text-2xl font-bold mt-1 text-success">
+          <div className="mt-2 font-heading text-2xl font-bold tabular-nums text-success">
             {loading ? "..." : "Active"}
           </div>
         </Card>
@@ -98,7 +88,7 @@ export default function PricingSettingsPage() {
 
       {/* Info Section */}
       <Card className="p-6">
-        <h2 className="text-xl font-semibold mb-4">How Pricing Works</h2>
+        <h2 className="font-heading text-xl font-semibold mb-4">How Pricing Works</h2>
         <div className="space-y-3 text-sm text-text-muted">
           <p>
             <strong>Cost Calculation:</strong> Costs are calculated based on token usage and pricing rates.
@@ -127,11 +117,11 @@ export default function PricingSettingsPage() {
 
       {/* Current Pricing Preview */}
       <Card className="p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-semibold">Current Pricing Overview</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-heading text-xl font-semibold">Current Pricing Overview</h2>
           <button
             onClick={() => setShowModal(true)}
-            className="text-primary hover:underline text-sm"
+            className="text-primary-ink hover:underline text-sm"
           >
             View Full Details
           </button>

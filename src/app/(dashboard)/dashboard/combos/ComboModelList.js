@@ -62,12 +62,12 @@ function SortableModelRow({
     <div
       ref={setNodeRef}
       style={style}
-      className={`group flex min-w-0 flex-col rounded-lg border ${borderColor} bg-surface-2  hover:bg-surface-2  p-2 transition-colors ${
+      className={`group flex min-w-0 flex-col rounded-lg border ${borderColor} bg-surface-2 p-2 hover:bg-surface-3 sm:px-4 transition-colors ${
         isDragging ? " ring-1 ring-primary/30" : ""
       }`}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-2">
         {/* Left side info */}
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 sm:gap-2">
           {/* Drag handle */}
@@ -92,13 +92,13 @@ function SortableModelRow({
           </button>
 
           {/* Index */}
-          <span className="text-xs text-text-muted tabular-nums shrink-0 select-none">
+          <span className="min-w-6 shrink-0 select-none text-center font-mono text-xs text-text-muted">
             #{index + 1}
           </span>
 
           {/* Model ID */}
           <span
-            className="font-mono text-xs text-text-main font-medium truncate min-w-0 max-w-full"
+            className="min-w-0 max-w-full break-all font-mono text-sm font-medium text-text-main"
             title={model}
           >
             {model}
@@ -317,7 +317,7 @@ export default function ComboModelList({
           setShowModelSelect((prev) => !prev);
         }}
         disabled={disabled}
-        className="w-full py-2 border border-dashed border-border-subtle rounded-lg text-xs text-text-main font-medium hover:text-text-main hover:border-primary/50 transition-colors flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+        className="w-full py-2 border border-dashed border-border bg-field rounded-lg text-xs text-text-main font-medium hover:text-text-main hover:border-primary/50 transition-colors flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
       >
         <span className="material-symbols-outlined text-[16px]">add</span>
         Add Model

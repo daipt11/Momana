@@ -46,17 +46,17 @@ function RecentRequests({ requests = [] }) {
     <Card className="flex min-w-0 flex-col overflow-hidden" padding="sm" style={{ height: 480 }}>
       {/* Header */}
       <div className="px-1 py-2 border-b border-border shrink-0">
-        <span className="text-base font-semibold text-text-main">Recent Requests</span>
+        <h2 className="font-heading text-xl font-semibold text-text-main">Recent Requests</h2>
       </div>
 
       {!requests.length ? (
         <div className="flex-1 flex items-center justify-center text-text-muted text-sm">No requests yet.</div>
       ) : (
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-auto">
           <table className="tabular-nums w-full min-w-[300px] border-collapse text-xs">
-            <thead className="sticky top-0 z-10">
+            <thead className="sticky top-0 z-10 bg-field uppercase tracking-wide">
               <tr className="border-b border-border">
-                <th className="py-1.5 text-left font-medium text-text-muted w-2"></th>
+                <th className="py-2 pr-2 text-right font-medium text-text-muted">Status</th>
                 <th className="py-1.5 text-left font-medium text-text-muted">Model</th>
                 <th className="py-1.5 text-right font-medium text-text-muted whitespace-nowrap">In / Out</th>
                 <th className="py-1.5 text-right font-medium text-text-muted">When</th>
@@ -67,10 +67,10 @@ function RecentRequests({ requests = [] }) {
                 const ok = !r.status || r.status === "ok" || r.status === "success";
                 return (
                   <tr key={i} className="hover:bg-surface-2 transition-colors">
-                    <td className="py-1.5">
-                      <span className={`block w-1.5 h-1.5 rounded-full ${ok ? "bg-success" : "bg-danger"}`} />
+                    <td className="py-2 pr-2 text-right">
+                      <Badge variant={ok ? "success" : "error"} dot>{ok ? "OK" : r.status}</Badge>
                     </td>
-                    <td className="py-1.5 font-mono truncate max-w-[120px]" title={r.model}>{r.model}</td>
+                    <td className="py-1.5 font-mono text-primary-ink truncate max-w-[120px]" title={r.model}>{r.model}</td>
                     <td className="py-1.5 text-right whitespace-nowrap">
                       <span className="text-text-main">{fmt(r.promptTokens)}↑</span>
                       {" "}
@@ -456,7 +456,7 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
                 key={p.value}
                 onClick={() => setPeriod(p.value)}
                 disabled={fetching}
-                className={`rounded-md px-3 py-1 text-sm font-medium transition-colors ${period === p.value ? "bg-surface-3 text-text-main " : "text-text-muted hover:bg-surface-2 hover:text-text-main"}`}
+                className={`rounded-md px-3 py-1 text-sm font-medium transition-colors ${period === p.value ? "bg-primary text-on-primary" : "text-text-muted hover:bg-surface-2 hover:text-text-main"}`}
               >
                 {p.label}
               </button>
@@ -484,7 +484,7 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
 
       {/* Provider topology + Recent Requests */}
       {loading ? spinner : (
-        <div className="grid min-w-0 grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+        <div className="grid min-w-0 grid-cols-1 items-stretch gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(360px,2fr)]">
           <ProviderTopology
             providers={providers}
             activeRequests={stats.activeRequests || []}
@@ -511,13 +511,13 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
           <div className="grid grid-cols-2 items-center gap-1 rounded-lg border border-border bg-surface-2 p-1 sm:flex">
             <button
               onClick={() => setViewMode("costs")}
-              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${viewMode === "costs" ? "bg-surface-3 text-text-main " : "text-text-muted hover:text-text-main hover:bg-surface-2"}`}
+              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${viewMode === "costs" ? "bg-primary text-on-primary" : "text-text-muted hover:text-text-main hover:bg-surface-2"}`}
             >
               Costs
             </button>
             <button
               onClick={() => setViewMode("tokens")}
-              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${viewMode === "tokens" ? "bg-surface-3 text-text-main " : "text-text-muted hover:text-text-main hover:bg-surface-2"}`}
+              className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${viewMode === "tokens" ? "bg-primary text-on-primary" : "text-text-muted hover:text-text-main hover:bg-surface-2"}`}
             >
               Tokens
             </button>

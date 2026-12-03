@@ -156,11 +156,11 @@ export default function UsageTable({
   return (
     <Card padding="none" className="overflow-hidden">
       {title && <div className="p-5 border-b border-border">
-        <h3 className="text-base font-semibold">{title}</h3>
+        <h3 className="font-heading text-xl font-semibold">{title}</h3>
       </div>}
       <div className="overflow-x-auto">
         <table className="tabular-nums w-full text-sm text-left">
-          <thead className="text-text-muted text-xs">
+          <thead className="bg-field text-xs uppercase tracking-wide text-text-muted">
             <tr>
               {columns.map((col) => (
                 <th
@@ -168,7 +168,7 @@ export default function UsageTable({
                   className={`px-6 py-3 cursor-pointer hover:bg-surface-2 ${col.align === "right" ? "text-right" : ""}`}
                   aria-sort={sortBy === col.field ? (sortOrder === "asc" ? "ascending" : "descending") : undefined}
                 >
-                  <button type="button" onClick={() => onToggleSort(tableType, col.field)} className="whitespace-nowrap rounded-brand text-inherit focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]">
+                  <button type="button" onClick={() => onToggleSort(tableType, col.field)} className="whitespace-nowrap rounded-brand text-inherit uppercase focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]">
                     {col.label}{" "}
                     <SortIcon field={col.field} currentSort={sortBy} currentOrder={sortOrder} />
                   </button>
@@ -180,7 +180,7 @@ export default function UsageTable({
                   className="px-6 py-3 text-right cursor-pointer hover:bg-surface-2"
                   aria-sort={sortBy === col.field ? (sortOrder === "asc" ? "ascending" : "descending") : undefined}
                 >
-                  <button type="button" onClick={() => onToggleSort(tableType, col.field)} className="whitespace-nowrap rounded-brand text-inherit focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]">
+                  <button type="button" onClick={() => onToggleSort(tableType, col.field)} className="whitespace-nowrap rounded-brand text-inherit uppercase focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]">
                     {col.label}{" "}
                     <SortIcon field={col.field} currentSort={sortBy} currentOrder={sortOrder} />
                   </button>

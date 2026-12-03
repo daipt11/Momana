@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Badge, Button, Card, Input, Select, SmartPolicyModal } from "@/shared/components";
+import { Badge, Button, Card, Input, SegmentedControl, SmartPolicyModal } from "@/shared/components";
 import { InlineModelSelect } from "@/shared/components/ModelSelectModal";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { resolveProviderId, AI_PROVIDERS } from "@/shared/constants/providers";
@@ -155,7 +155,7 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
 
   return (
     <div ref={setNodeRef} className="min-w-0" style={{ transform: CSS.Transform.toString(transform), transition }}>
-    <Card padding="sm" className="min-w-0">
+    <Card padding="none" className={`min-w-0 p-4 sm:p-6 ${expanded ? "border-primary/60!" : ""}`}>
       {editing ? (
         <form onSubmit={save} onKeyDown={(event) => {
           if (event.key === "Escape") { event.preventDefault(); cancelEdit(); }
@@ -174,12 +174,12 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
           </fieldset>
         </form>
       ) : (
-        <div className="flex min-w-0 cursor-pointer flex-wrap items-center gap-2 lg:flex-nowrap" onClick={toggleFromHeader}>
+        <div className="flex min-w-0 cursor-pointer flex-wrap items-center gap-2" onClick={toggleFromHeader}>
           <button type="button" {...attributes} {...listeners} disabled={reorderDisabled || busy} aria-label={`Reorder ${combo.name}`} className="shrink-0 touch-none cursor-grab text-text-muted hover:text-text-main disabled:opacity-50"><span className="material-symbols-outlined text-[16px]">drag_indicator</span></button>
           <button type="button" onClick={() => setExpanded((prev) => !prev)} aria-expanded={expanded} aria-controls={detailsId} aria-label={`${expanded ? "Collapse" : "Expand"} ${combo.name}`} className="shrink-0 rounded-md p-1 text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors">
             <span className="material-symbols-outlined text-[18px]">{expanded ? "expand_less" : "expand_more"}</span>
           </button>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-24 flex-1">
             {(() => {
               const hasDistinctDisplayName = Boolean(
                 combo.displayName && combo.displayName.trim() && combo.displayName.trim() !== combo.name
@@ -188,7 +188,7 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 lg:flex-nowrap">
                   {hasDistinctDisplayName ? (
                     <>
-                      <span className="min-w-0 truncate text-sm font-medium text-text-main" title={combo.displayName}>
+                      <span className="min-w-0 truncate font-heading text-lg font-semibold text-text-main" title={combo.displayName}>
                         {combo.displayName}
                       </span>
                       <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-text-muted">
@@ -200,7 +200,7 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
                     </>
                   ) : (
                     <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
-                      <code className="min-w-0 truncate font-mono text-sm font-medium text-text-main" title={combo.name}>
+                      <code className="min-w-0 truncate font-mono text-sm font-semibold text-primary-ink" title={combo.name}>
                         {combo.name}
                       </code>
                       <button type="button" onClick={() => copy(combo.name, combo.id)} className="inline-flex size-7 shrink-0 items-center justify-center rounded-[6px] text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors" title={copied === combo.id ? "Copied" : "Copy combo alias"} aria-label={`Copy alias ${combo.name}`}>
@@ -214,16 +214,8 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
             })()}
             {combo.notes && <p className="mt-0.5 truncate text-xs text-text-muted" title={combo.notes}>{combo.notes}</p>}
           </div>
-          <div className="flex w-full min-w-0 items-center gap-2 lg:w-auto lg:shrink-0">
+          <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
             <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-text-muted">{combo.models.length} {combo.models.length === 1 ? "model" : "models"}</span>
-            <Select
-              aria-label={`Routing strategy for ${combo.name}`}
-              options={STRATEGY_OPTIONS}
-              value={current}
-              onChange={(event) => onSetStrategy({ fallbackStrategy: event.target.value })}
-              className="min-w-0 flex-1 lg:w-[205px] lg:flex-none"
-              selectClassName="min-w-0 py-1 text-xs"
-            />
             <div className="flex shrink-0 items-center gap-0.5">
               <button type="button" onClick={runChecks} disabled={busy || !combo.models.length} className="inline-flex size-8 items-center justify-center rounded-[6px] text-text-muted transition-colors hover:bg-surface-2 hover:text-text-main disabled:opacity-50" title="Check all models" aria-label={`Check all models in ${combo.name}`} aria-busy={checking}>
                 <span className={`material-symbols-outlined text-[18px] ${checking ? "animate-spin" : ""}`}>{checking ? "progress_activity" : "fact_check"}</span>
@@ -236,6 +228,16 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {!editing && (
+        <div role="group" aria-label={`Routing strategy for ${combo.name}`} className="mt-4 min-w-0">
+          <SegmentedControl
+            options={STRATEGY_OPTIONS}
+            value={current}
+            onChange={(fallbackStrategy) => onSetStrategy({ fallbackStrategy })}
+            className="grid! grid-cols-2 md:grid-cols-4 [&>button]:h-auto [&>button]:min-h-9 [&>button]:px-2 [&>button]:py-1 [&>button]:text-xs"
+          />
         </div>
       )}
       {error && <p role="alert" className="mt-2 text-xs text-danger">{error}</p>}
@@ -339,7 +341,7 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
       })()}
 
       {expanded && (
-        <div id={detailsId} className="mt-3 min-w-0 border-t border-border-subtle pt-3">
+        <div id={detailsId} className="mt-4 min-w-0 border-t border-border pt-4">
           <p className="mb-2 text-xs tabular-nums text-text-muted">ctx {fmtK(comboCaps?.contextWindow)} · max {fmtK(comboCaps?.maxOutput)}</p>
           <ComboModelList
             models={combo.models}

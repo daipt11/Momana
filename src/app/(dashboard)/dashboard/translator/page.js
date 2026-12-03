@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Card, Button, Badge } from "@/shared/components";
+import { Card, Button, Badge, PageHeader } from "@/shared/components";
+import { useTheme } from "@/shared/hooks/useTheme";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import dynamic from "next/dynamic";
 import { MONACO_VS_PATH } from "@/shared/constants/monaco";
@@ -27,24 +28,26 @@ const STEPS = [
 
 const EDITOR_OPTIONS = {
   minimap: { enabled: false },
-  fontSize: 12,
+  fontSize: 13,
+  fontFamily: "var(--font-mono)",
   lineNumbers: "on",
   scrollBeyondLastLine: false,
-  wordWrap: "on",
+  wordWrap: "off",
   automaticLayout: true,
 };
 
 function MetaBadge({ label, value, variant = "default" }) {
   const isMono = label === "provider" || label === "model";
   return (
-    <Badge variant={variant} size="md" className="text-xs">
+    <Badge variant={variant} size="md" className="h-auto! min-h-6 max-w-full py-1 text-xs">
       <span className="text-text-muted font-sans text-xs">{label}:</span>
-      {isMono ? <code className="font-mono">{value}</code> : <span>{value}</span>}
+      {isMono ? <code className="min-w-0 break-all font-mono">{value}</code> : <span>{value}</span>}
     </Badge>
   );
 }
 
 export default function TranslatorPage() {
+  const { isDark } = useTheme();
   const [contents, setContents] = useState({});
   const [expanded, setExpanded] = useState({ 1: true });
   const [loading, setLoading] = useState({});
@@ -228,34 +231,34 @@ export default function TranslatorPage() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Toolbar / detected pipeline metadata */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-text-muted">
-          Inspect, edit, and replay each payload transformation stage between the client and provider.
-        </p>
-        {meta && (
-          <div className="flex items-center gap-2 flex-wrap justify-end">
+    <div className="min-w-0">
+      <PageHeader
+        title="Translator"
+        subtitle="Inspect, edit, and replay each payload transformation stage between the client and provider."
+      />
+      {meta && (
+        <Card padding="none" className="mb-6 p-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
             <MetaBadge label="src" value={meta.sourceFormat} variant="info" />
             <span className="material-symbols-outlined text-text-muted text-[16px]">arrow_forward</span>
             <MetaBadge label="dst" value={meta.targetFormat} variant="warning" />
             <MetaBadge label="provider" value={meta.provider} variant="success" />
             <MetaBadge label="model" value={meta.model} variant="neutral" />
           </div>
-        )}
-      </div>
+        </Card>
+      )}
 
-      <div className="flex flex-col gap-2.5">
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {STEPS.map((step) => {
           const action = getAction(step.id);
           const isExpanded = !!expanded[step.id];
           const content = contents[step.id] || "";
 
           return (
-            <Card key={step.id} padding="none">
-              <div className="px-4 py-3 space-y-3">
+            <Card key={step.id} padding="none" className="min-w-0 overflow-hidden">
+              <div className="divide-y divide-border">
                 {/* Step header */}
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-surface-2 p-4">
                   <button
                     type="button"
                     onClick={() => toggle(step.id)}
@@ -265,8 +268,8 @@ export default function TranslatorPage() {
                       {isExpanded ? "expand_more" : "chevron_right"}
                     </span>
                     <span className="text-xs text-text-muted w-4 tabular-nums">{step.id}.</span>
-                    <h3 className="text-sm font-semibold text-text-main">{step.label}</h3>
-                    <code className="text-xs text-text-muted font-mono">{step.file}</code>
+                    <h3 className="font-heading text-sm font-semibold text-text-main">{step.label}</h3>
+                    <code className="break-all font-mono text-xs text-text-muted">{step.file}</code>
                     <span className="hidden text-xs text-text-muted sm:inline">· {step.desc}</span>
                     {content && <span className="text-xs text-text-muted tabular-nums">({content.length} chars)</span>}
                   </button>
@@ -289,7 +292,7 @@ export default function TranslatorPage() {
                 {/* Expanded content */}
                 {isExpanded && (
                   <>
-                    <div className="relative border border-border rounded-[6px] overflow-hidden">
+                    <div className="relative min-w-0 overflow-hidden bg-field">
                       <Editor
                         height="400px"
                         defaultLanguage={step.lang === "text" ? "plaintext" : "json"}
@@ -298,7 +301,7 @@ export default function TranslatorPage() {
                           setContent(step.id, v || "");
                           if (step.id === 1) detectMeta(v || "");
                         }}
-                        theme="vs-dark"
+                        theme={isDark ? "vs-dark" : "vs"}
                         options={EDITOR_OPTIONS}
                       />
                       <button
@@ -314,7 +317,7 @@ export default function TranslatorPage() {
                         </span>
                       </button>
                     </div>
-                    <div className="flex gap-2 flex-wrap">
+                    <div className="flex flex-wrap gap-2 p-4">
                       <Button size="sm" variant="secondary" icon="folder_open" loading={loading[`load-${step.id}`]} onClick={() => handleLoad(step.id)}>Load</Button>
                       <Button size="sm" variant="secondary" icon="data_object" onClick={() => handleFormat(step.id)}>Format</Button>
                       {action}

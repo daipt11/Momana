@@ -6,7 +6,6 @@ import Button from "@/shared/components/Button";
 import Drawer from "@/shared/components/Drawer";
 import Pagination from "@/shared/components/Pagination";
 import { cn } from "@/shared/utils/cn";
-import styles from "../usage.module.css";
 import { AI_PROVIDERS, getProviderByAlias } from "@/shared/constants/providers";
 
 let providerNameCache = null;
@@ -56,7 +55,7 @@ function CollapsibleSection({ title, children, defaultOpen = false, icon = null 
   const [isOpen, setIsOpen] = useState(defaultOpen);
   
   return (
-    <div className="border border-border-subtle rounded-lg overflow-hidden">
+    <div className="border border-border rounded-xl overflow-hidden">
       <button 
         type="button"
         aria-expanded={isOpen}
@@ -250,13 +249,13 @@ export default function RequestDetailsTab() {
       </Card>
 
       <Card padding="none">
-        <div className="flex items-center justify-between gap-4 border-b border-border-subtle px-5 py-4">
-          <h2 className="text-base font-semibold">Request details</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-5 py-4">
+          <h2 className="font-heading text-xl font-semibold">Request details</h2>
           <span className="text-[13px] text-text-muted tabular-nums">{pagination.totalItems.toLocaleString()} requests</span>
         </div>
         <div className="overflow-x-auto">
-          <table className={`${styles.requestTable} tabular-nums w-full text-sm sm:min-w-[1080px]`}>
-            <thead className="text-text-muted text-xs">
+          <table className="w-full min-w-[1000px] text-sm tabular-nums">
+            <thead className="bg-field text-xs uppercase tracking-wide text-text-muted">
               <tr className="border-b border-border-subtle">
                 <th className="text-left px-3 py-3 font-medium">Timestamp</th>
                 <th className="text-left px-3 py-3 font-medium">Model</th>
@@ -310,7 +309,7 @@ export default function RequestDetailsTab() {
                         {detail.status === "success" || detail.status === "ok" ? "Success" : detail.status === "pending" ? "Pending" : detail.status || "Unknown"}
                       </span>
                     </td>
-                    <td data-label="Input" className="px-3 py-3 text-sm text-text-main text-right tabular-nums">
+                    <td className="px-3 py-3 text-sm text-text-main text-right tabular-nums">
                       {getInputTokens(detail.tokens).toLocaleString()}
                     </td>
                     <td className="px-3 py-3 text-sm text-text-main text-right tabular-nums">
@@ -319,7 +318,7 @@ export default function RequestDetailsTab() {
                     <td className="px-3 py-3 text-sm text-text-main text-right tabular-nums">
                       {getCacheCreationTokens(detail.tokens) > 0 ? getCacheCreationTokens(detail.tokens).toLocaleString() : "—"}
                     </td>
-                    <td data-label="Output" className="px-3 py-3 text-sm text-text-main text-right tabular-nums">
+                    <td className="px-3 py-3 text-sm text-text-main text-right tabular-nums">
                       {detail.tokens?.completion_tokens?.toLocaleString() || 0}
                     </td>
                     <td className="px-3 py-3 text-sm text-text-muted text-right tabular-nums">
@@ -431,14 +430,14 @@ export default function RequestDetailsTab() {
 
             <div className="space-y-4">
               <CollapsibleSection title="1. Client Request (Input)" defaultOpen={true} icon="input">
-                <pre className="max-h-[300px] max-w-full overflow-auto rounded-lg border border-border-subtle bg-surface-2 p-3 font-mono text-xs text-text-main sm:p-4">
+                <pre className="max-h-[300px] max-w-full overflow-auto rounded-lg border border-border-subtle bg-field p-3 font-mono text-xs text-text-main sm:p-4">
                   {JSON.stringify(selectedDetail.request, null, 2)}
                 </pre>
               </CollapsibleSection>
 
               {selectedDetail.providerRequest && (
                 <CollapsibleSection title="2. Provider Request (Translated)" icon="translate">
-                  <pre className="max-h-[300px] max-w-full overflow-auto rounded-lg border border-border-subtle bg-surface-2 p-3 font-mono text-xs text-text-main sm:p-4">
+                  <pre className="max-h-[300px] max-w-full overflow-auto rounded-lg border border-border-subtle bg-field p-3 font-mono text-xs text-text-main sm:p-4">
                     {JSON.stringify(selectedDetail.providerRequest, null, 2)}
                   </pre>
                 </CollapsibleSection>
@@ -446,7 +445,7 @@ export default function RequestDetailsTab() {
 
               {selectedDetail.providerResponse && (
                 <CollapsibleSection title="3. Provider Response (Raw)" icon="data_object">
-                  <pre className="max-h-[300px] max-w-full overflow-auto rounded-lg border border-border-subtle bg-surface-2 p-3 font-mono text-xs text-text-main sm:p-4">
+                  <pre className="max-h-[300px] max-w-full overflow-auto rounded-lg border border-border-subtle bg-field p-3 font-mono text-xs text-text-main sm:p-4">
                     {typeof selectedDetail.providerResponse === 'object'
                       ? JSON.stringify(selectedDetail.providerResponse, null, 2)
                       : selectedDetail.providerResponse
@@ -462,7 +461,7 @@ export default function RequestDetailsTab() {
                       <span aria-hidden="true" className="material-symbols-outlined text-[16px]">psychology</span>
                       Thinking Process
                     </h4>
-                    <pre className="max-h-[200px] max-w-full overflow-auto rounded-lg border border-border bg-surface-2 p-3 font-mono text-xs text-text-main sm:p-4">
+                    <pre className="max-h-[200px] max-w-full overflow-auto rounded-lg border border-border bg-field p-3 font-mono text-xs text-text-main sm:p-4">
                       {selectedDetail.response.thinking}
                     </pre>
                   </div>
@@ -471,7 +470,7 @@ export default function RequestDetailsTab() {
                 <h4 className="font-semibold text-text-main mb-2 text-xs opacity-70">
                   Content
                 </h4>
-                <pre className="max-h-[300px] max-w-full overflow-auto rounded-lg border border-border-subtle bg-surface-2 p-3 font-mono text-xs text-text-main sm:p-4">
+                <pre className="max-h-[300px] max-w-full overflow-auto rounded-lg border border-border-subtle bg-field p-3 font-mono text-xs text-text-main sm:p-4">
                   {selectedDetail.response?.content || "[No content]"}
                 </pre>
               </CollapsibleSection>

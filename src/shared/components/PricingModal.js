@@ -96,11 +96,11 @@ export default function PricingModal({ isOpen, onClose, onSave }) {
   const pricingFields = ["input", "output", "cached", "reasoning", "cache_creation"];
 
   return (
-    <div className="fixed inset-0 bg-text-main/40 flex items-center justify-center z-50 p-5">
-      <div className="bg-surface border border-border rounded-lg max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col" role="dialog" aria-modal="true" aria-label="Pricing configuration">
+    <div className="fixed inset-0 bg-black/45 flex items-center justify-center z-50 p-4">
+      <div className="bg-surface border border-border rounded-xl shadow-elevated max-w-6xl w-full max-h-[90dvh] overflow-hidden flex flex-col" role="dialog" aria-modal="true" aria-label="Pricing configuration">
         {/* Header */}
         <div className="p-5 border-b border-border flex items-center justify-between">
-          <h2 className="text-base font-semibold">Pricing configuration</h2>
+          <h2 className="font-heading text-xl font-semibold">Pricing configuration</h2>
           <button
             aria-label="Close pricing configuration"
             onClick={onClose}
@@ -129,13 +129,13 @@ export default function PricingModal({ isOpen, onClose, onSave }) {
               {allProviders.map(provider => {
                 const models = Object.keys(pricingData[provider]).sort();
                 return (
-                  <div key={provider} className="border border-border rounded-lg overflow-hidden">
-                    <div className="px-5 py-3 font-semibold text-base">
+                  <div key={provider} className="border border-border rounded-xl overflow-hidden">
+                    <div className="px-4 py-4 font-heading text-base font-semibold">
                       {provider}
                     </div>
                     <div className="overflow-x-auto">
-                      <table className="tabular-nums w-full text-sm">
-                        <thead className="text-text-muted text-xs">
+                      <table className="tabular-nums min-w-[42rem] w-full text-sm">
+                        <thead className="bg-field text-xs uppercase tracking-wide text-text-muted">
                           <tr>
                             <th className="px-3 py-2 text-left">Model</th>
                             <th className="px-3 py-2 text-right">Input</th>
@@ -181,7 +181,7 @@ export default function PricingModal({ isOpen, onClose, onSave }) {
         </div>
 
         {/* Footer */}
-        <div className="p-5 border-t border-border flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border p-4">
           <Button variant="ghost" className="text-danger"
             onClick={handleReset}
             disabled={saving}

@@ -6,12 +6,12 @@ import PropTypes from "prop-types";
 export default function EndpointRow({ label, url, copyId, copied, onCopy, actions }) {
   const isCopied = copied === copyId;
   return (
-    <div className="flex flex-col gap-1.5 py-2.5 sm:flex-row sm:items-center sm:gap-4 first:pt-0 last:pb-0">
-      <span className="w-[120px] shrink-0 text-[13px] text-text-muted">
+    <div className="flex min-w-0 flex-col gap-2 rounded-lg bg-surface-2 p-4">
+      <span className="shrink-0 text-sm font-medium text-text-main">
         {label}
       </span>
-      <div className="flex min-w-0 flex-1 items-center gap-1.5">
-        <code className="min-w-0 truncate font-mono text-sm text-text-main select-all">
+      <div className="flex min-w-0 items-center gap-1 rounded-lg bg-field p-2">
+        <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-sm text-primary-ink select-all">
           {url}
         </code>
         <button
@@ -19,7 +19,7 @@ export default function EndpointRow({ label, url, copyId, copied, onCopy, action
           aria-label={isCopied ? "Copied" : `Copy ${label} endpoint URL`}
           title={isCopied ? "Copied" : `Copy ${label} endpoint URL`}
           onClick={() => onCopy(url, copyId)}
-          className="inline-flex size-8 shrink-0 items-center justify-center rounded-[6px] text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]"
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-text-muted hover:bg-surface-3 hover:text-text-main transition-colors focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]"
         >
           <span
             aria-hidden="true"

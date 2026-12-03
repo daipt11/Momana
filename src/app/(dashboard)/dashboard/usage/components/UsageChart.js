@@ -30,9 +30,9 @@ const VIEW_MODES = [
 ];
 
 const VIEW_CONFIG = {
-  tokens:   { dataKey: "tokens",   color: "var(--color-brand-500)",   formatter: fmtTokens,   label: "Tokens" },
-  requests: { dataKey: "requests", color: "var(--color-brand-500)", formatter: fmtRequests, label: "Requests" },
-  cost:     { dataKey: "cost",     color: "var(--color-brand-500)",     formatter: fmtCost,     label: "Cost" },
+  tokens:   { dataKey: "tokens",   color: "var(--color-primary-ink)",   formatter: fmtTokens,   label: "Tokens" },
+  requests: { dataKey: "requests", color: "var(--color-text-subtle)", formatter: fmtRequests, label: "Requests" },
+  cost:     { dataKey: "cost",     color: "var(--color-primary-ink)",     formatter: fmtCost,     label: "Cost" },
 };
 
 export default function UsageChart({ period = "7d" }) {
@@ -63,9 +63,9 @@ export default function UsageChart({ period = "7d" }) {
   const hasData = data.some((d) => (d[cfg.dataKey] || 0) > 0);
 
   return (
-    <Card className="flex min-w-0 flex-col gap-4 p-5 sm:p-6">
+    <Card padding="none" className="flex min-w-0 flex-col gap-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-text-main">Usage over time</h2>
+        <h2 className="font-heading text-xl font-semibold text-text-main">Usage over time</h2>
         <SegmentedControl options={VIEW_MODES} value={viewMode} onChange={setViewMode} />
       </div>
 
@@ -76,7 +76,7 @@ export default function UsageChart({ period = "7d" }) {
       ) : (
         <ResponsiveContainer width="100%" height={220}>
           <AreaChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid stroke="var(--color-border-subtle)" vertical={false} />
+            <CartesianGrid stroke="var(--color-border)" strokeDasharray="4 4" vertical={false} />
             <XAxis
               dataKey="label"
               tick={{ fontSize: 12, fill: "var(--color-text-muted)" }}
@@ -107,7 +107,7 @@ export default function UsageChart({ period = "7d" }) {
               stroke={cfg.color}
               strokeWidth={2}
               fill={cfg.color}
-              fillOpacity={0.08}
+              fillOpacity={0.12}
               dot={false}
               activeDot={{ r: 4 }}
             />

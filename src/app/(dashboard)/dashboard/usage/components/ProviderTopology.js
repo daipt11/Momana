@@ -349,7 +349,7 @@ export default function ProviderTopology({ providers = [], activeRequests = [], 
   }, [nodes.length, compact]);
 
   return (
-    <div ref={containerRef} className="h-[320px] w-full min-w-0 rounded-lg border border-border bg-surface-2/30 sm:h-[360px]">
+    <div ref={containerRef} className="h-[320px] w-full min-w-0 rounded-xl border border-border bg-surface sm:h-[360px]">
       {providers.length === 0 ? (
         <div className="h-full flex items-center justify-center text-text-muted text-sm">
           No providers connected

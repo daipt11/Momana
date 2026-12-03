@@ -50,7 +50,7 @@ export default function KeyAccessControls({ apiKey, onChange, onRequestRestrict,
             <span className="text-xs text-warning">No combos or models allowed — this key can call nothing.</span>
           )}
           {access.allow.map((entry) => (
-            <code key={entry} className="flex items-center gap-1 rounded-[6px] border border-border bg-surface-2 px-2 py-0.5 font-mono text-xs text-text-main">
+            <code key={entry} className="flex items-center gap-1 rounded-md border border-border bg-surface-2 px-2 py-0.5 font-mono text-xs text-text-main">
               {entry}
               <button
                 type="button"
@@ -66,7 +66,7 @@ export default function KeyAccessControls({ apiKey, onChange, onRequestRestrict,
           <button
             type="button"
             onClick={openPicker}
-            className="flex items-center gap-0.5 rounded-[6px] border border-dashed border-border px-2 py-0.5 text-xs font-medium text-text-main hover:border-brand-500/50 hover:bg-surface-2 transition-colors focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]"
+            className="flex items-center gap-0.5 rounded-md border border-dashed border-border px-2 py-0.5 text-xs font-medium text-text-main hover:border-primary/50 hover:bg-surface-2 transition-colors focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]"
           >
             <span aria-hidden="true" className="material-symbols-outlined text-[14px] leading-none">add</span>
             Add combo or model

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Card, Button, Toggle, Input } from "@/shared/components";
+import { Card, Button, Toggle, Input, PageHeader } from "@/shared/components";
 import Modal, { ConfirmModal } from "@/shared/components/Modal";
 import LanguageSwitcher from "@/shared/components/LanguageSwitcher";
 import { useTheme } from "@/shared/hooks/useTheme";
@@ -234,24 +234,25 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="w-full">
-      <div className="flex flex-col divide-y divide-border">
+    <div className="w-full min-w-0">
+      <PageHeader title="Settings" subtitle="Manage appearance, data, and dashboard security." />
+      <div className="flex flex-col gap-6">
         {/* Appearance & Language */}
-        <section className="flex flex-col gap-4 pb-6">
+        <section className="flex flex-col gap-4">
           <div>
-            <h2 className="text-sm font-semibold text-text-main">Appearance &amp; Language</h2>
+            <h2 className="font-heading text-xl font-semibold text-text-main">Appearance &amp; Language</h2>
             <p className="max-w-prose text-xs text-text-muted mt-0.5">
               Customize how the dashboard looks and which language it uses.
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 rounded-[8px] border border-border bg-surface p-4 divide-y divide-border-subtle">
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:p-6 divide-y divide-border-subtle">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-text-main">Theme</p>
                 <p className="max-w-prose text-xs text-text-muted mt-0.5">Switch between light, dark, or system appearance.</p>
               </div>
-              <div className="inline-flex p-0.5 rounded-[6px] bg-surface-2 border border-border w-full sm:w-auto shrink-0">
+              <div className="inline-flex p-1 rounded-lg bg-field border border-border w-full sm:w-auto shrink-0">
                 {["light", "dark", "system"].map((option) => (
                   <button
                     key={option}
@@ -295,15 +296,15 @@ export default function ProfilePage() {
         </section>
 
         {/* Data & Storage */}
-        <section className="flex flex-col gap-4 py-6">
+        <section className="flex flex-col gap-4">
           <div>
-            <h2 className="text-sm font-semibold text-text-main">Data &amp; Storage</h2>
+            <h2 className="font-heading text-xl font-semibold text-text-main">Data &amp; Storage</h2>
             <p className="max-w-prose text-xs text-text-muted mt-0.5">
               {isRemoteHost ? "Remote instance storage and portable JSON backups." : "LocalMode SQLite database stored on this machine."}
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 rounded-[8px] border border-border bg-surface p-4 divide-y divide-border-subtle">
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:p-6 divide-y divide-border-subtle">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm font-medium text-text-main">Database Location</p>
               <code className="text-xs text-text-muted font-mono break-all">~/.momana/db/data.sqlite</code>
@@ -351,15 +352,15 @@ export default function ProfilePage() {
         </section>
 
         {/* Security & Observability */}
-        <section className="flex flex-col gap-4 py-6">
+        <section className="flex flex-col gap-4">
           <div>
-            <h2 className="text-sm font-semibold text-text-main">Security &amp; Diagnostics</h2>
+            <h2 className="font-heading text-xl font-semibold text-text-main">Security &amp; Diagnostics</h2>
             <p className="max-w-prose text-xs text-text-muted mt-0.5">
               Control dashboard authentication and request logging.
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 rounded-[8px] border border-border bg-surface p-4 divide-y divide-border-subtle">
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:p-6 divide-y divide-border-subtle">
             <div className="flex items-start sm:items-center justify-between gap-4">
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm text-text-main">Require login</p>
@@ -442,15 +443,15 @@ export default function ProfilePage() {
         </section>
 
         {/* Instance & Session Controls */}
-        <section className="flex flex-col gap-4 py-6">
+        <section className="flex flex-col gap-4">
           <div>
-            <h2 className="text-sm font-semibold text-text-main">Session &amp; Process</h2>
+            <h2 className="font-heading text-xl font-semibold text-text-main">Session &amp; Process</h2>
             <p className="max-w-prose text-xs text-text-muted mt-0.5">
               Sign out of this browser or stop the local proxy server.
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 rounded-[8px] border border-border bg-surface p-4 divide-y divide-border-subtle">
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:p-6 divide-y divide-border-subtle">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-text-main">Session</p>

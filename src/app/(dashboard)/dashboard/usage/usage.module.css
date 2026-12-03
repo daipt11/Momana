@@ -1,4 +1,4 @@
-/* Scope the shared usage widgets to this page without changing their owners. */
+/* Keep table labels legible in the Usage views. */
 .content {
   color: var(--color-text-main);
 }
@@ -12,8 +12,10 @@
 }
 
 .content th {
-  font-size: 13px;
-  font-weight: 400;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--color-text-muted);
 }
 
@@ -38,30 +40,15 @@
     min-height: 44px;
   }
 
-  .requestLog thead,
-  .requestTable thead {
+  .requestLog thead {
     display: none;
   }
 
-  .requestLog tbody,
-  .requestTable tbody,
-  .requestTable tr {
+  .requestLog tbody {
     display: block;
   }
 
-  .requestTable tr {
-    padding: 16px;
-  }
-
-  .requestTable tr:has(td:nth-child(2)) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 8px 16px;
-  }
-
-  .requestLog td,
-  .requestTable td {
+  .requestLog td {
     min-width: 0;
     padding: 0;
   }
@@ -76,7 +63,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 8px 16px;
-    padding: 16px 0;
+    padding: 16px 8px;
   }
 
   .requestLog td:nth-child(2) {
@@ -133,47 +120,5 @@
     order: 6;
     grid-column: 1 / -1;
     font-size: 12px;
-  }
-
-  .requestTable td:not([colspan]):nth-child(1),
-  .requestTable td:nth-child(6),
-  .requestTable td:nth-child(7),
-  .requestTable td:nth-child(9) {
-    display: none;
-  }
-
-  .requestTable td:nth-child(2) {
-    order: 1;
-  }
-
-  .requestTable td:nth-child(4) {
-    order: 2;
-    text-align: right;
-    text-transform: capitalize;
-  }
-
-  .requestTable td:nth-child(3) {
-    order: 3;
-    color: var(--color-text-muted);
-  }
-
-  .requestTable td:nth-child(10) {
-    order: 4;
-  }
-
-  .requestTable td:nth-child(5),
-  .requestTable td:nth-child(8) {
-    order: 5;
-    font-size: 13px;
-    text-align: left;
-  }
-
-  .requestTable td:nth-child(8) {
-    text-align: right;
-  }
-
-  .requestTable td[data-label]::before {
-    content: attr(data-label) " ";
-    color: var(--color-text-muted);
   }
 }

@@ -23,9 +23,9 @@ const footerLinks = {
 
 export default function Footer() {
   return (
-    <footer className="bg-bg border-t border-border pt-12 pb-8">
+    <footer className="border-t border-border bg-surface pt-8 pb-8 sm:pt-12">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 mb-10">
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6 mb-8">
           {/* Brand */}
           <div className="col-span-2 lg:col-span-2">
             <div className="flex items-center gap-2 mb-4">
@@ -38,7 +38,7 @@ export default function Footer() {
                   />
                 </svg>
               </div>
-              <span className="text-base font-semibold text-text-main">
+              <span className="font-heading text-xl font-semibold text-text-main">
                 {APP_CONFIG.name}
               </span>
             </div>
@@ -70,7 +70,7 @@ export default function Footer() {
 
           {/* Product */}
           <div>
-            <h4 className="text-xs font-semibold text-text-muted mb-3">Product</h4>
+            <h4 className="mb-4 font-heading text-sm font-semibold text-text-main">Product</h4>
             <ul className="flex flex-col gap-2.5 text-sm text-text-muted">
               {footerLinks.product.map((link) => (
                 <li key={link.label}>
@@ -84,7 +84,7 @@ export default function Footer() {
 
           {/* Resources */}
           <div>
-            <h4 className="text-xs font-semibold text-text-muted mb-3">Resources</h4>
+            <h4 className="mb-4 font-heading text-sm font-semibold text-text-main">Resources</h4>
             <ul className="flex flex-col gap-2.5 text-sm text-text-muted">
               {footerLinks.resources.map((link) => (
                 <li key={link.label}>
@@ -98,7 +98,7 @@ export default function Footer() {
 
           {/* Company */}
           <div>
-            <h4 className="text-xs font-semibold text-text-muted mb-3">Company</h4>
+            <h4 className="mb-4 font-heading text-sm font-semibold text-text-main">Company</h4>
             <ul className="flex flex-col gap-2.5 text-sm text-text-muted">
               {footerLinks.company.map((link) => (
                 <li key={link.label}>

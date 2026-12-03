@@ -100,7 +100,7 @@ export default function SmartPolicyModal({
               <div
                 key={p.id}
                 onClick={() => setSelectedPolicy(p.id)}
-                className={`relative flex flex-col rounded-lg border p-5 cursor-pointer transition-colors ${
+                className={`relative flex flex-col rounded-xl border p-4 cursor-pointer transition-colors ${
                   isSelected
                     ? "border-brand-500 bg-surface-2 "
                     : "border-border-subtle hover:border-border hover:bg-surface-2 "
@@ -161,7 +161,7 @@ export default function SmartPolicyModal({
                       className="w-full accent-brand-500 cursor-pointer h-1.5 bg-surface-2 rounded-lg appearance-none"
                     />
 
-                    <div className="flex items-center gap-1.5 pt-1">
+                    <div className="flex flex-wrap items-center gap-2 pt-2">
                       <span className="text-[11px] text-text-muted mr-1">Presets:</span>
                       {QUICK_THRESHOLDS.map((pct) => (
                         <button
@@ -186,7 +186,7 @@ export default function SmartPolicyModal({
         </div>
 
         {/* Prompt Cache Benefit Callout */}
-        <div className="rounded-lg border border-border bg-surface p-3 text-xs flex items-start gap-2.5">
+        <div className="rounded-xl border border-border bg-field p-4 text-xs flex items-start gap-2.5">
           <span className="material-symbols-outlined text-text-muted text-[18px] shrink-0 mt-0.5">
             bolt
           </span>
@@ -198,7 +198,7 @@ export default function SmartPolicyModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-border-subtle">
+        <div className="flex items-center justify-end gap-2 pt-4 border-t border-border-subtle">
           <Button variant="ghost" size="sm" onClick={onClose}>
             Cancel
           </Button>

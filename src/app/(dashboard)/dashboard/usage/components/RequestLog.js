@@ -32,7 +32,7 @@ export default function RequestLog() {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">Request logs</h2>
+        <h2 className="font-heading text-xl font-semibold">Request logs</h2>
         <button
           type="button"
           role="switch"
@@ -48,14 +48,14 @@ export default function RequestLog() {
       </div>
 
       <Card padding="none" className="min-w-0 overflow-hidden">
-        <div className="max-h-[600px] overflow-auto px-5">
+        <div className="max-h-[600px] overflow-auto px-4 sm:px-6">
           {loading && !logs.length ? (
             <div className="py-8 text-center text-sm text-text-muted">Loading logs...</div>
           ) : !logs.length ? (
             <div className="py-8 text-center text-sm text-text-muted">No logs recorded yet.</div>
           ) : (
             <table className="w-full whitespace-nowrap text-left text-sm tabular-nums">
-              <thead className="sticky top-0 z-10 bg-surface text-[13px] text-text-muted">
+              <thead className="sticky top-0 z-10 bg-field text-xs uppercase tracking-wide text-text-muted">
                 <tr>
                   <th className="py-3 pr-4">Timestamp</th>
                   <th className="py-3 pr-4">Model</th>
@@ -79,7 +79,7 @@ export default function RequestLog() {
                   return (
                     <tr key={index} className="transition-colors hover:bg-surface-2">
                       <td className="py-3 pr-4 text-[13px] text-text-muted">{parts[0]}</td>
-                      <td className="max-w-[240px] truncate py-3 pr-4 font-mono text-[13px]" title={parts[1]}>{parts[1]}</td>
+                      <td className="max-w-[240px] truncate py-3 pr-4 font-mono text-[13px] text-primary-ink" title={parts[1]}>{parts[1]}</td>
                       <td className="max-w-[180px] truncate py-3 pr-4 text-[13px]" title={providerId}>
                         <span className={provider ? "" : "font-mono"}>{provider || providerId}</span>
                       </td>

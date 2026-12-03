@@ -5,7 +5,7 @@ import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, us
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { restrictToVerticalAxis, restrictToParentElement } from "@dnd-kit/modifiers";
-import { Card, Button, Modal, Input, CardSkeleton, ConfirmModal, CapacityBadges, Toggle, Badge } from "@/shared/components";
+import { Card, Button, Modal, Input, CardSkeleton, ConfirmModal, CapacityBadges, Toggle, Badge, PageHeader } from "@/shared/components";
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
 
 import { InlineModelSelect } from "@/shared/components/ModelSelectModal";
@@ -257,7 +257,16 @@ export default function CombosPage() {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-4 [&>*:first-child]:mb-2">
+      <PageHeader
+        title="Combos"
+        subtitle="Create model combos with fallback support."
+        actions={(
+          <Button icon="add" onClick={() => setShowCreateModal(true)}>
+            Create Combo
+          </Button>
+        )}
+      />
       {/* Toolbar + compact strategy reference */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -269,7 +278,7 @@ export default function CombosPage() {
             <span>Group models under one alias with automatic failover or routing.</span>
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-            <div className="relative w-full sm:w-60">
+            <div className="relative w-full sm:w-72">
               <span className="material-symbols-outlined pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] text-text-muted">
                 search
               </span>
@@ -279,7 +288,7 @@ export default function CombosPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filter combos or models..."
                 aria-label="Search combos"
-                className="h-8 w-full rounded-[6px] border border-border bg-surface pl-8 pr-7 text-xs text-text-main transition-colors placeholder:text-text-subtle focus:border-brand-500 focus:outline-none focus-visible:shadow-focus"
+                className="h-10 w-full rounded-lg border border-border bg-field pl-8 pr-7 text-xs text-text-main transition-colors placeholder:text-text-subtle focus:border-brand-500 focus:outline-none focus-visible:shadow-focus"
               />
               {searchQuery && (
                 <button
@@ -292,13 +301,10 @@ export default function CombosPage() {
                 </button>
               )}
             </div>
-            <Button size="sm" icon="add" onClick={() => setShowCreateModal(true)} className="w-full sm:w-auto whitespace-nowrap">
-              Create Combo
-            </Button>
           </div>
         </div>
 
-        <details className="group rounded-[6px] border border-border-subtle bg-surface-2/60 px-3 py-2 text-xs text-text-muted">
+        <details className="group rounded-xl border border-border bg-surface p-4 text-xs text-text-muted">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-medium text-text-main select-none">
             <span className="inline-flex items-center gap-1.5">
               <span className="material-symbols-outlined text-[16px] text-text-muted">help</span>
@@ -428,7 +434,7 @@ function CapacityAdapterSection({ capacityAdapter, onChange, activeProviders, ge
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold text-text-main">Modality Fallback Adapters</h2>
+        <h2 className="font-heading text-xl font-semibold text-text-main">Modality Fallback Adapters</h2>
         <p className="text-xs text-text-muted">
           Auto-routes requests with images or audio when the target model lacks support.
         </p>
@@ -526,10 +532,10 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
 
       {/* Model pool table when custom models are configured */}
       {models.length > 0 && (
-        <div className="mt-2.5 overflow-hidden rounded-[6px] border border-border-subtle">
+        <div className="mt-4 overflow-x-auto rounded-lg border border-border-subtle">
           <table className="tabular-nums w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-border-subtle bg-surface-2/50 text-text-muted">
+              <tr className="border-b border-border-subtle bg-field uppercase tracking-wide text-text-muted">
                 <th className="w-10 px-3 py-1.5 font-medium text-right">#</th>
                 <th className="px-3 py-1.5 font-medium">Model</th>
                 <th className="w-20 px-3 py-1.5 font-medium text-center">Order</th>
@@ -651,7 +657,7 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
     <div
       ref={setNodeRef}
       style={style}
-      className={`group flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 bg-surface-2 hover:bg-surface-2 transition-colors ${isDragging ? "ring-1 ring-primary/30" : ""}`}
+      className={`group flex min-w-0 items-center gap-2 rounded-lg border border-border bg-surface-2 px-2 py-2 hover:bg-surface-3 transition-colors ${isDragging ? "ring-1 ring-primary/30" : ""}`}
     >
       {/* Drag handle */}
       <button
@@ -851,7 +857,7 @@ function ComboFormModal({ isOpen, onClose, onSave, activeProviders }) {
 
           {/* Models */}
           <div>
-            <label className="text-sm font-medium mb-1.5 block">Models</label>
+            <label className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-2 block">Models</label>
 
             {models.length === 0 ? (
               <div className="text-center py-4 border border-dashed border-border-subtle rounded-lg bg-surface-2">

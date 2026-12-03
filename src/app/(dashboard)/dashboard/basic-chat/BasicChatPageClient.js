@@ -739,10 +739,10 @@ export default function BasicChatPageClient() {
   const modelSubLabel = activeModel ? activeModel.requestModel : "Choose from connected providers";
 
   return (
-    <div className="relative flex-1 flex flex-col h-full min-h-0 min-w-0 bg-surface text-text-main overflow-hidden">
+    <div className="relative flex-1 flex flex-col h-full min-h-0 min-w-0 bg-bg text-text-main overflow-hidden">
       <div className="relative flex flex-1 h-full min-h-0 w-full flex-col">
         {/* Header bar */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 pb-4 border-b border-border">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface p-2 sm:p-4">
           <div className="flex items-center gap-4">
             <div ref={modelMenuRef} className="relative">
               <button
@@ -764,7 +764,7 @@ export default function BasicChatPageClient() {
               </button>
 
               {modelMenuOpen ? (
-                <div className="absolute left-0 top-[calc(100%+8px)] z-30 w-[min(520px,calc(100vw-2rem))] overflow-hidden rounded-[8px] border border-border bg-surface">
+                <div className="absolute left-0 top-[calc(100%+8px)] z-30 w-[min(520px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-surface">
                   <div className="border-b border-border px-4 py-3">
                     <p className="text-xs font-semibold text-text-muted">Models</p>
                     <p className="text-sm text-text-muted">Only from connected providers</p>
@@ -843,7 +843,7 @@ export default function BasicChatPageClient() {
         </div>
 
         {historyOpen ? (
-          <div ref={historyMenuRef} className="absolute right-4 top-[64px] z-20 w-[min(360px,calc(100vw-2rem))] rounded-[8px] border border-border bg-surface p-2 lg:right-6">
+          <div ref={historyMenuRef} className="absolute right-4 top-[64px] z-20 w-[min(360px,calc(100vw-2rem))] rounded-xl border border-border bg-surface p-2 lg:right-6">
             <div className="px-3 py-2 border-b border-border-subtle mb-1">
               <p className="text-xs font-semibold text-text-muted">Recent chats</p>
             </div>
@@ -895,7 +895,7 @@ export default function BasicChatPageClient() {
               <div className="flex min-h-[50vh] items-center justify-center px-4 text-center">
                 <div className="max-w-md space-y-3">
                   <span className="material-symbols-outlined text-[20px] text-text-muted">chat</span>
-                  <h2 className="text-base font-semibold text-text-main">Start a conversation</h2>
+                  <h2 className="font-heading text-xl font-semibold text-text-main">Start a conversation</h2>
                   <p className="text-sm text-text-muted">
                     Simple chat interface to interact with any AI model from connected providers. Select a model and start chatting.
                   </p>
@@ -912,7 +912,7 @@ export default function BasicChatPageClient() {
 
                 return (
                   <div key={message.id} className={`flex w-full ${isUser ? "justify-end" : "justify-start"} mb-4`}>
-                    <div className={`max-w-[min(88%,42rem)] ${isUser ? "rounded-[8px] bg-surface-2 border border-border px-4 py-3 text-text-main" : "text-text-main"}`}>
+                    <div className={`max-w-[min(88%,42rem)] ${isUser ? "rounded-xl bg-surface-2 border border-border p-4 text-text-main" : "text-text-main"}`}>
                       <div className="mb-1 flex items-center justify-between gap-3">
                         <span className="text-xs font-semibold text-text-muted">{isUser ? "You" : activeModel?.name || "Assistant"}</span>
                       </div>
@@ -953,7 +953,7 @@ export default function BasicChatPageClient() {
             ) : null}
 
             <div className="mx-auto w-full max-w-3xl pb-2">
-              <div className="rounded-[8px] border border-border bg-surface p-3 transition-colors focus-within:border-brand-500">
+              <div className="rounded-xl border border-border bg-surface p-3 transition-colors focus-within:border-brand-500">
                 <textarea
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
@@ -963,7 +963,7 @@ export default function BasicChatPageClient() {
                   className="w-full resize-none bg-transparent px-1 text-sm leading-6 text-text-main outline-none placeholder:text-text-subtle custom-scrollbar max-h-[25vh] overflow-y-auto"
                 />
 
-                <div className="mt-2 flex items-center justify-between gap-3 pt-2 border-t border-border-subtle">
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border-subtle">
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
