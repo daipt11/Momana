@@ -15,6 +15,7 @@ const navItems = [
   { href: "/dashboard/combos", label: "Combo", icon: "layers" },
   { href: "/dashboard/usage", label: "Usage", icon: "bar_chart" },
   { href: "/dashboard/cli-tools", label: "CLI Tools", icon: "terminal" },
+  { href: "/dashboard/skills", label: "Skills", icon: "extension" },
 ];
 
 const debugItems = [

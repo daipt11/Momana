@@ -68,7 +68,7 @@ it("adopts a lock source and shows linked and conflicting target entries", async
     }),
     expect.objectContaining({ name: "same-name", links: { [target.id]: "conflict" } }),
   ]);
-  expect(overview.targets[0].unmanaged).toContainEqual({ name: "delegating-to-workers", kind: "dir" });
+  expect(overview.targets[0].unmanaged).toContainEqual({ name: "delegating-to-workers", kind: "dir", hasSkill: true });
   await expect(fs.readFile(lock, "utf8")).resolves.toBe(contents);
   expect(fetch).not.toHaveBeenCalled();
 });

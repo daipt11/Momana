@@ -65,8 +65,21 @@ it("reports unmanaged real folders and foreign symlinks with their kinds", async
   expect(await scanTarget(fixture.library, target(), ["local", "missing"])).toEqual({
     exists: true,
     states: { local: "conflict", missing: "absent" },
-    unmanaged: [{ name: "foreign", kind: "symlink", resolvedPath: outside }, { name: "local", kind: "dir" }],
+    unmanaged: [
+      { name: "foreign", kind: "symlink", resolvedPath: outside, hasSkill: true },
+      { name: "local", kind: "dir", hasSkill: true },
+    ],
   });
+});
+
+it("flags unmanaged folders without a top-level SKILL.md", async () => {
+  await writeSkill(path.join(target(), "synced"), "nested");
+  await fs.symlink(path.join(target(), "synced"), path.join(target(), "alias"), "dir");
+  const { unmanaged } = await scanTarget(fixture.library, target(), []);
+  expect(unmanaged).toEqual([
+    { name: "alias", kind: "symlink", resolvedPath: path.join(target(), "synced"), hasSkill: false },
+    { name: "synced", kind: "dir", hasSkill: false },
+  ]);
 });
 
 it("adopts a real folder by moving it into the library and linking the target", async () => {

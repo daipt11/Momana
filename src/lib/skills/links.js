@@ -75,10 +75,11 @@ export async function scanTarget(libraryDir, targetDir, libraryNames) {
       states[name] = state;
     }
     if (["linked", "broken", "absent"].includes(state)) continue;
-    const info = { name, kind: entry.isDirectory() ? "dir" : "file" };
+    const entryPath = path.join(targetDir, name);
+    const info = { name, kind: entry.isDirectory() ? "dir" : "file", hasSkill: await hasSkillFile(entryPath) };
     if (entry.isSymbolicLink()) {
       info.kind = "symlink";
-      const resolvedPath = await realpathOrNull(path.join(targetDir, name));
+      const resolvedPath = await realpathOrNull(entryPath);
       if (resolvedPath) info.resolvedPath = resolvedPath;
     }
     unmanaged.push(info);

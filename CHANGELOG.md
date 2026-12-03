@@ -1,6 +1,7 @@
 # Unreleased
 
 ## Features
+- **Skills manager page**: one library, per-agent/project links, install from skills.sh/GitHub, update checks
 - **Dashboard**: redesign the dashboard as "Momana" — framed-sheet shell (tinted sidebar + top bar, content on a bordered sheet, no resting shadows), IBM Plex Sans/Mono, teal accent replacing the orange brand, light and dark tokens with text contrast >= 4.5:1
 - **Dashboard**: collapsible sidebar (228px ↔ 60px icon rail), persisted in localStorage and applied before first paint
 - **Dashboard**: restyle every page — provider rows with worded status, account and model counts; usage by provider shows display names instead of node ids; combos show the fallback chain inline with a collapsible strategy reference; endpoint and API keys as aligned rows
