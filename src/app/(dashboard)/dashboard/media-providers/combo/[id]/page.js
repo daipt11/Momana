@@ -3,7 +3,7 @@
 import { useParams, notFound, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Card, Button, Input, Toggle, ModelSelectModal } from "@/shared/components";
+import { Card, Button, Input, Toggle, PageHeader, ModelSelectModal } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { AI_PROVIDERS, MEDIA_PROVIDER_KINDS } from "@/shared/constants/providers";
 
@@ -240,29 +240,26 @@ export default function ComboDetailPage() {
   const backHref = getListingHref(combo.kind);
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3 min-w-0">
-          <Link href={backHref} className="text-text-muted hover:text-text-main">
-            <span className="material-symbols-outlined text-[16px] text-text-muted">arrow_back</span>
-          </Link>
-          <div className="flex items-center justify-center text-text-muted">
-            <span className="material-symbols-outlined text-[16px] text-text-muted">layers</span>
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs text-text-muted">{kindLabel} Combo</p>
-            <code className="text-lg font-semibold font-mono">{combo.name}</code>
-          </div>
-        </div>
-        <Button variant="outline" icon="delete" onClick={handleDelete} className="text-danger border-border hover:bg-surface-2">
-          Delete
-        </Button>
+    <div className="flex min-w-0 flex-col gap-4">
+      <div className="[&>div:last-child]:mb-2">
+        <Link href={backHref} className="mb-4 inline-flex items-center gap-1 text-sm text-text-muted transition-colors hover:text-text-main">
+          <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span>
+          {kindLabel}
+        </Link>
+        <PageHeader
+          title={<span className="[overflow-wrap:anywhere]">{combo.name}</span>}
+          subtitle={`${kindLabel} Combo`}
+          actions={
+            <Button variant="outline" icon="delete" onClick={handleDelete} className="text-danger-ink border-border hover:bg-surface-2">
+              Delete
+            </Button>
+          }
+        />
       </div>
 
       {/* Settings Card */}
       <Card>
-        <h2 className="text-base font-semibold mb-3">Settings</h2>
+        <h2 className="font-heading text-xl font-semibold mb-3">Settings</h2>
         <div className="flex flex-col gap-4">
           <div>
             <Input label="Combo Name" value={name} onChange={(e) => { setName(e.target.value); validateName(e.target.value); }} onBlur={handleSaveName} error={nameError} />
@@ -282,7 +279,7 @@ export default function ComboDetailPage() {
       <Card>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-3">
           <div>
-            <h2 className="text-base font-semibold">Providers</h2>
+            <h2 className="font-heading text-xl font-semibold">Providers</h2>
             <p className="text-xs text-text-muted">Tried in order (top-down) or rotated when round-robin is on.</p>
           </div>
           <Button size="sm" icon="add" onClick={() => setShowPicker(true)}>Add Provider</Button>
@@ -333,12 +330,12 @@ export default function ComboDetailPage() {
       {combo.kind && examplePath && (
         <Card>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-3">
-            <h2 className="text-base font-semibold">Test Example</h2>
+            <h2 className="font-heading text-xl font-semibold">Test Example</h2>
             <Button size="sm" icon="play_arrow" onClick={handleTest} disabled={testing || providers.length === 0}>
               {testing ? "Running..." : "Run"}
             </Button>
           </div>
-          <pre className="text-xs font-mono bg-surface-2 p-3 rounded-lg overflow-x-auto whitespace-pre-wrap break-all">
+          <pre className="max-w-full rounded-lg border border-border bg-bg p-4 font-mono text-xs overflow-x-auto whitespace-pre-wrap break-all">
             {curlExample}
           </pre>
           {testError && (
@@ -372,7 +369,7 @@ export default function ComboDetailPage() {
                 </div>
               )}
               {testResult.json && (
-                <pre className="text-xs font-mono bg-surface-2 p-3 rounded-lg overflow-auto max-h-[300px] whitespace-pre-wrap break-all">
+                <pre className="max-w-full rounded-lg border border-border bg-bg p-4 font-mono text-xs overflow-auto max-h-[300px] whitespace-pre-wrap break-all">
                   {testResult.json}
                 </pre>
               )}
@@ -383,11 +380,11 @@ export default function ComboDetailPage() {
 
       {/* Usage Logs Card */}
       <Card>
-        <h2 className="text-base font-semibold mb-3">Usage Logs</h2>
+        <h2 className="font-heading text-xl font-semibold mb-3">Usage Logs</h2>
         {logs.length === 0 ? (
           <p className="text-xs text-text-muted italic">No usage yet.</p>
         ) : (
-          <pre className="text-xs font-mono bg-surface-2 p-3 rounded-lg overflow-auto max-h-[400px] whitespace-pre-wrap">
+          <pre className="max-w-full rounded-lg border border-border bg-bg p-4 font-mono text-xs overflow-auto max-h-[400px] whitespace-pre-wrap">
             {logs.join("\n")}
           </pre>
         )}

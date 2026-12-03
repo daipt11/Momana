@@ -3,8 +3,9 @@
 import { useParams, notFound, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Toggle, AddCustomEmbeddingModal } from "@/shared/components";
+import { Badge, Button, Toggle, PageHeader, AddCustomEmbeddingModal } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
+import ProviderSummaryCard from "../../providers/components/ProviderSummaryCard";
 import { MEDIA_PROVIDER_KINDS, AI_PROVIDERS, getProvidersByKind } from "@/shared/constants/providers";
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 
@@ -36,12 +37,6 @@ function MediaProviderCard({ provider, kind, connections, isCustom, onToggle }) 
   });
   const modelCount = builtInModels.length;
 
-  const handleToggleClick = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (onToggle) onToggle(provider.id, allDisabled);
-  };
-
   const renderStatus = () => {
     if (allDisabled) return <Badge className="text-xs" variant="default" size="md">Disabled</Badge>;
     if (isNoAuth) return <Badge className="text-xs" variant="success" size="md" dot>Connected</Badge>;
@@ -56,56 +51,25 @@ function MediaProviderCard({ provider, kind, connections, isCustom, onToggle }) 
   };
 
   return (
-    <Link href={`/dashboard/media-providers/${kind}/${provider.id}`} className="group block min-w-0">
-      <div
-        className={`px-4 py-3.5 hover:bg-surface-2 transition-colors cursor-pointer ${allDisabled ? "opacity-55" : ""}`}
-      >
-        <div className="flex min-w-0 items-center justify-between gap-4">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className="size-8 rounded-md flex items-center justify-center shrink-0">
-              <ProviderIcon
-                src={`/providers/${provider.id}.png`}
-                alt={provider.name}
-                size={28}
-                className="object-contain rounded-md max-w-[28px] max-h-[28px]"
-                fallbackText={provider.textIcon || provider.id.slice(0, 2).toUpperCase()}
-                fallbackColor={provider.color}
-              />
-            </div>
-            <div className="min-w-0 flex flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-              <h3 className="font-medium text-sm text-text-main truncate">{provider.name}</h3>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {isCustom && <Badge className="text-xs" variant="default" size="md">Custom</Badge>}
-                {renderStatus()}
-              </div>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-4 sm:gap-6">
-            <span className="text-xs text-text-muted tabular-nums text-right min-w-[68px]">
-              {total} account{total === 1 ? "" : "s"}
-            </span>
-            <span className="hidden sm:inline-block text-xs text-text-muted tabular-nums text-right min-w-[64px]">
-              {modelCount} model{modelCount === 1 ? "" : "s"}
-            </span>
-            {total > 0 ? (
-              <div
-                className="shrink-0 flex items-center"
-                onClick={handleToggleClick}
-              >
-                <Toggle
-                  size="sm"
-                  checked={!allDisabled}
-                  onChange={() => {}}
-                  title={allDisabled ? "Enable provider" : "Disable provider"}
-                />
-              </div>
-            ) : (
-              <div className="w-9 shrink-0" />
-            )}
-          </div>
-        </div>
-      </div>
-    </Link>
+    <ProviderSummaryCard
+      provider={provider}
+      href={`/dashboard/media-providers/${kind}/${provider.id}`}
+      iconSrc={`/providers/${provider.id}.png`}
+      total={total}
+      modelCount={modelCount}
+      hasError={error > 0 && !allDisabled}
+      status={renderStatus()}
+      isCustom={isCustom}
+      toggle={total > 0 && (
+        <Toggle
+          size="sm"
+          className="gap-0"
+          checked={!allDisabled}
+          onChange={(active) => onToggle?.(provider.id, active)}
+          label={<span className="sr-only">{allDisabled ? "Enable provider" : "Disable provider"}</span>}
+        />
+      )}
+    />
   );
 }
 
@@ -241,51 +205,57 @@ export default function MediaProviderKindPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      {(isEmbedding || supportsCombo) && (
-        <div className="flex items-center justify-end gap-2">
-          {supportsCombo && (
-            <Button size="sm" icon="add" onClick={handleCreateCombo}>Create Combo</Button>
-          )}
-          {isEmbedding && (
-            <Button size="sm" icon="add" onClick={() => setShowAddCustomEmbedding(true)}>
-              Add Custom Embedding
-            </Button>
-          )}
-        </div>
-      )}
+    <div className="min-w-0">
+      <PageHeader
+        title={kindConfig.label}
+        subtitle="Manage providers and connections for this service."
+        actions={(isEmbedding || supportsCombo) && (
+          <>
+            {supportsCombo && (
+              <Button size="sm" icon="add" onClick={handleCreateCombo}>Create Combo</Button>
+            )}
+            {isEmbedding && (
+              <Button size="sm" icon="add" onClick={() => setShowAddCustomEmbedding(true)}>
+                Add Custom Embedding
+              </Button>
+            )}
+          </>
+        )}
+      />
+      <div className="flex flex-col gap-6">
+        {supportsCombo && kindCombos.length > 0 && (
+          <ComboList combos={kindCombos} />
+        )}
 
-      {supportsCombo && kindCombos.length > 0 && (
-        <ComboList combos={kindCombos} />
-      )}
+        {allProviders.length === 0 ? (
+          <div className="text-center py-12 border border-dashed border-border rounded-lg text-text-muted text-sm">
+            No providers support <strong>{kindConfig.label}</strong> yet.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {providers.map((provider) => (
+              <MediaProviderCard
+                key={provider.id}
+                provider={provider}
+                kind={kind}
+                connections={connections}
+                onToggle={handleToggleProvider}
+              />
+            ))}
+            {customProviders.map((provider) => (
+              <MediaProviderCard
+                key={provider.id}
+                provider={provider}
+                kind={kind}
+                connections={connections}
+                isCustom
+                onToggle={handleToggleProvider}
+              />
+            ))}
+          </div>
+        )}
 
-      {allProviders.length === 0 ? (
-        <div className="text-center py-12 border border-dashed border-border rounded-lg text-text-muted text-sm">
-          No providers support <strong>{kindConfig.label}</strong> yet.
-        </div>
-      ) : (
-        <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border bg-surface overflow-hidden">
-          {providers.map((provider) => (
-            <MediaProviderCard
-              key={provider.id}
-              provider={provider}
-              kind={kind}
-              connections={connections}
-              onToggle={handleToggleProvider}
-            />
-          ))}
-          {customProviders.map((provider) => (
-            <MediaProviderCard
-              key={provider.id}
-              provider={provider}
-              kind={kind}
-              connections={connections}
-              isCustom
-              onToggle={handleToggleProvider}
-            />
-          ))}
-        </div>
-      )}
+      </div>
 
       {isEmbedding && (
         <AddCustomEmbeddingModal

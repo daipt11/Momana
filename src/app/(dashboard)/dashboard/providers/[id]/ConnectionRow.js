@@ -258,7 +258,7 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
         <div className="flex-1 min-w-0">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <div className="flex min-w-0 max-w-full items-center gap-1.5">
-              <span className="shrink-0 text-xs text-text-muted tabular-nums">#{connection.priority}</span>
+              <span className="shrink-0 font-mono text-xs text-text-muted tabular-nums">#{connection.priority}</span>
               <p className="min-w-0 truncate text-sm font-medium text-text-main">{displayName}</p>
             </div>
             <Badge className="text-xs" variant={getStatusVariant()} size="md" dot>
@@ -291,7 +291,7 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
               </Badge>
             )}
             {latencyValue !== undefined && latencyValue !== null && (
-              <span className="text-xs text-text-muted tabular-nums">
+              <span className="font-mono text-xs text-text-muted tabular-nums">
                 {latencyValue}ms
               </span>
             )}
@@ -308,12 +308,12 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
               )}
               {isCooldown && connection.isActive !== false && <CooldownTimer until={modelLockUntil} />}
               {connection.lastError && connection.isActive !== false && (
-                <span className="max-w-full truncate text-xs text-danger sm:max-w-[360px]" title={connection.lastError}>
+                <span className="max-w-full truncate text-xs text-danger-ink sm:max-w-[360px]" title={connection.lastError}>
                   {connection.lastError}
                 </span>
               )}
               {connection.globalPriority && (
-                <span className="text-xs text-text-muted tabular-nums">Auto: {connection.globalPriority}</span>
+                <span className="font-mono text-xs text-text-muted tabular-nums">Auto: {connection.globalPriority}</span>
               )}
             </div>
           )}
@@ -336,8 +336,8 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
           )}
         </div>
       </div>
-      <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
-        <div className="flex items-center gap-1">
+      <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
+        <div className="flex flex-wrap items-center gap-1">
           {/* Proxy button with inline dropdown */}
           {(proxyPools || []).length > 0 && (
             <div>
@@ -347,7 +347,7 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
                 onClick={toggleProxyDropdown}
                 aria-label="Configure proxy"
                 title="Proxy"
-                className={`inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs transition-colors hover:bg-surface-3 ${hasAnyProxy ? "text-brand-500 font-medium" : "text-text-muted hover:text-text-main"}`}
+                className={`inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs transition-colors hover:bg-surface-3 ${hasAnyProxy ? "text-primary-ink font-medium" : "text-text-muted hover:text-text-main"}`}
                 disabled={updatingProxy}
               >
                 <span className="material-symbols-outlined text-[16px]">
@@ -364,7 +364,7 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
                   <button
                     type="button"
                     onClick={() => handleSelectProxy("__none__")}
-                    className={`w-full text-left px-3 py-1.5 text-sm hover:bg-surface-2 ${!boundProxyPoolId ? "text-brand-500 font-medium" : "text-text-main"}`}
+                    className={`w-full text-left px-3 py-1.5 text-sm hover:bg-surface-2 ${!boundProxyPoolId ? "text-primary-ink font-medium" : "text-text-main"}`}
                   >
                     None
                   </button>
@@ -373,7 +373,7 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
                       type="button"
                       key={pool.id}
                       onClick={() => handleSelectProxy(pool.id)}
-                      className={`w-full text-left px-3 py-1.5 text-sm hover:bg-surface-2 ${boundProxyPoolId === pool.id ? "text-brand-500 font-medium" : "text-text-main"}`}
+                      className={`w-full text-left px-3 py-1.5 text-sm hover:bg-surface-2 ${boundProxyPoolId === pool.id ? "text-primary-ink font-medium" : "text-text-main"}`}
                     >
                       {pool.name}
                     </button>
@@ -389,7 +389,7 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
                 type="button"
                 onClick={autoPing.onConfigure}
                 aria-label="Configure auto-ping"
-                className={`inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs transition-colors hover:bg-surface-3 ${autoPing.isActive ? "text-brand-500 font-medium" : "text-text-muted hover:text-text-main"}`}
+                className={`inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs transition-colors hover:bg-surface-3 ${autoPing.isActive ? "text-primary-ink font-medium" : "text-text-muted hover:text-text-main"}`}
               >
                 <span className="material-symbols-outlined text-[16px]">bolt</span>
                 <span>Auto-ping</span>

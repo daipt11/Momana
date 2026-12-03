@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Badge, Button } from "@/shared/components";
+import { Badge, Button, PageHeader } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
+import ProviderSummaryCard from "../../providers/components/ProviderSummaryCard";
 import { AI_PROVIDERS, getProvidersByKind } from "@/shared/constants/providers";
 
 function getEffectiveStatus(conn) {
@@ -37,31 +38,14 @@ function ProviderCard({ provider, kind, connections }) {
   };
 
   return (
-    <Link href={`/dashboard/media-providers/${kind}/${provider.id}`} className="group block min-w-0">
-      <div className={`px-4 py-3.5 hover:bg-surface-2 transition-colors cursor-pointer ${allDisabled ? "opacity-55" : ""}`}>
-        <div className="flex min-w-0 items-center justify-between gap-4">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className="size-8 rounded-md flex items-center justify-center shrink-0">
-              <ProviderIcon
-                src={`/providers/${provider.id}.png`}
-                alt={provider.name}
-                size={28}
-                className="object-contain rounded-md max-w-[28px] max-h-[28px]"
-                fallbackText={provider.textIcon || provider.id.slice(0, 2).toUpperCase()}
-                fallbackColor={provider.color}
-              />
-            </div>
-            <div className="min-w-0 flex flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-              <h3 className="font-medium text-sm text-text-main truncate">{provider.name}</h3>
-              <div className="flex items-center gap-1.5 flex-wrap">{renderStatus()}</div>
-            </div>
-          </div>
-          <span className="text-xs text-text-muted tabular-nums text-right shrink-0">
-            {total} account{total === 1 ? "" : "s"}
-          </span>
-        </div>
-      </div>
-    </Link>
+    <ProviderSummaryCard
+      provider={provider}
+      href={`/dashboard/media-providers/${kind}/${provider.id}`}
+      iconSrc={`/providers/${provider.id}.png`}
+      total={total}
+      hasError={error > 0 && !allDisabled}
+      status={renderStatus()}
+    />
   );
 }
 
@@ -116,7 +100,7 @@ function Section({ title, icon, kind, providers, connections, combos, onCreateCo
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <span className="material-symbols-outlined text-[16px] text-text-muted">{icon}</span>
-          <h2 className="text-base font-semibold">{title}</h2>
+          <h2 className="font-heading text-xl font-semibold">{title}</h2>
           <span className="text-xs text-text-muted tabular-nums">({providers.length} providers · {combos.length} combos)</span>
         </div>
         <Button size="sm" icon="add" onClick={onCreateCombo}>Create Combo</Button>
@@ -135,7 +119,7 @@ function Section({ title, icon, kind, providers, connections, combos, onCreateCo
           No providers.
         </div>
       ) : (
-        <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border bg-surface overflow-hidden">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {providers.map((p) => (
             <ProviderCard key={p.id} provider={p} kind={kind} connections={connections} />
           ))}
@@ -191,21 +175,24 @@ export default function WebProvidersPage() {
   };
 
   return (
-    <div className="flex flex-col gap-8">
-      <Section
-        title="Web Search" icon="search" kind="webSearch"
-        providers={searchProviders} connections={connections} combos={searchCombos}
-        onCreateCombo={() => handleCreateCombo("webSearch")}
-      />
+    <div className="min-w-0">
+      <PageHeader title="Web Providers" subtitle="Manage providers for web search and page fetching." />
+      <div className="flex flex-col gap-8">
+        <Section
+          title="Web Search" icon="search" kind="webSearch"
+          providers={searchProviders} connections={connections} combos={searchCombos}
+          onCreateCombo={() => handleCreateCombo("webSearch")}
+        />
 
-      {/* Divider between sections */}
-      <div className="border-t border-border" />
+        {/* Divider between sections */}
+        <div className="border-t border-border" />
 
-      <Section
-        title="Web Fetch" icon="travel_explore" kind="webFetch"
-        providers={fetchProviders} connections={connections} combos={fetchCombos}
-        onCreateCombo={() => handleCreateCombo("webFetch")}
-      />
+        <Section
+          title="Web Fetch" icon="travel_explore" kind="webFetch"
+          providers={fetchProviders} connections={connections} combos={fetchCombos}
+          onCreateCombo={() => handleCreateCombo("webFetch")}
+        />
+      </div>
     </div>
   );
 }

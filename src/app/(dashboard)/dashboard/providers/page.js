@@ -4,20 +4,21 @@ import { useState, useEffect } from "react";
 import PropTypes from "prop-types";
 import {
   CardSkeleton,
+  Modal,
+  PageHeader,
   Badge,
   Button,
   Toggle,
 } from "@/shared/components";
-import ProviderIcon from "@/shared/components/ProviderIcon";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { getAddedModelCount } from "./addedModelCount";
 import { getAddedProviders, getMediaHref, groupByKind } from "./addedProviders";
-import Link from "next/link";
 import { getErrorCode, getRelativeTime } from "@/shared/utils";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useHeaderSearchStore } from "@/store/headerSearchStore";
 import AddProviderModal from "./components/AddProviderModal";
+import ProviderSummaryCard from "./components/ProviderSummaryCard";
 
 function getStatusDisplay(connected, error, errorCode, allDisabled, noAuth) {
   if (allDisabled) {
@@ -273,9 +274,21 @@ export default function ProvidersPage() {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-6 px-1 sm:px-0">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
+    <div className="min-w-0">
+      <PageHeader
+        title="Providers"
+        subtitle="Connect upstream accounts via OAuth or API key"
+        actions={
+          <>
+            <Button variant="secondary" icon="speed" disabled={!!testingMode || connections.length === 0} onClick={() => handleBatchTest("all")}>
+              {testingMode ? "Testing..." : "Test all"}
+            </Button>
+            <Button icon="add" onClick={() => setShowAddProvider(true)}>Add provider</Button>
+          </>
+        }
+      />
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-text-muted">
           <span className="font-medium text-text-main tabular-nums">
             {visibleProviders.length} provider{visibleProviders.length === 1 ? "" : "s"}
           </span>
@@ -286,7 +299,7 @@ export default function ProvidersPage() {
           {connectedProviders > 0 && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="text-success tabular-nums">
+              <span className="text-success-ink tabular-nums">
                 {connectedProviders} connected
               </span>
             </>
@@ -294,80 +307,52 @@ export default function ProvidersPage() {
           {providersWithError > 0 && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="text-danger font-medium tabular-nums">
+              <span className="text-danger-ink font-medium tabular-nums">
                 {providersWithError} with error{providersWithError === 1 ? "" : "s"}
               </span>
             </>
           )}
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="secondary" disabled={!!testingMode || connections.length === 0} onClick={() => handleBatchTest("all")}>
-            {testingMode ? "Testing..." : "Test all"}
-          </Button>
-          <Button icon="add" onClick={() => setShowAddProvider(true)}>Add provider</Button>
-        </div>
+        {addedProviders.length === 0 ? (
+          <div className="rounded-xl border border-border bg-surface p-8 text-center">
+            <p className="mb-4 text-sm text-text-muted">No providers added yet.</p>
+            <Button variant="secondary" onClick={() => setShowAddProvider(true)}>Add provider</Button>
+          </div>
+        ) : visibleProviders.length === 0 ? (
+          <div className="rounded-xl border border-border bg-surface p-8 text-center">
+            <p className="text-sm text-text-muted">No providers match your search.</p>
+          </div>
+        ) : (
+          groupByKind(visibleProviders).map(group => (
+            <section key={group.id} className="flex flex-col gap-4">
+              <h2 className="font-heading text-xl font-semibold">
+                {group.label} <span className="font-mono text-xs font-normal text-text-muted">({group.providers.length})</span>
+              </h2>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {group.providers.map(provider => (
+                  <ProviderCard
+                    key={provider.id}
+                    providerId={provider.id}
+                    provider={provider}
+                    href={group.id === "llm" ? `/dashboard/providers/${provider.id}` : getMediaHref(group.id, provider.id)}
+                    stats={getProviderStats(provider.id, group.id)}
+                    onToggle={active => handleToggleProvider(provider.id, active)}
+                  />
+                ))}
+              </div>
+            </section>
+          ))
+        )}
       </div>
-      {addedProviders.length === 0 ? (
-        <div className="rounded-lg border border-border bg-surface p-8 text-center">
-          <p className="mb-4 text-sm text-text-muted">No providers added yet.</p>
-          <Button variant="secondary" onClick={() => setShowAddProvider(true)}>Add provider</Button>
-        </div>
-      ) : visibleProviders.length === 0 ? (
-        <div className="rounded-lg border border-border bg-surface p-8 text-center">
-          <p className="text-sm text-text-muted">No providers match your search.</p>
-        </div>
-      ) : (
-        groupByKind(visibleProviders).map(group => (
-          <section key={group.id} className="flex flex-col gap-2.5">
-            <h2 className="text-xs font-medium text-text-muted px-1">
-              {group.label} <span className="tabular-nums">({group.providers.length})</span>
-            </h2>
-            <div className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border bg-surface overflow-hidden">
-              {group.providers.map(provider => (
-                <ProviderCard
-                  key={provider.id}
-                  providerId={provider.id}
-                  provider={provider}
-                  href={group.id === "llm" ? `/dashboard/providers/${provider.id}` : getMediaHref(group.id, provider.id)}
-                  stats={getProviderStats(provider.id, group.id)}
-                  onToggle={active => handleToggleProvider(provider.id, active)}
-                />
-              ))}
-            </div>
-          </section>
-        ))
-      )}
       {showAddProvider && <AddProviderModal connections={connections} onClose={() => setShowAddProvider(false)} onCreated={node => {
         setProviderNodes(prev => [...prev, node]);
         setShowAddProvider(false);
       }} />}
 
-      {/* Test Results Modal */}
       {testResults && (
-        <div
-          className="fixed inset-0 z-50 flex items-start justify-center px-3 pt-[6vh] sm:pt-[10vh]"
-          onClick={() => setTestResults(null)}
-        >
-          <div className="absolute inset-0 bg-text-main/50" />
-          <div
-            className="relative bg-surface border border-border rounded-lg w-full max-w-[600px] max-h-[86vh] sm:max-h-[80vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-3 border-b border-border bg-surface rounded-t-lg">
-              <h3 className="font-semibold text-base">Test Results</h3>
-              <button
-                onClick={() => setTestResults(null)}
-                className="p-1 rounded-md hover:bg-surface-2 text-text-muted hover:text-text-main transition-colors"
-                aria-label="Close test results"
-              >
-                <span className="material-symbols-outlined text-[18px]">close</span>
-              </button>
-            </div>
-            <div className="p-5">
-              <ProviderTestResultsView results={testResults} />
-            </div>
-          </div>
-        </div>
+        <Modal isOpen onClose={() => setTestResults(null)} title="Test Results" size="xl">
+          <ProviderTestResultsView results={testResults} />
+        </Modal>
       )}
     </div>
   );
@@ -379,40 +364,29 @@ function ProviderCard({ providerId, provider, href, stats, onToggle }) {
     : provider.type === "openai-compatible" ? (provider.apiType === "responses" ? "/providers/oai-r.png" : "/providers/oai-cc.png")
     : getProviderIconSrc(providerId);
   return (
-    <Link href={href} className="group block min-w-0">
-      <div className={`min-w-0 px-4 py-3.5 transition-colors hover:bg-surface-2 ${allDisabled ? "opacity-55" : ""}`}>
-        <div className="flex min-w-0 items-center justify-between gap-4">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className="size-8 shrink-0 flex items-center justify-center rounded-md">
-              <ProviderIcon src={iconSrc} alt={provider.name} size={28} fallbackText={provider.textIcon || providerId.slice(0, 2).toUpperCase()} fallbackColor={provider.color} />
-            </div>
-            <div className="min-w-0 flex flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-              <h3 className="truncate text-sm font-medium text-text-main">{provider.name || providerId}</h3>
-              <div className="flex items-center gap-1.5 text-xs">
-                {getStatusDisplay(connected, error, errorCode, allDisabled, provider.noAuth)}
-                {errorTime && <span className="text-text-muted">{errorTime}</span>}
-              </div>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-4 sm:gap-6">
-            <span className="text-xs text-text-muted tabular-nums text-right min-w-[68px]">
-              {total} account{total === 1 ? "" : "s"}
-            </span>
-            <span className="hidden xs:inline-block sm:inline-block text-xs text-text-muted tabular-nums text-right min-w-[64px]">
-              {modelCount === 0 ? "No models" : `${modelCount} model${modelCount === 1 ? "" : "s"}`}
-            </span>
-            {total > 0 ? (
-              // Toggle lives inside the Link: stop the click from navigating.
-              <div className="shrink-0 flex items-center" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggle(allDisabled); }}>
-                <Toggle size="sm" checked={!allDisabled} onChange={() => {}} title={allDisabled ? "Enable provider" : "Disable provider"} />
-              </div>
-            ) : (
-              <div className="w-9 shrink-0" />
-            )}
-          </div>
-        </div>
-      </div>
-    </Link>
+    <ProviderSummaryCard
+      provider={provider}
+      href={href}
+      iconSrc={iconSrc}
+      total={total}
+      modelCount={modelCount}
+      hasError={error > 0 && !allDisabled}
+      status={
+        <>
+          {getStatusDisplay(connected, error, errorCode, allDisabled, provider.noAuth)}
+          {errorTime && <span className="text-text-muted">{errorTime}</span>}
+        </>
+      }
+      toggle={total > 0 && (
+        <Toggle
+          size="sm"
+          className="gap-0"
+          checked={!allDisabled}
+          onChange={onToggle}
+          label={<span className="sr-only">{allDisabled ? "Enable provider" : "Disable provider"}</span>}
+        />
+      )}
+    />
   );
 }
 
@@ -465,34 +439,37 @@ function ProviderTestResultsView({ results }) {
           </span>
         </div>
       )}
-      {items.map((r, i) => (
-        <div
-          key={r.connectionId || i}
-          className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-surface-2 px-3 py-2 text-xs sm:flex-nowrap"
-        >
-          <span
-            className={`material-symbols-outlined text-[16px] ${r.valid ? "text-success" : "text-danger"}`}
-          >
-            {r.valid ? "check_circle" : "error"}
-          </span>
-          <div className="min-w-0 flex-[1_1_160px]">
-            <span className="block truncate font-medium sm:inline">
-              {r.connectionName}
-            </span>
-            <span className="block truncate text-text-muted sm:ml-1.5 sm:inline">
-              ({r.provider})
-            </span>
-          </div>
-          {r.latencyMs !== undefined && (
-            <span className="shrink-0 text-text-muted tabular-nums">
-              {r.latencyMs}ms
-            </span>
-          )}
-          <Badge variant={r.valid ? "success" : "error"}>
-            {r.valid ? "OK" : r.diagnosis?.type || "ERROR"}
-          </Badge>
+      {items.length > 0 && (
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-bg text-xs font-medium uppercase tracking-wider text-text-muted">
+              <tr>
+                <th scope="col" className="px-4 py-2">Connection</th>
+                <th scope="col" className="px-4 py-2">Status</th>
+                <th scope="col" className="px-4 py-2 text-right">Latency</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {items.map((r, i) => (
+                <tr key={r.connectionId || i} className={r.valid ? undefined : "bg-danger/5"}>
+                  <td className="px-4 py-2">
+                    <span className="block font-medium [overflow-wrap:anywhere]">{r.connectionName}</span>
+                    <span className="block font-mono text-xs text-text-muted [overflow-wrap:anywhere]">({r.provider})</span>
+                  </td>
+                  <td className="px-4 py-2">
+                    <Badge variant={r.valid ? "success" : "error"} dot>
+                      {r.valid ? "OK" : r.diagnosis?.type || "ERROR"}
+                    </Badge>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-2 text-right font-mono text-xs text-text-muted">
+                    {r.latencyMs !== undefined && `${r.latencyMs}ms`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      ))}
+      )}
       {items.length === 0 && (
         <div className="text-center py-4 text-text-muted text-sm">
           No active connections found for this group.

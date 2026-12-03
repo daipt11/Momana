@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { getProviderIconSrc, markProviderIconMissing } from "@/shared/utils/providerIcon";
-import { Card, Button, Modal, CardSkeleton, OAuthModal, EditConnectionModal, ConfirmModal, Toggle, NoAuthProxyCard } from "@/shared/components";
+import { Card, Button, Modal, CardSkeleton, PageHeader, OAuthModal, EditConnectionModal, ConfirmModal, Toggle, NoAuthProxyCard } from "@/shared/components";
 import { OAUTH_PROVIDERS, APIKEY_PROVIDERS, FREE_PROVIDERS, FREE_TIER_PROVIDERS, WEB_COOKIE_PROVIDERS, getProviderAlias, isOpenAICompatibleProvider, isAnthropicCompatibleProvider } from "@/shared/constants/providers";
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
@@ -869,7 +869,7 @@ export default function ProviderDetailPage() {
   };
 
   const connectionsList = (
-    <div className="flex min-w-0 flex-col divide-y divide-border-subtle max-h-[500px] overflow-y-auto pr-1">
+    <div className="flex min-w-0 flex-col divide-y divide-border-subtle max-h-[500px] overflow-y-auto rounded-lg border border-border">
       {connections
         .map((conn, index) => (
           <div key={conn.id} className="flex min-w-0 items-stretch">
@@ -1111,9 +1111,9 @@ export default function ProviderDetailPage() {
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-6 px-1 sm:gap-8 sm:px-0">
+    <div className="flex min-w-0 flex-col gap-4">
       {/* Header */}
-      <div className="min-w-0">
+      <div className="min-w-0 [&>div:last-child]:mb-2">
         <Link
           href="/dashboard/providers"
           className="inline-flex items-center gap-1 text-sm text-text-muted hover:text-text-main transition-colors mb-4"
@@ -1121,75 +1121,75 @@ export default function ProviderDetailPage() {
           <span className="material-symbols-outlined text-[18px]">arrow_back</span>
           Back to Providers
         </Link>
-        <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-4">
-          <div
-            className="flex size-12 shrink-0 items-center justify-center rounded-lg"
-          >
-            {headerImgError || !getHeaderIconPath() ? (
-              <span className="text-sm font-bold" style={{ color: providerInfo.color }}>
-                {providerInfo.textIcon || providerInfo.id.slice(0, 2).toUpperCase()}
+        <PageHeader
+          title={
+            <span className="flex min-w-0 items-center gap-4">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-surface-3" aria-hidden="true">
+                {headerImgError || !getHeaderIconPath() ? (
+                  <span className="font-sans text-sm font-bold" style={{ color: providerInfo.color }}>
+                    {providerInfo.textIcon || providerInfo.id.slice(0, 2).toUpperCase()}
+                  </span>
+                ) : (
+                  <Image
+                    src={getHeaderIconPath()}
+                    alt=""
+                    width={48}
+                    height={48}
+                    className="max-h-10 max-w-10 rounded-md object-contain"
+                    sizes="48px"
+                    onError={() => {
+                      markProviderIconMissing(providerInfo.id);
+                      setHeaderImgError(true);
+                    }}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
               </span>
-            ) : (
-              <Image
-                src={getHeaderIconPath()}
-                alt={providerInfo.name}
-                width={48}
-                height={48}
-                className="max-h-12 max-w-12 rounded-lg object-contain"
-                sizes="48px"
-                onError={() => {
-                  markProviderIconMissing(providerInfo.id);
-                  setHeaderImgError(true);
-                }}
-              loading="lazy"
-              decoding="async"
-              />
-            )}
-          </div>
-          <div className="min-w-0 flex-[1_1_220px]">
-            <div className="flex items-center gap-3 flex-wrap">
-              <span className="text-base font-semibold text-text-main">{providerInfo.name}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{providerInfo.name}</span>
+            </span>
+          }
+          subtitle={isCompatible && providerNode ? (
+            <span className="flex flex-wrap items-center gap-2">
+              <span>
+                {isAnthropicCompatible ? "Messages API" : (providerNode.apiType === "responses" ? "Responses API" : "Chat Completions")}
+              </span>
+              <span aria-hidden="true">·</span>
+              <code className="break-all font-mono text-xs">
+                {(providerNode.baseUrl || "").replace(/\/$/, "")}/{isAnthropicCompatible ? "messages" : (providerNode.apiType === "responses" ? "responses" : "chat/completions")}
+              </code>
+            </span>
+          ) : (
+            <span className="font-mono">
+              {connections.length} connection{connections.length === 1 ? "" : "s"}
+            </span>
+          )}
+          actions={
+            <>
               {(providerInfo.notice?.apiKeyUrl || providerInfo.notice?.signupUrl || providerInfo.website) && (
                 <a
                   href={providerInfo.notice?.apiKeyUrl || providerInfo.notice?.signupUrl || providerInfo.website}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs text-brand-500 hover:underline inline-flex items-center gap-1"
+                  className="inline-flex items-center gap-1 text-sm text-primary-ink hover:underline"
                 >
-                  <span className="material-symbols-outlined text-[14px]">open_in_new</span>
+                  <span className="material-symbols-outlined text-[16px]">open_in_new</span>
                   {providerInfo.notice?.apiKeyUrl ? "Get API Key" : "Sign up / Learn more"}
                 </a>
               )}
-            </div>
-            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-text-muted">
-              {isCompatible && providerNode ? (
+              {isCompatible && providerNode && (
                 <>
-                  <span>
-                    {isAnthropicCompatible ? "Messages API" : (providerNode.apiType === "responses" ? "Responses API" : "Chat Completions")}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <code className="font-mono break-all text-text-muted">
-                    {(providerNode.baseUrl || "").replace(/\/$/, "")}/{isAnthropicCompatible ? "messages" : (providerNode.apiType === "responses" ? "responses" : "chat/completions")}
-                  </code>
+                  <Button size="sm" variant="secondary" icon="edit" onClick={() => setShowEditNodeModal(true)}>
+                    Edit
+                  </Button>
+                  <Button size="sm" variant="secondary" icon="delete" onClick={handleDeleteNode}>
+                    Delete
+                  </Button>
                 </>
-              ) : (
-                <span className="tabular-nums">
-                  {connections.length} connection{connections.length === 1 ? "" : "s"}
-                </span>
               )}
-            </div>
-          </div>
-          {isCompatible && providerNode && (
-            <div className="flex shrink-0 items-center gap-2 sm:ml-auto">
-              <Button size="sm" variant="secondary" icon="edit" onClick={() => setShowEditNodeModal(true)}>
-                Edit
-              </Button>
-              <Button size="sm" variant="secondary" icon="delete" onClick={handleDeleteNode}>
-                Delete
-              </Button>
-            </div>
-          )}
-        </div>
+            </>
+          }
+        />
       </div>
 
       {providerInfo.deprecated && (
@@ -1224,10 +1224,10 @@ export default function ProviderDetailPage() {
         <Card>
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
-              <h2 className="text-base font-semibold">Connections</h2>
+              <h2 className="font-heading text-xl font-semibold">Connections</h2>
               <span className="text-xs text-text-muted tabular-nums">({connections.length})</span>
             </div>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3 tabular-nums">
+            <div className="flex flex-wrap items-center gap-2 tabular-nums">
               {connections.length > 0 && proxyPools.length > 0 && (
                 <Button size="sm" variant="secondary" icon="lan" onClick={() => setShowBulkProxyModal(true)}>
                   Apply Proxy
@@ -1312,7 +1312,7 @@ export default function ProviderDetailPage() {
       <Card>
         <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <h2 className="text-base font-semibold">
+            <h2 className="font-heading text-xl font-semibold">
               {"Available Models"}
             </h2>
           </div>
@@ -1323,7 +1323,7 @@ export default function ProviderDetailPage() {
             ].filter((m) => { const k = getModelKind(m); return !k || k === "llm"; }).map((m) => m.id);
             const activeIds = allIds.filter((id) => !disabledModelIds.includes(id));
             return (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {disabledModelIds.length > 0 && (
                   <Button size="sm" variant="secondary" icon="restart_alt" onClick={handleEnableAll}>
                     Active All

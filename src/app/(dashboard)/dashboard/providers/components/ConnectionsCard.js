@@ -410,7 +410,7 @@ export default function ConnectionsCard({ providerId, isOAuth, loginProviderId =
     <>
       <Card>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
-          <h2 className="text-base font-semibold">Connections</h2>
+          <h2 className="font-heading text-xl font-semibold">Connections</h2>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-text-muted font-medium">Round Robin</span>
             <Toggle
@@ -447,7 +447,7 @@ export default function ConnectionsCard({ providerId, isOAuth, loginProviderId =
           </div>
         ) : (
           <>
-            <div className="flex flex-col divide-y divide-border-subtle max-h-[500px] overflow-y-auto pr-1">
+            <div className="flex flex-col divide-y divide-border-subtle max-h-[500px] overflow-y-auto rounded-lg border border-border">
               {connections.map((conn, idx) => (
                 <ConnectionRow
                   key={conn.id}

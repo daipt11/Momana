@@ -207,9 +207,9 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
           placeholder={isOAuth ? "Account name" : "Production Key"}
         />
         {isOAuth && connection.email && (
-          <div className="bg-surface-2 p-3 rounded-lg">
+          <div className="rounded-lg border border-border bg-bg p-4">
             <p className="text-sm text-text-muted mb-1">Email</p>
-            <p className="font-medium">{connection.email}</p>
+            <p className="font-mono text-sm [overflow-wrap:anywhere]">{connection.email}</p>
           </div>
         )}
         <Input
@@ -221,7 +221,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
 
         {!isOAuth && (
           <>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Input
                 label="API Key"
                 type="password"
@@ -247,8 +247,8 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
         )}
 
         {isAzure && (
-          <div className="bg-surface-2 p-5 rounded-lg border border-border">
-            <h3 className="font-semibold mb-3 text-base">Azure OpenAI Configuration</h3>
+          <div className="rounded-lg border border-border bg-bg p-4">
+            <h3 className="mb-2 font-heading text-base font-semibold">Azure OpenAI Configuration</h3>
             <div className="flex flex-col gap-4">
               <Input
                 label="Azure Endpoint"
@@ -283,8 +283,8 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
         )}
 
         {usesAwsCredentialForm && (
-          <div className="bg-surface-2 p-5 rounded-lg border border-border">
-            <h3 className="font-semibold mb-3 text-base">AWS Bedrock Credentials</h3>
+          <div className="rounded-lg border border-border bg-bg p-4">
+            <h3 className="mb-2 font-heading text-base font-semibold">AWS Bedrock Credentials</h3>
             <div className="flex flex-col gap-4">
               <Input
                 label="AWS Profile (SSO — recommended)"
@@ -352,7 +352,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
           </div>
         )}
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button onClick={handleSubmit} fullWidth disabled={saving}>{saving ? "Saving..." : "Save"}</Button>
           <Button onClick={onClose} variant="ghost" fullWidth>Cancel</Button>
         </div>

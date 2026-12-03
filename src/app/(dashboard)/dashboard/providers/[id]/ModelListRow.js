@@ -17,7 +17,7 @@ export default function ModelListRow({ modelId, fullModel, copied, onCopy, onRem
     : undefined;
 
   return (
-    <div className={`flex min-w-0 items-center gap-3 p-3 rounded-lg border ${borderColor} hover:bg-surface-2`}>
+    <div className={`flex min-w-0 flex-wrap items-center gap-2 p-4 rounded-lg border ${borderColor} hover:bg-surface-2`}>
       <span
         className="material-symbols-outlined shrink-0 text-base text-text-muted"
         style={iconColor ? { color: iconColor } : undefined}

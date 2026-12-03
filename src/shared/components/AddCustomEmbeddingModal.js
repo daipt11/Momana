@@ -147,7 +147,7 @@ export default function AddCustomEmbeddingModal({ isOpen, onClose, onCreated, on
           placeholder="e.g. voyage-3, embed-english-v3.0, text-embedding-3-small"
           hint="Required for validation. Will send a test embeddings request."
         />
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             onClick={handleValidate}
             disabled={!checkKey || !checkModelId.trim() || validating || !formData.baseUrl.trim()}
@@ -157,7 +157,7 @@ export default function AddCustomEmbeddingModal({ isOpen, onClose, onCreated, on
           </Button>
           {renderValidationResult()}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             onClick={handleSubmit}
             fullWidth

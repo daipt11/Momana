@@ -327,7 +327,7 @@ export function TtsExampleCard({ providerId }) {
   return (
     <>
       <Card>
-        <h2 className="text-base font-semibold mb-4">Example</h2>
+        <h2 className="mb-4 font-heading text-xl font-semibold">Example</h2>
 
         <div className="flex flex-col gap-4">
           {/* Endpoint + API Key as read-only text */}
@@ -574,7 +574,7 @@ export function TtsExampleCard({ providerId }) {
               </button>
             </div>
             <div className="relative">
-              <pre className="bg-surface-2 rounded-lg pl-3 pr-10 py-2.5 text-xs font-mono text-text-main overflow-x-auto whitespace-pre-wrap break-all">{curlSnippet}</pre>
+              <pre className="max-w-full rounded-lg border border-border bg-bg py-2 pl-3 pr-10 text-xs font-mono text-text-main overflow-x-auto whitespace-pre-wrap break-all">{curlSnippet}</pre>
               <button
                 type="button"
                 onClick={() => copyCurl(curlSnippet)}

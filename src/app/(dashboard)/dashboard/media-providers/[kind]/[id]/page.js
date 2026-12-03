@@ -3,7 +3,7 @@
 import { useParams, notFound, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { Card, Badge, Button, AddCustomEmbeddingModal, NoAuthProxyCard, ProviderInfoCard } from "@/shared/components";
+import { Card, Badge, Button, PageHeader, AddCustomEmbeddingModal, NoAuthProxyCard, ProviderInfoCard } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { MEDIA_PROVIDER_KINDS, AI_PROVIDERS, OAUTH_PROVIDERS, isCustomEmbeddingProvider } from "@/shared/constants/providers";
 import ConnectionsCard from "@/app/(dashboard)/dashboard/providers/components/ConnectionsCard";
@@ -70,9 +70,9 @@ export default function MediaProviderDetailPage() {
   if (!isCustom && !kinds.includes(kind)) return notFound();
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex min-w-0 flex-col gap-4">
       {/* Back */}
-      <div>
+      <div className="min-w-0 [&>div:last-child]:mb-2">
         <Link
           href={`/dashboard/media-providers/${kind}`}
           className="inline-flex items-center gap-1 text-sm text-text-muted hover:text-text-main transition-colors mb-4"
@@ -81,52 +81,58 @@ export default function MediaProviderDetailPage() {
           {kindConfig.label}
         </Link>
 
-        {/* Header */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-          <div className="size-12 rounded-lg flex items-center justify-center shrink-0">
-            <ProviderIcon
-              src={`/providers/${provider.id}.png`}
-              alt={provider.name}
-              size={48}
-              className="object-contain rounded-lg max-w-[48px] max-h-[48px]"
-              fallbackText={provider.textIcon || provider.id.slice(0, 2).toUpperCase()}
-              fallbackColor={provider.color}
-            />
-          </div>
-          <div className="flex-1">
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <PageHeader
+          title={
+            <span className="flex min-w-0 items-center gap-4">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-surface-3" aria-hidden="true">
+                <ProviderIcon
+                  src={`/providers/${provider.id}.png`}
+                  alt=""
+                  size={36}
+                  className="max-h-9 max-w-9 rounded-md object-contain"
+                  fallbackText={provider.textIcon || provider.id.slice(0, 2).toUpperCase()}
+                  fallbackColor={provider.color}
+                />
+              </span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{provider.name}</span>
+            </span>
+          }
+          subtitle={
+            <span className="flex flex-wrap items-center gap-2">
+              {isCustom && <Badge variant="default">Custom · <code>{customNode?.prefix}</code></Badge>}
+              {kinds.map((k) => (
+                <Badge key={k} variant={k === kind ? "primary" : "default"}>
+                  {k.toUpperCase()}
+                </Badge>
+              ))}
+            </span>
+          }
+          actions={
+            <>
               {!isCustom && provider.notice?.apiKeyUrl && (
                 <a
                   href={provider.notice.apiKeyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs text-brand-500 hover:underline inline-flex items-center gap-1"
+                  className="inline-flex items-center gap-1 text-sm text-primary-ink hover:underline"
                 >
-                  <span className="material-symbols-outlined text-sm">open_in_new</span>
+                  <span className="material-symbols-outlined text-[16px]">open_in_new</span>
                   Get API Key
                 </a>
               )}
-            </div>
-            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-              {isCustom && <Badge className="text-xs" variant="default" size="md">Custom · {customNode?.prefix}</Badge>}
-              {kinds.map((k) => (
-                <Badge className="text-xs" key={k} variant={k === kind ? "primary" : "default"} size="md">
-                  {k.toUpperCase()}
-                </Badge>
-              ))}
-            </div>
-          </div>
-          {isCustom && (
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-              <Button size="sm" variant="secondary" icon="edit" onClick={() => setShowEditModal(true)}>
-                Edit
-              </Button>
-              <Button size="sm" variant="secondary" icon="delete" onClick={handleDeleteCustom}>
-                Delete
-              </Button>
-            </div>
-          )}
-        </div>
+              {isCustom && (
+                <>
+                  <Button size="sm" variant="secondary" icon="edit" onClick={() => setShowEditModal(true)}>
+                    Edit
+                  </Button>
+                  <Button size="sm" variant="secondary" icon="delete" onClick={handleDeleteCustom}>
+                    Delete
+                  </Button>
+                </>
+              )}
+            </>
+          }
+        />
       </div>
 
       {/* Kind-specific notice (e.g. codex/image requires Plus) */}

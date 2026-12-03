@@ -727,18 +727,18 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         {PROXY_OAUTH_PROVIDERS.has(provider) && (step === "waiting" || step === "input" || step === "error") && (
           <>
             {PASTE_TOKEN_PROVIDERS[provider] && (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => { setAuthMode("browser"); setError(null); setStep("waiting"); startOAuthFlow(); }}
-                  className={`flex-1 rounded-md border px-3 py-2 text-sm transition-colors ${authMode === "browser" ? "border-brand-500 bg-surface-3 text-brand-500" : "border-border text-text-muted hover:text-text-main"}`}
+                  className={`flex-1 rounded-md border px-3 py-2 text-sm transition-colors ${authMode === "browser" ? "border-primary-ink bg-primary/10 text-primary-ink" : "border-border text-text-muted hover:text-text-main"}`}
                 >
                   Sign in with browser
                 </button>
                 <button
                   type="button"
                   onClick={() => { setAuthMode("paste-token"); setError(null); setStep("input"); }}
-                  className={`flex-1 rounded-md border px-3 py-2 text-sm transition-colors ${authMode === "paste-token" ? "border-brand-500 bg-surface-3 text-brand-500" : "border-border text-text-muted hover:text-text-main"}`}
+                  className={`flex-1 rounded-md border px-3 py-2 text-sm transition-colors ${authMode === "paste-token" ? "border-primary-ink bg-primary/10 text-primary-ink" : "border-border text-text-muted hover:text-text-main"}`}
                 >
                   Paste token
                 </button>
@@ -748,7 +748,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
             {authMode === "browser" && (
               <>
                 {step === "waiting" && (
-                  <div className="flex items-center gap-2 px-3 py-2 border border-border rounded-lg bg-surface-2">
+                  <div className="flex items-center gap-2 rounded-lg border border-border bg-bg px-4 py-2">
                     <span className="material-symbols-outlined text-base text-text-muted animate-spin">progress_activity</span>
                     <span className="text-sm">Waiting for browser authorization…</span>
                   </div>
@@ -764,7 +764,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
                       placeholder="http://127.0.0.1:.../callback?..."
                       inputClassName="font-mono text-xs"
                     />
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <Button onClick={handleManualSubmit} fullWidth disabled={!callbackUrl}>Connect</Button>
                       <Button onClick={handleClose} variant="ghost" fullWidth>Cancel</Button>
                     </div>
@@ -790,7 +790,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
                   placeholder={PASTE_TOKEN_PROVIDERS[provider].placeholder}
                   inputClassName="font-mono text-xs"
                 />
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button onClick={handleManualSubmit} fullWidth disabled={!pasteToken}>Connect</Button>
                   <Button onClick={handleClose} variant="ghost" fullWidth>Cancel</Button>
                 </div>
@@ -803,7 +803,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         {(step === "waiting" || step === "input") && !isDeviceCode && !PROXY_OAUTH_PROVIDERS.has(provider) && (
           <>
             {/* Option A: Auto via popup */}
-            <div className="flex items-center gap-2 px-3 py-2 border border-border rounded-lg bg-surface-2">
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-bg px-4 py-2">
               <span className="material-symbols-outlined text-base text-text-muted animate-spin">
                 progress_activity
               </span>
@@ -866,7 +866,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
               </div>
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button onClick={handleManualSubmit} fullWidth disabled={!callbackUrl}>
                 Connect
               </Button>
@@ -884,7 +884,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
               <p className="text-sm text-text-muted mb-4">
                 Visit the login URL below and authorize:
               </p>
-              <div className="bg-surface-2 p-4 rounded-lg mb-4">
+              <div className="mb-4 rounded-lg border border-border bg-bg p-4">
                 <p className="text-xs text-text-muted mb-1">Login URL</p>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <code className="text-sm font-mono break-all">{deviceLoginUrl}</code>
@@ -912,10 +912,10 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
                 </div>
               </div>
               {deviceData.user_code && (
-                <div className="bg-surface-3 p-4 rounded-lg">
+                <div className="rounded-lg border border-border bg-bg p-4">
                   <p className="text-xs text-text-muted mb-1">Your Code</p>
                   <div className="flex items-center justify-center gap-2">
-                    <p className="text-2xl font-mono font-bold text-brand-500">{deviceData.user_code}</p>
+                    <p className="text-2xl font-mono font-bold text-primary-ink">{deviceData.user_code}</p>
                     <button
                       type="button"
                       aria-label="Copy user code"
@@ -946,7 +946,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
             <div className="inline-flex items-center justify-center text-text-muted">
               <span className="material-symbols-outlined text-[18px] text-success">check_circle</span>
             </div>
-            <h3 className="text-base font-semibold mb-2">Connected Successfully!</h3>
+            <h3 className="mb-2 font-heading text-lg font-semibold">Connected Successfully!</h3>
             <p className="text-sm text-text-muted mb-4">
               Your {providerInfo.name} account has been connected.
             </p>
@@ -962,9 +962,9 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
             <div className="inline-flex items-center justify-center text-text-muted">
               <span className="material-symbols-outlined text-[18px] text-danger">error</span>
             </div>
-            <h3 className="text-base font-semibold mb-2">Connection Failed</h3>
+            <h3 className="mb-2 font-heading text-lg font-semibold">Connection Failed</h3>
             <p className="text-sm text-danger mb-4">{error}</p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button onClick={startOAuthFlow} variant="secondary" fullWidth>
                 Try Again
               </Button>

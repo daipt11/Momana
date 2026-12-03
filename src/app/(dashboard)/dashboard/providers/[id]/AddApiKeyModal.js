@@ -357,8 +357,8 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
           </p>
         )}
         {isCloudflareAi && (
-          <div className="bg-surface-2 p-5 rounded-lg border border-border">
-            <h3 className="font-semibold mb-3 text-base">Cloudflare Workers AI</h3>
+          <div className="rounded-lg border border-border bg-bg p-4">
+            <h3 className="mb-2 font-heading text-base font-semibold">Cloudflare Workers AI</h3>
             <Input
               label="Account ID"
               value={cloudflareData.accountId}
@@ -371,8 +371,8 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
           </div>
         )}
         {usesAwsCredentialForm && (
-          <div className="bg-surface-2 p-5 rounded-lg border border-border">
-            <h3 className="font-semibold mb-3 text-base">AWS Bedrock Credentials</h3>
+          <div className="rounded-lg border border-border bg-bg p-4">
+            <h3 className="mb-2 font-heading text-base font-semibold">AWS Bedrock Credentials</h3>
             <div className="flex flex-col gap-4">
               <Input
                 label="AWS Profile (SSO — recommended)"
@@ -415,8 +415,8 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
           </div>
         )}
         {isAzure && (
-          <div className="bg-surface-2 p-5 rounded-lg border border-border">
-            <h3 className="font-semibold mb-3 text-base">Azure OpenAI Configuration</h3>
+          <div className="rounded-lg border border-border bg-bg p-4">
+            <h3 className="mb-2 font-heading text-base font-semibold">Azure OpenAI Configuration</h3>
             <div className="flex flex-col gap-4">
               <Input
                 label="Azure Endpoint"

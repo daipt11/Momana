@@ -79,11 +79,11 @@ export default function NoAuthProxyCard({ providerId }) {
   return (
     <Card>
       <div className="flex items-center gap-3 mb-4">
-        <div className="inline-flex items-center justify-center text-text-muted">
+        <div className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-primary-ink">
           <span className="material-symbols-outlined text-[20px]">lock_open</span>
         </div>
         <div className="flex-1">
-          <p className="text-sm font-medium">No authentication required</p>
+          <h2 className="font-heading text-lg font-semibold">No authentication required</h2>
           <p className="text-xs text-text-muted">This provider is ready to use. Optionally route requests through a proxy pool to bypass IP-based limits.</p>
         </div>
         {savedFlash && <Badge className="text-xs" variant="success" size="md">Saved</Badge>}
@@ -107,7 +107,7 @@ export default function NoAuthProxyCard({ providerId }) {
           value={rotateStrategy}
           onChange={(e) => handleStrategyChange(e.target.value)}
           disabled={saving}
-          className="py-2 px-3 text-sm text-text-main bg-surface-2 border border-border-subtle rounded-md focus:ring-1 focus:ring-primary/30 focus:border-brand-500/50 focus:outline-none transition-colors disabled:opacity-50"
+          className="py-2 px-3 text-sm text-text-main bg-field border border-control-border rounded-md focus:border-primary-ink focus:shadow-focus focus:outline-none transition-colors disabled:opacity-50"
         >
           {STRATEGIES.map((s) => (
             <option key={s.value} value={s.value} disabled={s.value !== "none" && !canRotate}>
