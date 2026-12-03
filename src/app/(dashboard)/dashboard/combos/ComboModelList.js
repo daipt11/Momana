@@ -18,8 +18,10 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { restrictToVerticalAxis, restrictToParentElement } from "@dnd-kit/modifiers";
-import { CapacityBadges, Badge } from "@/shared/components";
+import { Button, CapacityBadges } from "@/shared/components";
 import { InlineModelSelect } from "@/shared/components/ModelSelectModal";
+import ProviderIcon from "@/shared/components/ProviderIcon";
+import { AI_PROVIDERS, resolveProviderId } from "@/shared/constants/providers";
 import { aggregateComboCapabilities } from "open-sse/providers/capabilities.js";
 
 function getResultForModel(results, model) {
@@ -27,7 +29,7 @@ function getResultForModel(results, model) {
   if (Array.isArray(results)) {
     return results.find((r) => r && r.model === model);
   }
-  return results[model];
+  return Object.hasOwn(results, model) ? results[model] : undefined;
 }
 
 function SortableModelRow({
@@ -41,7 +43,7 @@ function SortableModelRow({
   onTest,
   onRemove,
 }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useSortable({
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } = useSortable({
     id,
     disabled,
   });
@@ -52,83 +54,65 @@ function SortableModelRow({
     zIndex: isDragging ? 999 : undefined,
   };
 
-  const borderColor = result
-    ? result.ok
-      ? "border-success/40"
-      : "border-danger/40"
-    : "border-border-subtle";
+  const providerId = typeof model === "string" && model.includes("/") ? resolveProviderId(model.split("/", 1)[0]) : null;
+  const provider = providerId && Object.hasOwn(AI_PROVIDERS, providerId) ? AI_PROVIDERS[providerId] : null;
 
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className={`group flex min-w-0 flex-col rounded-lg border ${borderColor} bg-surface-2 p-2 hover:bg-surface-3 sm:px-4 transition-colors ${
+      className={`flex min-w-0 flex-col rounded-md bg-surface-2 px-2 py-2 hover:bg-surface-3 sm:px-3 transition-colors ${
         isDragging ? " ring-1 ring-primary/30" : ""
       }`}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-2">
-        {/* Left side info */}
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 sm:gap-2">
-          {/* Drag handle */}
-          <button
-            {...attributes}
-            {...listeners}
-            type="button"
-            disabled={disabled}
-            className="touch-none cursor-grab p-0.5 text-text-muted hover:text-text-main active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-30 shrink-0"
-            title="Drag to reorder"
-            aria-label={`Reorder ${model}`}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-              <circle cx="9" cy="4" r="2" />
-              <circle cx="15" cy="4" r="2" />
-              <circle cx="9" cy="12" r="2" />
-              <circle cx="15" cy="12" r="2" />
-              <circle cx="9" cy="20" r="2" />
-              <circle cx="15" cy="20" r="2" />
-            </svg>
-          </button>
+      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+        <button
+          ref={setActivatorNodeRef}
+          {...attributes}
+          {...listeners}
+          type="button"
+          disabled={disabled}
+          className="shrink-0 touch-none cursor-grab rounded p-0.5 text-text-muted hover:text-text-main active:cursor-grabbing focus-visible:outline-primary-ink disabled:cursor-not-allowed disabled:opacity-30"
+          title="Drag to reorder"
+          aria-label={`Reorder ${model}`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span aria-hidden="true" className="material-symbols-outlined text-[16px]">drag_indicator</span>
+        </button>
 
-          {/* Index */}
-          <span className="min-w-6 shrink-0 select-none text-center font-mono text-xs text-text-muted">
-            #{index + 1}
+        <span className="min-w-4 shrink-0 select-none text-center font-mono text-xs text-text-muted">{index + 1}</span>
+        {provider ? (
+          <ProviderIcon
+            key={providerId}
+            providerId={providerId}
+            alt=""
+            size={16}
+            className="shrink-0 rounded-sm object-contain text-primary-ink"
+            fallbackText={provider.textIcon || providerId.slice(0, 2).toUpperCase()}
+          />
+        ) : (
+          <span aria-hidden="true" className="material-symbols-outlined shrink-0 text-[16px] text-primary-ink">
+            {providerId ? "dns" : "hub"}
           </span>
+        )}
 
-          {/* Model ID */}
-          <span
-            className="min-w-0 max-w-full break-all font-mono text-sm font-medium text-text-main"
-            title={model}
-          >
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="min-w-0 max-w-full break-all font-mono text-xs text-text-main sm:text-sm" title={model}>
             {model}
           </span>
-
-          {/* Capacity Badges */}
-          {caps && (
-            <span className="inline-flex shrink-0 items-center">
-              <CapacityBadges caps={caps} />
-            </span>
-          )}
-
-          {/* Status Badge */}
-          {result && (
-            <span className="shrink-0">
-              <Badge
-                variant={result.ok ? "success" : "error"}
-                size="md"
-                dot
-              >
-                {result.ok ? "OK" : "Error"}
-              </Badge>
-            </span>
-          )}
+          <CapacityBadges caps={caps} className="min-w-0 max-w-full flex-wrap" />
         </div>
 
         {/* Right side buttons */}
-        <div className="flex shrink-0 items-center gap-1 ml-auto">
+        <div className="flex shrink-0 items-center gap-1">
+          {result && (
+            <span title={result.ok ? "Check passed" : "Check failed"} className={`size-2 rounded-full ${result.ok ? "bg-success" : "bg-danger"}`}>
+              <span className="sr-only">{result.ok ? "Check passed" : "Check failed"}</span>
+            </span>
+          )}
           {result?.latencyMs != null && !isTesting && (
-            <span className={`text-xs tabular-nums ${result.ok ? "text-text-muted" : "text-danger"}`} title="Response time">
+            <span className={`text-xs tabular-nums ${result.ok ? "text-text-muted" : "text-danger-ink"}`} title="Response time">
               {result.latencyMs}ms
             </span>
           )}
@@ -139,9 +123,10 @@ function SortableModelRow({
             disabled={isTesting}
             aria-label={`Test ${model}`}
             title={isTesting ? "Testing..." : "Test"}
-            className="p-1 rounded-md text-text-muted hover:text-text-main hover:bg-surface-2 transition-colors disabled:opacity-40"
+            className="rounded-md p-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text-main focus-visible:outline-primary-ink disabled:opacity-40"
           >
             <span
+              aria-hidden="true"
               className={`material-symbols-outlined text-[16px] leading-none ${isTesting ? "animate-spin" : ""}`}
               style={isTesting ? { animation: "spin 1s linear infinite" } : undefined}
             >
@@ -156,16 +141,16 @@ function SortableModelRow({
             disabled={disabled}
             aria-label={`Remove ${model}`}
             title="Remove"
-            className="p-1 rounded-md text-text-muted hover:text-danger hover:bg-danger/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="rounded-md p-1 text-text-muted transition-colors hover:bg-danger/10 hover:text-danger focus-visible:outline-primary-ink disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <span className="material-symbols-outlined text-[16px] leading-none">delete</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px] leading-none">close</span>
           </button>
         </div>
       </div>
 
       {/* Full error text if failed */}
       {result && result.ok === false && result.error && (
-        <div className="mt-1.5 w-full text-xs text-danger whitespace-pre-wrap break-words">
+        <div className="mt-1.5 w-full whitespace-pre-wrap break-words text-xs text-danger-ink">
           {typeof result.error === "string" ? result.error : JSON.stringify(result.error, null, 2)}
         </div>
       )}
@@ -309,19 +294,20 @@ export default function ComboModelList({
         </DndContext>
       )}
 
-      {/* Dashed full-width "Add model" button */}
-      <button
+      <Button
         type="button"
+        variant="secondary"
+        icon="add"
+        fullWidth
         onClick={(e) => {
           e.stopPropagation();
           setShowModelSelect((prev) => !prev);
         }}
         disabled={disabled}
-        className="w-full py-2 border border-dashed border-border bg-field rounded-lg text-xs text-text-main font-medium hover:text-text-main hover:border-primary/50 transition-colors flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+        className="mt-1 h-10 rounded-lg bg-field"
       >
-        <span className="material-symbols-outlined text-[16px]">add</span>
         Add Model
-      </button>
+      </Button>
 
       {/* Inline model picker */}
       {showModelSelect && (

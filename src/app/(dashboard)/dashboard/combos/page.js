@@ -9,7 +9,7 @@ import { Card, Button, Modal, Input, CardSkeleton, ConfirmModal, CapacityBadges,
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
 
 import { InlineModelSelect } from "@/shared/components/ModelSelectModal";
-import ComboRow from "./ComboRow";
+import ComboEditor, { ComboCard, STRATEGY_OPTIONS } from "./ComboRow";
 import { validateComboAlias } from "./comboRowHelpers";
 
 // Capacity adapter: global fallback pools of models per input-modality capability.
@@ -55,6 +55,8 @@ export default function CombosPage() {
   const { getCaps } = useModelCaps();
   const [confirmState, setConfirmState] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedComboId, setSelectedComboId] = useState(null);
+  const [comboStatuses, setComboStatuses] = useState({});
   const [orderError, setOrderError] = useState("");
   const [reordering, setReordering] = useState(false);
   const comboSensors = useSensors(
@@ -256,30 +258,34 @@ export default function CombosPage() {
     );
   }
 
+  const selectedCombo = combos.find((combo) => combo.id === selectedComboId) || combos[0];
+  const comboByName = Object.fromEntries(combos.map((combo) => [combo.name, combo.models]));
+  const modelCount = combos.reduce((sum, combo) => sum + (Array.isArray(combo.models) ? combo.models.length : 0), 0);
+  const adapters = (
+    <CapacityAdapterSection
+      capacityAdapter={capacityAdapter}
+      onChange={handleSetCapacityAdapter}
+      activeProviders={activeProviders}
+      getCaps={getCaps}
+    />
+  );
+
   return (
-    <div className="flex min-w-0 flex-col gap-4 [&>*:first-child]:mb-2">
+    <div className="min-w-0">
       <PageHeader
-        title="Combos"
-        subtitle="Create model combos with fallback support."
+        title="Combo"
+        subtitle="Create model combos with fallback support"
         actions={(
-          <Button icon="add" onClick={() => setShowCreateModal(true)}>
-            Create Combo
-          </Button>
+          <span className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs tabular-nums text-text-muted">
+            {combos.length} {combos.length === 1 ? "combo" : "combos"} · {modelCount} {modelCount === 1 ? "model entry" : "model entries"}
+          </span>
         )}
       />
-      {/* Toolbar + compact strategy reference */}
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
-            <span className="tabular-nums font-medium text-text-main">
-              {combos.length} {combos.length === 1 ? "combo" : "combos"}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>Group models under one alias with automatic failover or routing.</span>
-          </div>
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-            <div className="relative w-full sm:w-72">
-              <span className="material-symbols-outlined pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] text-text-muted">
+      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <section aria-label="Combos" className="flex min-w-0 flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-32 flex-1">
+              <span aria-hidden="true" className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">
                 search
               </span>
               <input
@@ -287,122 +293,107 @@ export default function CombosPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filter combos or models..."
-                aria-label="Search combos"
-                className="h-10 w-full rounded-lg border border-border bg-field pl-8 pr-7 text-xs text-text-main transition-colors placeholder:text-text-subtle focus:border-brand-500 focus:outline-none focus-visible:shadow-focus"
+                aria-label="Filter combos or models"
+                className="h-10 w-full rounded-lg border border-border bg-surface pl-9 pr-8 text-sm text-text-main transition-colors placeholder:text-text-subtle focus:border-primary-ink focus:outline-none focus-visible:shadow-focus"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
                   aria-label="Clear search"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-text-muted transition-colors hover:text-text-main"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-text-muted transition-colors hover:text-text-main focus-visible:outline-primary-ink"
                 >
-                  <span className="material-symbols-outlined text-[16px]">close</span>
+                  <span aria-hidden="true" className="material-symbols-outlined text-[16px]">close</span>
                 </button>
               )}
             </div>
-          </div>
-        </div>
-
-        <details className="group rounded-xl border border-border bg-surface p-4 text-xs text-text-muted">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-medium text-text-main select-none">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[16px] text-text-muted">help</span>
-              How routing strategies work
-            </span>
-            <span className="material-symbols-outlined text-[16px] text-text-muted transition-transform group-open:rotate-180">
-              expand_more
-            </span>
-          </summary>
-          <div className="mt-2.5 grid grid-cols-1 gap-2 border-t border-border-subtle pt-2.5 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <p className="font-medium text-text-main">Fallback</p>
-              <p className="mt-0.5 text-xs text-text-muted">Tries models in order and moves to the next on failure.</p>
-            </div>
-            <div>
-              <p className="font-medium text-text-main">Round Robin</p>
-              <p className="mt-0.5 text-xs text-text-muted">Rotates requests evenly across models in the chain.</p>
-            </div>
-            <div>
-              <p className="font-medium text-text-main">Smart Router</p>
-              <p className="mt-0.5 text-xs text-text-muted">System One model picks the best route per task with cache-aware stickiness.</p>
-            </div>
-            <div>
-              <p className="font-medium text-text-main">Fusion</p>
-              <p className="mt-0.5 text-xs text-text-muted">Queries all models in parallel and synthesizes one answer via a judge (N+1 calls).</p>
-            </div>
-          </div>
-        </details>
-      </div>
-
-      {orderError && <p role="alert" className="text-sm text-danger">{orderError}</p>}
-      {/* Combos List */}
-      {combos.length === 0 ? (
-        <Card>
-          <div className="text-center py-12">
-            <div className="inline-flex items-center justify-center text-text-muted mb-4">
-              <span className="material-symbols-outlined text-[18px]">layers</span>
-            </div>
-            <p className="text-text-main font-medium mb-1">No combos yet</p>
-            <p className="text-sm text-text-muted mb-4">Create model combos with fallback support</p>
-            <Button icon="add" onClick={() => setShowCreateModal(true)} className="w-full sm:w-auto">
+            <Button type="button" icon="add" size="lg" className="h-10 shrink-0 rounded-lg px-3" onClick={() => setShowCreateModal(true)}>
               Create Combo
             </Button>
           </div>
-        </Card>
-      ) : (
-        <div className="flex flex-col gap-3">
-          {normalizedQuery && (
-            <p className="text-xs text-text-muted">{filteredCombos.length} of {combos.length} shown</p>
+
+          {orderError && <p role="alert" className="text-sm text-danger">{orderError}</p>}
+          {combos.length === 0 ? (
+            <Card className="py-10 text-center">
+              <span aria-hidden="true" className="material-symbols-outlined mb-2 text-text-muted">hub</span>
+              <p className="font-medium text-text-main">No combos yet</p>
+              <p className="mt-1 text-sm text-text-muted">Create a combo to group models under one routing alias.</p>
+            </Card>
+          ) : filteredCombos.length === 0 ? (
+            <Card className="py-10 text-center">
+              <p className="font-medium text-text-main">No combos match “{searchQuery.trim()}”</p>
+              <p className="mb-4 mt-1 text-sm text-text-muted">Try a shorter query, or clear the search to see all {combos.length} combos.</p>
+              <Button type="button" variant="secondary" onClick={() => setSearchQuery("")}>Clear search</Button>
+            </Card>
+          ) : (
+            <>
+              {normalizedQuery && (
+                <p className="text-xs text-text-muted">{filteredCombos.length} of {combos.length} shown</p>
+              )}
+              <DndContext sensors={comboSensors} collisionDetection={closestCenter} onDragStart={() => setSelectedComboId(selectedCombo.id)} onDragEnd={handleComboDragEnd} modifiers={[restrictToVerticalAxis]}>
+                <SortableContext items={filteredCombos.map((combo) => combo.id)} strategy={verticalListSortingStrategy}>
+                  <ul className="flex min-w-0 flex-col gap-2">
+                    {filteredCombos.map((combo) => (
+                      <ComboCard
+                        key={combo.id}
+                        combo={combo}
+                        selected={combo.id === selectedCombo.id}
+                        onSelect={() => setSelectedComboId(combo.id)}
+                        strategy={comboStrategies[combo.name]}
+                        status={comboStatuses[combo.id]}
+                        reorderDisabled={reordering}
+                      />
+                    ))}
+                  </ul>
+                </SortableContext>
+              </DndContext>
+            </>
           )}
-
-          <DndContext sensors={comboSensors} collisionDetection={closestCenter} onDragEnd={handleComboDragEnd} modifiers={[restrictToVerticalAxis]}>
-          <SortableContext items={filteredCombos.map((c) => c.id)} strategy={verticalListSortingStrategy}>
-          <div className="flex flex-col gap-3">
-            {(() => {
-              const comboByName = Object.fromEntries(combos.map((c) => [c.name, c.models]));
-              if (filteredCombos.length === 0) {
-                return (
-                  <Card>
-                    <div className="text-center py-10">
-                      <p className="text-text-main font-medium mb-1">No combos match “{searchQuery.trim()}”</p>
-                      <p className="text-sm text-text-muted mb-4">Try a shorter query, or clear the search to see all {combos.length} combos.</p>
-                      <Button variant="secondary" onClick={() => setSearchQuery("")}>
-                        Clear search
-                      </Button>
-                    </div>
-                  </Card>
-                );
-              }
-              return filteredCombos.map((combo) => (
-                <ComboRow
-                  key={combo.id}
-                  combo={combo}
-                  reorderDisabled={reordering}
-                  getCaps={getCaps}
-                  comboByName={comboByName}
-                  activeProviders={activeProviders}
-                  onSave={(data) => handleUpdate(combo.id, data)}
-                  onModelsChange={(models) => handleModelsChange(combo.id, models)}
-                  onDelete={() => handleDelete(combo.id)}
-                  strategy={comboStrategies[combo.name] || {}}
-                  onSetStrategy={(patch) => handleSetComboStrategy(combo.name, patch)}
-                />
-              ));
-            })()}
-          </div>
-          </SortableContext>
-          </DndContext>
+          <details className="group rounded-lg border border-border bg-surface px-4 py-2.5 text-xs text-text-muted">
+            <summary className="flex cursor-pointer list-none items-center gap-2 rounded font-medium text-text-main focus-visible:outline-primary-ink">
+              <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-text-muted">help</span>
+              How routing strategies work
+              <span aria-hidden="true" className="material-symbols-outlined ml-auto text-[16px] text-text-muted transition-transform group-open:rotate-180">expand_more</span>
+            </summary>
+            <dl className="mt-3 grid grid-cols-1 gap-2 border-t border-border pt-3 sm:grid-cols-2">
+              {STRATEGY_OPTIONS.map(({ value, label, description }) => (
+                <div key={value}>
+                  <dt className="font-medium text-text-main">{label}</dt>
+                  <dd className="mt-0.5">{description}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        </section>
+        <div className="min-w-0">
+          {/* Keep draft metadata when a different combo is selected. */}
+          {selectedCombo ? combos.map((combo) => (
+            <ComboEditor
+              key={combo.id}
+              combo={combo}
+              selected={combo.id === selectedCombo.id}
+              getCaps={getCaps}
+              comboByName={comboByName}
+              activeProviders={activeProviders}
+              onSave={(data) => handleUpdate(combo.id, data)}
+              onModelsChange={(models) => handleModelsChange(combo.id, models)}
+              onDelete={() => handleDelete(combo.id)}
+              strategy={comboStrategies[combo.name]}
+              onSetStrategy={(patch) => handleSetComboStrategy(combo.name, patch)}
+              status={comboStatuses[combo.id]}
+              setStatus={(update) => setComboStatuses((prev) => {
+                const current = prev[combo.id] || {};
+                const patch = typeof update === "function" ? update(current) : update;
+                return { ...prev, [combo.id]: { ...current, ...patch } };
+              })}
+            >
+              {combo.id === selectedCombo.id && adapters}
+            </ComboEditor>
+          )) : (
+            <Card className="p-4 sm:p-6">{adapters}</Card>
+          )}
         </div>
-      )}
-
-      {/* Capacity Adapter */}
-      <CapacityAdapterSection
-        capacityAdapter={capacityAdapter}
-        onChange={handleSetCapacityAdapter}
-        activeProviders={activeProviders}
-        getCaps={getCaps}
-      />
+      </div>
 
       {/* Create Modal - Use key to force remount and reset state */}
       {showCreateModal && (
@@ -432,26 +423,30 @@ export default function CombosPage() {
 
 function CapacityAdapterSection({ capacityAdapter, onChange, activeProviders, getCaps }) {
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-heading text-xl font-semibold text-text-main">Modality Fallback Adapters</h2>
+    <details className="group rounded-lg border border-border bg-field">
+      <summary className="flex cursor-pointer list-none items-center gap-2.5 rounded-lg px-4 py-3 text-sm font-medium text-text-main hover:bg-surface-2 focus-visible:outline-primary-ink">
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-text-muted">tune</span>
+        Modality Fallback Adapters
+        <span aria-hidden="true" className="material-symbols-outlined ml-auto text-[18px] text-text-muted transition-transform group-open:rotate-180">expand_more</span>
+      </summary>
+      <div className="flex flex-col gap-3 px-3 pb-3 pt-1">
         <p className="text-xs text-text-muted">
           Auto-routes requests with images or audio when the target model lacks support.
         </p>
+        <Card padding="none" className="divide-y divide-border">
+          {CAPACITY_ADAPTER_CAPS.map((cap) => (
+            <CapacityAdapterCap
+              key={cap.key}
+              cap={cap}
+              entry={capacityAdapter[cap.key] || EMPTY_CAP_ENTRY}
+              onChange={(entry) => onChange({ ...capacityAdapter, [cap.key]: entry })}
+              activeProviders={activeProviders}
+              getCaps={getCaps}
+            />
+          ))}
+        </Card>
       </div>
-      <Card padding="none" className="divide-y divide-border overflow-hidden">
-        {CAPACITY_ADAPTER_CAPS.map((cap) => (
-          <CapacityAdapterCap
-            key={cap.key}
-            cap={cap}
-            entry={capacityAdapter[cap.key] || EMPTY_CAP_ENTRY}
-            onChange={(entry) => onChange({ ...capacityAdapter, [cap.key]: entry })}
-            activeProviders={activeProviders}
-            getCaps={getCaps}
-          />
-        ))}
-      </Card>
-    </div>
+    </details>
   );
 }
 
@@ -488,7 +483,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
 
   return (
     <div className={`px-4 py-3 ${!enabled ? "opacity-55" : ""}`}>
-      <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
         {/* Master toggle + icon + label + compact default summary */}
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
           <Toggle
@@ -507,7 +502,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
         </div>
 
         {/* Actions: Round-robin toggle + Add Model */}
-        <div className="flex w-full items-center justify-end gap-3 sm:w-auto sm:shrink-0">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
           <label className="flex items-center gap-1.5 text-xs text-text-muted cursor-pointer select-none">
             <Toggle
               checked={roundRobin}
@@ -689,13 +684,15 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
           className="min-w-0 flex-1 rounded-md border border-primary/40 bg-surface px-1.5 py-0.5 font-mono text-xs text-text-main outline-none"
         />
       ) : (
-        <div
-          className="min-w-0 flex-1 cursor-text truncate rounded-md px-1.5 py-0.5 font-mono text-xs text-text-main hover:bg-surface-2"
+        <button
+          type="button"
+          className="min-w-0 flex-1 cursor-text truncate rounded-md px-1.5 py-0.5 text-left font-mono text-xs text-text-main hover:bg-surface-2 focus-visible:outline-primary-ink"
           onClick={() => setEditing(true)}
-          title="Click to edit"
+          title="Edit model ID"
+          aria-label={`Edit ${model}`}
         >
           {model}
-        </div>
+        </button>
       )}
 
       {/* Priority arrows */}
