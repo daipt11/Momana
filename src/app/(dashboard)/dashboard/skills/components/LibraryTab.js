@@ -223,11 +223,11 @@ export default function LibraryTab({ overview, presets, busy, run, dialog, setDi
             <table className="w-full text-sm">
               <thead className="bg-surface-2 text-xs">
                 <tr>
-                  <th scope="col" className="sticky left-0 z-10 w-28 min-w-28 bg-surface-2 px-2 py-3 text-left font-semibold uppercase tracking-wide text-text-muted">Skill</th>
+                  <th scope="col" className="sticky left-0 z-10 w-24 min-w-24 bg-surface-2 px-2 py-3 text-left font-semibold uppercase tracking-wide text-text-muted">Skill</th>
                   {targets.map((target) => (
-                    <th key={target.id} scope="col" className="min-w-24 px-2 py-3 font-medium">
+                    <th key={target.id} scope="col" className="min-w-12 px-1 py-3 font-medium">
                       <span className="block wrap-anywhere">{target.name}</span>
-                      <span className="block min-w-20 wrap-anywhere font-mono text-[11px] font-normal text-text-muted">{target.path}</span>
+                      <span title={target.path} className="block w-0 min-w-full truncate font-mono text-[11px] font-normal text-text-muted">{target.path}</span>
                     </th>
                   ))}
                 </tr>
@@ -316,6 +316,9 @@ export default function LibraryTab({ overview, presets, busy, run, dialog, setDi
           onEdit={() => setEditor(activeSkill.name)}>
           {activeSkill && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+              <p className="w-full wrap-anywhere text-xs text-text-muted">
+                Linked targets: {targets.filter(({ id }) => activeSkill.links[id] === "linked").map(({ name }) => name).join(", ") || "None"}
+              </p>
               <div className="min-w-0">
                 {activeSkill.source?.repo && <p className="mb-1 wrap-anywhere font-mono text-xs text-text-muted">{activeSkill.source.repo}</p>}
                 <Badge variant={statusVariant} className="h-auto! rounded-sm! py-0.5">{status}</Badge>

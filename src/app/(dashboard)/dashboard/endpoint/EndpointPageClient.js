@@ -767,7 +767,7 @@ export default function APIPageClient({ machineId }) {
           </span>
         </div>
         <div className="@container min-w-0 rounded-xl sm:bg-surface-2 sm:p-3">
-          <div className="flex min-w-0 flex-col gap-3 @min-[31rem]:flex-row @min-[31rem]:items-center">
+          <div className="flex min-w-0 flex-col gap-3 @min-[31rem]:flex-row @min-[31rem]:items-center @min-[31rem]:gap-2">
             <EndpointRow
               label={selectedEndpoint.label}
               url={selectedEndpoint.url}
@@ -775,7 +775,7 @@ export default function APIPageClient({ machineId }) {
               copied={copied}
               onCopy={copy}
             />
-            <div role="group" aria-label="Endpoint URL to display" className="grid shrink-0 grid-cols-3 gap-1 rounded-lg border border-border bg-field p-1">
+            <div role="group" aria-label="Endpoint URL to display" className="grid shrink-0 grid-cols-3 gap-1 rounded-lg border border-border bg-field p-1 @min-[31rem]:gap-0">
               {modes.map(({ id, label }) => (
                 <Button
                   key={id}
@@ -992,7 +992,7 @@ export default function APIPageClient({ machineId }) {
             <table aria-labelledby="api-keys-title" className="w-full min-w-[36rem] text-left text-sm">
               <thead className="bg-bg text-xs uppercase tracking-wider text-text-muted">
                 <tr>
-                  <th scope="col" className="px-3 py-3 font-medium">Name</th>
+                  <th scope="col" className="min-w-36 px-3 py-3 font-medium">Name</th>
                   <th scope="col" className="px-3 py-3 font-medium">Key</th>
                   <th scope="col" className="px-3 py-3 font-medium">Created</th>
                   <th scope="col" className="px-3 py-3 font-medium">Status</th>
@@ -1398,7 +1398,7 @@ StatusText.propTypes = {
 
 function SettingTile({ id, title, description, hint, children }) {
   return (
-    <div id={id} className="flex min-w-0 flex-wrap items-start justify-between gap-2 rounded-lg bg-surface-2 p-4">
+    <div id={id} className="relative flex min-w-0 flex-wrap items-start justify-between gap-2 rounded-lg bg-surface-2 p-4">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <p className="text-sm font-medium text-text-main">{title}</p>

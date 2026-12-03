@@ -257,7 +257,7 @@ export default function TranslatorPage() {
 
     return (
       <section id={`translator-stage-${id}`} aria-label={title} className="min-w-0 scroll-mt-20">
-        <Card padding="none" className="min-w-0 overflow-hidden">
+        <Card padding="none" className="flex h-full min-w-0 flex-col overflow-hidden">
           <div className="flex min-h-12 flex-wrap items-center gap-2 border-b border-border bg-surface-2 px-4 py-2">
             <h2 className="text-sm font-semibold">{title}</h2>
             <Badge variant={format ? "primary" : "neutral"}>{format || (step.lang === "json" ? "JSON" : "Text")}</Badge>
@@ -301,7 +301,7 @@ export default function TranslatorPage() {
             )}
           </div>
           {id === 1 && <div className="border-t border-border px-3 py-2">{tabs}</div>}
-          <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2">
+          <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border px-3 py-2">
             {stepId !== 1 && loadButton(stepId, "Load", id)}
             <Button size="sm" variant="secondary" icon="data_object" onClick={() => handleFormat(stepId)}>Format</Button>
             {action}

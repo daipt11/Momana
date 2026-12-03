@@ -5,7 +5,7 @@ import PropTypes from "prop-types";
 /** Inline tooltip */
 export default function Tooltip({ text }) {
   return (
-    <span className="relative group inline-flex items-center">
+    <span className="group inline-flex items-center">
       <button
         type="button"
         aria-label={text}
@@ -15,7 +15,7 @@ export default function Tooltip({ text }) {
       </button>
       <span
         role="tooltip"
-        className="pointer-events-none absolute left-6 top-1/2 -translate-y-1/2 z-50 w-64 rounded-[6px] border border-border bg-surface text-text-main text-xs px-2.5 py-1.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
+        className="pointer-events-none absolute inset-x-4 bottom-full z-50 mb-1 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs text-text-main opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
       >
         {text}
       </span>
