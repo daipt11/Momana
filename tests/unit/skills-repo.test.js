@@ -52,15 +52,15 @@ it("omits the token from exports and preserves all skills tables on database imp
   await expect(db.getSkillSource("pdf")).resolves.toMatchObject({ sourceType: "local" });
 });
 
-it("defaults the library to the shared agents skills folder", async () => {
-  await expect(db.getSettings()).resolves.toMatchObject({ skillsLibraryDir: "~/.agents/skills" });
+it("defaults the library to the momana skills folder", async () => {
+  await expect(db.getSettings()).resolves.toMatchObject({ skillsLibraryDir: "~/.momana/skills" });
 });
 
 it("keeps skills configuration out of the generic settings write path", async () => {
   const settings = await db.updateSettings({
     skillsLibraryDir: path.join(fixture.home, "unchecked"), githubToken: "settings-fixture-token", requireLogin: false,
   });
-  expect(settings.skillsLibraryDir).toBe("~/.agents/skills");
+  expect(settings.skillsLibraryDir).toBe("~/.momana/skills");
   expect(settings.requireLogin).toBe(false);
   expect(settings).not.toHaveProperty("githubToken");
   expect((await db.exportDb()).settings).not.toHaveProperty("githubToken");

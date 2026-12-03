@@ -3,7 +3,10 @@
 import { useId, useState } from "react";
 import { Badge, Button, Card, ConfirmModal, Input, SegmentedControl, Toggle } from "@/shared/components";
 import { useNotificationStore } from "@/store/notificationStore";
-import { AGENT_LIBRARY_WARNING, agentReadsLibrary, LOCK_WARNING, requestSkills, skillEndpoint } from "../skillsClient";
+import {
+  AGENT_GLOBAL_HINT, AGENT_LIBRARY_WARNING, agentReadsLibrary, findTargetPreset,
+  LOCK_WARNING, requestSkills, skillEndpoint, sortTargetsGlobalFirst,
+} from "../skillsClient";
 import SkillEditorDrawer from "./SkillEditorDrawer";
 import SkillsForm from "./SkillsForm";
 
@@ -90,7 +93,7 @@ export default function LibraryTab({ overview, presets, busy, run, refresh, onVi
   const [editor, setEditor] = useState("");
   const disabled = Boolean(busy);
   const skills = overview?.skills ?? [];
-  const targets = overview?.targets ?? [];
+  const targets = sortTargetsGlobalFirst(overview?.targets ?? []);
   const unmanagedSkills = targets.reduce((count, target) => count + target.unmanaged.filter(({ hasSkill }) => hasSkill).length, 0);
   const otherEntries = targets.some((target) => target.unmanaged.length > 0);
   const selected = dialog?.skill;
@@ -162,14 +165,21 @@ export default function LibraryTab({ overview, presets, busy, run, refresh, onVi
             <thead className="border-b border-border text-xs text-text-muted">
               <tr>
                 <th scope="col" className="sticky left-0 z-10 min-w-44 bg-surface px-4 py-3 font-medium sm:min-w-60">Skill</th>
-                {targets.map((target) => (
-                  <th key={target.id} scope="col" className="min-w-32 px-4 py-3 align-top font-medium" title={target.path}>
-                    <span className="block max-w-52 break-words text-text-main">{target.name}</span>
-                    {agentReadsLibrary(presets, target, overview.libraryDir) && (
-                      <p className="mt-1 w-40 font-normal text-warning">{AGENT_LIBRARY_WARNING}</p>
-                    )}
-                  </th>
-                ))}
+                {targets.map((target) => {
+                  const preset = findTargetPreset(presets, target);
+                  const readsLibrary = agentReadsLibrary(presets, target, overview.libraryDir);
+                  return (
+                    <th key={target.id} scope="col" className="min-w-32 px-4 py-3 align-top font-medium" title={target.path}>
+                      <span className="block max-w-52 break-words text-text-main">{target.name}</span>
+                      {preset?.note && <p className="mt-1 w-44 font-normal text-text-muted">{preset.note}</p>}
+                      {readsLibrary ? (
+                        <p className="mt-1 w-40 font-normal text-warning">{AGENT_LIBRARY_WARNING}</p>
+                      ) : preset?.readsAgentsDir ? (
+                        <p className="mt-1 w-40 font-normal text-text-muted">{AGENT_GLOBAL_HINT}</p>
+                      ) : null}
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle">

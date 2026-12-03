@@ -30,7 +30,7 @@ const DEFAULT_SETTINGS = {
   observabilityMaxJsonSize: 5,
   // Per-provider user header overrides applied at dispatch: { [providerId]: { headers: {..} } }
   providerOverrides: {},
-  skillsLibraryDir: "~/.agents/skills",
+  skillsLibraryDir: "~/.momana/skills",
 };
 
 function readSettingsRow(db) {

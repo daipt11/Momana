@@ -33,7 +33,7 @@ it("rejects relative, root and home directory settings", () => {
   for (const dir of ["relative/x", path.parse(fixture.home).root, fixture.home]) {
     expect(() => validateDirSetting(dir)).toThrow(expect.objectContaining({ code: "INVALID_PATH" }));
   }
-  expect(validateDirSetting("~/.agents/skills")).toBe(fixture.library);
+  expect(validateDirSetting("~/.momana/skills")).toBe(fixture.library);
   expect(() => validateTargetPath(fixture.library, fixture.library)).toThrow(expect.objectContaining({ code: "INVALID_PATH" }));
 });
 

@@ -9,7 +9,7 @@ export function useSkillsFixture() {
     fixture.root = await fs.mkdtemp(path.join(os.tmpdir(), "momana-skills-"));
     fixture.home = path.join(fixture.root, "home");
     fixture.data = path.join(fixture.root, "data");
-    fixture.library = path.join(fixture.home, ".agents", "skills");
+    fixture.library = path.join(fixture.home, ".momana", "skills");
     await fs.mkdir(fixture.home);
     vi.stubEnv("HOME", fixture.home);
     vi.stubEnv("USERPROFILE", fixture.home);

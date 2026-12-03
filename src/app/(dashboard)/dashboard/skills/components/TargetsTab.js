@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { Badge, Button, Card, ConfirmModal, Input, Modal, Select } from "@/shared/components";
-import { AGENT_LIBRARY_WARNING, agentReadsLibrary, requestSkills } from "../skillsClient";
+import {
+  AGENT_GLOBAL_HINT, AGENT_LIBRARY_WARNING, agentReadsLibrary, findTargetPreset,
+  requestSkills, sortTargetsGlobalFirst,
+} from "../skillsClient";
 import SkillsForm from "./SkillsForm";
 
 const PROJECT_PATHS = [
@@ -100,7 +103,7 @@ export default function TargetsTab({ overview, presets, busy, run, onAdopt }) {
   const [removing, setRemoving] = useState(null);
   const [removeLinks, setRemoveLinks] = useState(false);
   const [unlinking, setUnlinking] = useState(null);
-  const targets = overview?.targets ?? [];
+  const targets = sortTargetsGlobalFirst(overview?.targets ?? []);
   const skills = overview?.skills ?? [];
   const detected = presets.filter(({ available, added }) => available || added);
   const disabled = Boolean(busy);
@@ -167,6 +170,8 @@ export default function TargetsTab({ overview, presets, busy, run, onAdopt }) {
       </div>
       {!targets.length && overview && <Card padding="sm"><p className="text-sm text-text-muted">Add a target to link skills to an agent or project.</p></Card>}
       {targets.map((target) => {
+        const preset = findTargetPreset(presets, target);
+        const readsLibrary = agentReadsLibrary(presets, target, overview.libraryDir);
         const unmanaged = target.unmanaged.filter(({ hasSkill }) => hasSkill);
         const other = target.unmanaged.filter(({ hasSkill }) => !hasSkill);
         const broken = target.broken.filter((name) => !skills.some((skill) => skill.name === name));
@@ -183,9 +188,12 @@ export default function TargetsTab({ overview, presets, busy, run, onAdopt }) {
               <Button type="button" variant="ghost" disabled={disabled} onClick={() => chooseTarget(target)}
                 aria-label={`Remove registered target ${target.name}`}>Remove</Button>
             </div>
-            {agentReadsLibrary(presets, target, overview.libraryDir) && (
+            {preset?.note && <p className="mt-2 text-xs text-text-muted">{preset.note}</p>}
+            {readsLibrary ? (
               <p className="mt-3 text-sm text-warning">{AGENT_LIBRARY_WARNING}</p>
-            )}
+            ) : preset?.readsAgentsDir ? (
+              <p className="mt-2 text-xs text-text-muted">{AGENT_GLOBAL_HINT}</p>
+            ) : null}
             {!target.exists && <p className="mt-3 text-sm text-text-muted">This folder will be created when a skill is linked.</p>}
             {unmanaged.length > 0 && (
               <div className="mt-4 border-t border-border pt-3">

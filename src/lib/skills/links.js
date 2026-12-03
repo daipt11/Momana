@@ -207,7 +207,15 @@ export async function repointLinks(oldLibraryDir, newLibraryDir, targetDirs, com
         const entry = path.join(target, item.name);
         const oldText = await fs.readlink(entry);
         const current = await realpathOrNull(entry);
-        if (!current || !isLibraryChild(oldLibrary, current)) continue;
+        let pointsToOldLibrary = Boolean(current && isLibraryChild(oldLibrary, current));
+        if (!current) {
+          try {
+            pointsToOldLibrary = await getLinkState(oldLibraryDir, target, item.name) === "broken";
+          } catch (error) {
+            if (error.code !== "INVALID_NAME") throw error;
+          }
+        }
+        if (!pointsToOldLibrary) continue;
         if (isInside(entry, newLibraryDir)) {
           result.left++;
           continue;

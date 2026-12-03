@@ -51,6 +51,7 @@ it("adopts a lock source and shows linked and conflicting target entries", async
   await writeSkill(fixture.library, "agent-desktop-linux");
   await writeSkill(fixture.library, "same-name");
   const lock = path.join(fixture.home, ".agents", ".skill-lock.json");
+  await fs.mkdir(path.dirname(lock), { recursive: true });
   const contents = JSON.stringify({ version: 3, skills: { "agent-desktop-linux": {
     sourceType: "github", source: repo, skillPath: "skills/agent-desktop-linux/SKILL.md", skillFolderHash: "folder-hash",
   } } });
@@ -63,10 +64,10 @@ it("adopts a lock source and shows linked and conflicting target entries", async
   const overview = await service.getOverview();
   expect(overview.skills).toEqual([
     expect.objectContaining({
-      name: "agent-desktop-linux", lockTracked: true, status: "unknown", links: { [target.id]: "linked" },
+      name: "agent-desktop-linux", lockTracked: true, status: "unknown", links: expect.objectContaining({ [target.id]: "linked" }),
       source: expect.objectContaining({ sourceType: "github", repo, ref: null, installedTreeSha: "folder-hash" }),
     }),
-    expect.objectContaining({ name: "same-name", links: { [target.id]: "conflict" } }),
+    expect.objectContaining({ name: "same-name", links: expect.objectContaining({ [target.id]: "conflict" }) }),
   ]);
   expect(overview.targets[0].unmanaged).toContainEqual({ name: "delegating-to-workers", kind: "dir", hasSkill: true });
   await expect(fs.readFile(lock, "utf8")).resolves.toBe(contents);
@@ -76,10 +77,17 @@ it("adopts a lock source and shows linked and conflicting target entries", async
 it("reports missing library and target directories without creating them", async () => {
   const target = await addTarget("missing");
   await expect(service.getOverview()).resolves.toMatchObject({
-    libraryDir: fixture.library, libraryExists: false, skills: [], targets: [{ id: target.id, exists: false }],
+    libraryDir: fixture.library,
+    libraryExists: false,
+    skills: [],
+    targets: [
+      { id: target.id, exists: false },
+      { agentId: "global", path: path.join(fixture.home, ".agents", "skills"), exists: false },
+    ],
   });
   await expect(fs.lstat(fixture.library)).rejects.toMatchObject({ code: "ENOENT" });
   await expect(fs.lstat(target.path)).rejects.toMatchObject({ code: "ENOENT" });
+  await expect(fs.lstat(path.join(fixture.home, ".agents", "skills"))).rejects.toMatchObject({ code: "ENOENT" });
 });
 
 it("installs a GitHub skill, records its source and refuses to replace it by default", async () => {
@@ -174,7 +182,7 @@ it("changes library metadata and repoints eligible links without moving skill fo
   await link(target, "foo");
   const replacement = path.join(fixture.home, "replacement");
   const skill = await writeSkill(replacement, "foo");
-  await expect(service.setLibraryDir(replacement, { repointLinks: true })).resolves.toEqual({ repointed: 1, left: 0 });
+  await expect(service.setLibraryDir(replacement, { repointLinks: true })).resolves.toEqual({ moved: [], skipped: [], repointed: 1, left: 0 });
   await expect(service.getLibraryDir()).resolves.toBe(replacement);
   await expect(fs.realpath(path.join(target.path, "foo"))).resolves.toBe(skill);
   await expect(fs.lstat(path.join(fixture.library, "foo"))).resolves.toBeDefined();
@@ -198,7 +206,7 @@ it("returns only a token presence flag from the settings handlers, including on 
   expect(set.status).toBe(200);
   expect(set.headers.get("cache-control")).toBe("no-store");
   expect(await set.json()).toEqual({
-    libraryDir: "~/.agents/skills", libraryDirResolved: fixture.library, hasGithubToken: true,
+    libraryDir: "~/.momana/skills", libraryDirResolved: fixture.library, hasGithubToken: true,
   });
   expect(await (await GET()).json()).toMatchObject({ hasGithubToken: true });
   expect(await (await put(null)).json()).toMatchObject({ hasGithubToken: false });
@@ -255,4 +263,38 @@ it("restores repointed links if the new library setting cannot be saved", async 
   await expect(service.getLibraryDir()).resolves.toBe(fixture.library);
   await expect(fs.realpath(path.join(target.path, "foo"))).resolves.toBe(path.join(fixture.library, "foo"));
   await expect(db.getSkillSource("foo")).resolves.toMatchObject({ sourceType: "github" });
+});
+
+it("auto-registers Global target when library is elsewhere and skips it when library is ~/.agents/skills", async () => {
+  const globalPath = path.join(fixture.home, ".agents", "skills");
+  const overview = await service.getOverview();
+  expect(overview.targets).toEqual([
+    expect.objectContaining({ name: "Global (all agents)", kind: "agent", agentId: "global", path: globalPath }),
+  ]);
+
+  await db.removeSkillTarget(overview.targets[0].id);
+  await service.setLibraryDir("~/.agents/skills", {});
+  const sharedOverview = await service.getOverview();
+  expect(sharedOverview.targets).toEqual([]);
+});
+
+it("moves skill folders, repoints links, keeps sources, and skips existing names when moveSkills is true", async () => {
+  await service.installFromGithub(install);
+  await writeSkill(fixture.library, "conflict", "# Old copy");
+  const target = await addTarget("linked");
+  await link(target, "foo");
+
+  const nextLib = path.join(fixture.home, "moved-library");
+  const existing = await writeSkill(nextLib, "conflict", "# New copy");
+
+  await expect(service.setLibraryDir(nextLib, { moveSkills: true })).resolves.toEqual({
+    moved: ["foo"], skipped: ["conflict"], repointed: 1, left: 0,
+  });
+  await expect(service.getLibraryDir()).resolves.toBe(nextLib);
+  await expect(fs.lstat(path.join(fixture.library, "foo"))).rejects.toMatchObject({ code: "ENOENT" });
+  await expect(fs.readFile(path.join(nextLib, "foo", "SKILL.md"), "utf8")).resolves.toBe("# Remote skill");
+  await expect(fs.readFile(path.join(existing, "SKILL.md"), "utf8")).resolves.toBe("# New copy");
+  await expect(fs.readFile(path.join(fixture.library, "conflict", "SKILL.md"), "utf8")).resolves.toBe("# Old copy");
+  await expect(fs.realpath(path.join(target.path, "foo"))).resolves.toBe(path.join(nextLib, "foo"));
+  await expect(db.getSkillSource("foo")).resolves.toMatchObject({ sourceType: "github", repo });
 });

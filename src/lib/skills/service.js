@@ -19,6 +19,7 @@ import { downloadSkill, getRepoTree, listRepoSkills, parseRepoInput } from "./re
 
 const operationQueue = Symbol.for("momana.skills.operations");
 const LINK_TYPE = process.platform === "win32" ? "junction" : "dir";
+const GLOBAL_TARGET_DIR = "~/.agents/skills";
 
 function serialized(operation, ...args) {
   const previous = globalThis[operationQueue] ?? Promise.resolve();
@@ -133,7 +134,22 @@ export function getOverview() {
   });
 }
 
+async function ensureGlobalTarget(libraryDir) {
+  const globalPath = expandHome(GLOBAL_TARGET_DIR);
+  const [realGlobal, realLibrary] = await Promise.all([
+    realpathForMissing(globalPath),
+    realpathForMissing(libraryDir),
+  ]);
+  if (path.relative(realGlobal, realLibrary) === "") return;
+  const targets = await listSkillTargets();
+  for (const target of targets) {
+    if (target.path === globalPath || path.relative(realGlobal, await realpathForMissing(target.path)) === "") return;
+  }
+  await addSkillTarget({ name: "Global (all agents)", kind: "agent", agentId: "global", path: globalPath });
+}
+
 async function scanTargets(libraryDir, names) {
+  await ensureGlobalTarget(libraryDir);
   const scans = [];
   for (const target of await listSkillTargets()) {
     const dir = await targetDirectory(target.path, libraryDir);
@@ -514,16 +530,42 @@ export function adoptTargetSkill(id, { name, resolution }) {
   });
 }
 
-async function changeLibraryDir(newDir, { repointLinks: repoint }) {
+async function changeLibraryDir(newDir, { repointLinks: repoint, moveSkills }) {
   const next = await directorySetting(newDir);
   const previous = await directorySetting(await getLibraryDir());
   const targets = [];
   for (const target of await listSkillTargets()) targets.push(await targetDirectory(target.path, next.absolute));
   const changed = path.relative(previous.real, next.real) !== "";
-  const save = () => updateSkillsLibraryDir(newDir, changed);
-  if (changed && repoint) return repointLinks(previous.absolute, next.absolute, targets, save);
+  if (!changed) {
+    await updateSkillsLibraryDir(newDir, false);
+    return { moved: [], skipped: [], repointed: 0, left: 0 };
+  }
+  if (moveSkills) {
+    const moved = [];
+    const skipped = [];
+    const skills = await listLibrary(previous.absolute);
+    if (skills.length) await fs.mkdir(next.absolute, { recursive: true });
+    for (const { name, dir } of skills) {
+      const dest = path.join(next.absolute, name);
+      if (await lstatOrNull(dest)) {
+        skipped.push(name);
+        continue;
+      }
+      try {
+        await moveSkillEntry(dir, dest);
+        moved.push(name);
+      } catch (error) {
+        const summary = moved.length ? `Moved ${moved.join(", ")} before failing on ${name}` : `Failed to move ${name}`;
+        throw new SkillsError(error.code || "IO_ERROR", `${summary}: ${error.message}`, error.status || 500);
+      }
+    }
+    const result = await repointLinks(previous.absolute, next.absolute, targets, () => updateSkillsLibraryDir(newDir, false));
+    return { moved, skipped, ...result };
+  }
+  const save = () => updateSkillsLibraryDir(newDir, true);
+  if (repoint) return { moved: [], skipped: [], ...(await repointLinks(previous.absolute, next.absolute, targets, save)) };
   await save();
-  return { repointed: 0, left: 0 };
+  return { moved: [], skipped: [], repointed: 0, left: 0 };
 }
 
 export function setLibraryDir(newDir, options = {}) {
@@ -535,15 +577,17 @@ export async function getSkillSettings() {
   return { libraryDir, libraryDirResolved: (await directorySetting(libraryDir)).absolute, hasGithubToken: Boolean(await getGithubToken()) };
 }
 
-export function saveSkillSettings({ libraryDir, repointLinks, githubToken }) {
+export function saveSkillSettings({ libraryDir, repointLinks, moveSkills, githubToken }) {
   return serialized(async () => {
     if (repointLinks !== undefined && typeof repointLinks !== "boolean") throw invalid("Repoint links must be a boolean");
+    if (moveSkills !== undefined && typeof moveSkills !== "boolean") throw invalid("Move skills must be a boolean");
     if (githubToken !== undefined && githubToken !== null &&
         (typeof githubToken !== "string" || !/^[!-~]{1,4096}$/.test(githubToken.trim()))) {
       throw invalid("GitHub token must be a non-empty string or null");
     }
-    if (libraryDir !== undefined) await changeLibraryDir(libraryDir, { repointLinks });
+    let libraryChange = null;
+    if (libraryDir !== undefined) libraryChange = await changeLibraryDir(libraryDir, { repointLinks, moveSkills });
     if (githubToken !== undefined) await setSkillSecret("githubToken", githubToken?.trim() ?? null);
-    return getSkillSettings();
+    return { ...(await getSkillSettings()), ...(libraryChange && { libraryChange }) };
   });
 }
