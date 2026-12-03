@@ -1,15 +1,17 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import PropTypes from "prop-types";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/shared/utils/cn";
 import { APP_CONFIG } from "@/shared/constants/config";
+import { ConfirmModal } from "./Modal";
 import useSettingsStore from "@/store/settingsStore";
 
 const navItems = [
-  { href: "/dashboard/endpoint", label: "Endpoint & Key", icon: "api" },
+  { href: "/dashboard/endpoint", label: "Endpoint & Key", icon: "vpn_key" },
   { href: "/dashboard/providers", label: "Providers", icon: "dns" },
   // { href: "/dashboard/basic-chat", label: "Basic Chat", icon: "chat" }, // Hidden
   { href: "/dashboard/combos", label: "Combo", icon: "layers" },
@@ -19,17 +21,20 @@ const navItems = [
 ];
 
 const debugItems = [
-  { href: "/dashboard/console-log", label: "Console Log", icon: "terminal" },
+  { href: "/dashboard/console-log", label: "Console Log", icon: "article" },
   { href: "/dashboard/translator", label: "Translator", icon: "translate" },
 ];
 
 const systemItems = [
   { href: "/dashboard/proxy-pools", label: "Proxy Pools", icon: "lan" },
+  { href: "/dashboard/profile", label: "Settings", icon: "settings" },
 ];
 
 export default function Sidebar({ onClose }) {
   const pathname = usePathname();
   const [enableTranslator, setEnableTranslator] = useState(false);
+  const [shutdownOpen, setShutdownOpen] = useState(false);
+  const [isShuttingDown, setIsShuttingDown] = useState(false);
 
   useEffect(() => {
     useSettingsStore.getState().fetchSettings().then((data) => {
@@ -44,123 +49,90 @@ export default function Sidebar({ onClose }) {
     return pathname.startsWith(href);
   };
 
+  const handleShutdown = async () => {
+    setIsShuttingDown(true);
+    try {
+      await fetch("/api/version/shutdown", { method: "POST" });
+    } catch {
+      // The gateway can exit before the request completes.
+    } finally {
+      setIsShuttingDown(false);
+      setShutdownOpen(false);
+    }
+  };
+
+  const renderLink = ({ href, label, icon }) => {
+    const active = isActive(href);
+    return (
+      <Link
+        key={href}
+        href={href}
+        onClick={onClose}
+        aria-label={label}
+        title={label}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "sidebar-link flex h-10 shrink-0 items-center gap-3 rounded-full px-4 text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus",
+          active
+            ? "bg-primary font-semibold text-on-primary"
+            : "text-text-muted hover:bg-surface-3 hover:text-text-main"
+        )}
+      >
+        <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>
+        <span className="sidebar-label">{label}</span>
+      </Link>
+    );
+  };
+
   return (
-    <>
-      <aside className="dashboard-sidebar flex h-full min-h-0 shrink-0 flex-col bg-sidebar text-text-main">
-        {/* Product mark and name */}
-        <div className="shrink-0">
-          <Link href="/dashboard" aria-label={APP_CONFIG.name} title={APP_CONFIG.name} onClick={onClose} className="sidebar-brand flex h-12 items-center gap-2 px-5 rounded-brand focus-visible:outline-none focus-visible:shadow-focus">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="5" />
-              <path d="m7.5 12 3 3 6-6" />
-            </svg>
-            <span className="sidebar-label text-sm font-semibold text-text-main">{APP_CONFIG.name}</span>
-            <span className="sidebar-label ml-auto text-xs text-text-muted tabular-nums">v{APP_CONFIG.version}</span>
-          </Link>
+    <aside className="dashboard-sidebar sticky top-0 flex h-dvh min-h-0 shrink-0 flex-col border-r border-border bg-sidebar text-text-main">
+      <Link href="/dashboard" aria-label={APP_CONFIG.name} title={APP_CONFIG.name} onClick={onClose} className="sidebar-brand flex h-16 shrink-0 items-center gap-2 rounded-lg px-6 focus-visible:outline-none focus-visible:shadow-focus">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-on-primary" aria-hidden="true">
+          <span className="material-symbols-outlined">hub</span>
+        </span>
+        <span className="sidebar-label font-heading text-xl font-bold">{APP_CONFIG.name}</span>
+      </Link>
+
+      <nav aria-label="Main navigation" className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-3 py-4">
+        <div className="flex flex-col gap-1">{navItems.map(renderLink)}</div>
+        <div className="flex flex-col gap-1">
+          <p className="sidebar-label mb-1 px-4 text-xs font-medium uppercase tracking-wider text-text-muted">Debug</p>
+          {debugItems.filter(({ href }) => href !== "/dashboard/translator" || enableTranslator).map(renderLink)}
         </div>
+        <div className="flex flex-col gap-1">
+          <p className="sidebar-label mb-1 px-4 text-xs font-medium uppercase tracking-wider text-text-muted">System</p>
+          {systemItems.map(renderLink)}
+        </div>
+      </nav>
 
-        {/* Navigation */}
-        <nav aria-label="Main navigation" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-3 custom-scrollbar">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onClose}
-              aria-label={item.label}
-              title={item.label}
-              aria-current={isActive(item.href) ? "page" : undefined}
-              className={cn(
-                "sidebar-link flex h-9 shrink-0 items-center gap-2 px-3 rounded-brand text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus",
-                isActive(item.href)
-                  ? "bg-surface-3 text-text-main"
-                  : "text-text-muted hover:bg-surface-2 hover:text-text-main"
-              )}
-            >
-              <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">
-                {item.icon}
-              </span>
-              <span className="sidebar-label text-sm">{item.label}</span>
-            </Link>
-          ))}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-4">
+        <span className="sidebar-label pl-3 text-xs tabular-nums text-text-muted">v{APP_CONFIG.version}</span>
+        <button
+          type="button"
+          onClick={() => setShutdownOpen(true)}
+          aria-label="Shutdown"
+          title="Shutdown"
+          className="sidebar-link flex h-8 flex-1 items-center justify-end gap-2 rounded-md px-2 text-xs text-text-muted transition-colors hover:bg-surface-3 hover:text-text-main focus-visible:outline-none focus-visible:shadow-focus"
+        >
+          <span className="material-symbols-outlined !text-base" aria-hidden="true">power_settings_new</span>
+          <span className="sidebar-label">Shutdown</span>
+        </button>
+      </div>
 
-          {/* System section */}
-          <div className="mt-auto flex flex-col gap-1 pt-8">
-            <p className="sidebar-label px-3 text-xs text-text-subtle mb-3">
-              System
-            </p>
-
-            {systemItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={onClose}
-                aria-label={item.label}
-                title={item.label}
-                aria-current={isActive(item.href) ? "page" : undefined}
-                className={cn(
-                  "sidebar-link flex h-9 shrink-0 items-center gap-2 px-3 rounded-brand text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus",
-                  isActive(item.href)
-                    ? "bg-surface-3 text-text-main"
-                    : "text-text-muted hover:bg-surface-2 hover:text-text-main"
-                )}
-              >
-                <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">
-                  {item.icon}
-                </span>
-                <span className="sidebar-label text-sm">{item.label}</span>
-              </Link>
-            ))}
-
-            {/* Debug items (inside System section, before Settings) */}
-            {debugItems.map((item) => {
-              const show = item.href !== "/dashboard/translator" || enableTranslator;
-              return show ? (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={onClose}
-                  aria-label={item.label}
-                  title={item.label}
-                  aria-current={isActive(item.href) ? "page" : undefined}
-                  className={cn(
-                    "sidebar-link flex h-9 shrink-0 items-center gap-2 px-3 rounded-brand text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus",
-                    isActive(item.href)
-                      ? "bg-surface-3 text-text-main"
-                      : "text-text-muted hover:bg-surface-2 hover:text-text-main"
-                  )}
-                >
-                  <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">
-                    {item.icon}
-                  </span>
-                  <span className="sidebar-label text-sm">{item.label}</span>
-                </Link>
-              ) : null;
-            })}
-
-            {/* Settings */}
-            <Link
-              href="/dashboard/profile"
-              onClick={onClose}
-              aria-label="Settings"
-              title="Settings"
-              aria-current={isActive("/dashboard/profile") ? "page" : undefined}
-              className={cn(
-                "sidebar-link flex h-9 shrink-0 items-center gap-2 px-3 rounded-brand text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus",
-                isActive("/dashboard/profile")
-                  ? "bg-surface-3 text-text-main"
-                  : "text-text-muted hover:bg-surface-2 hover:text-text-main"
-              )}
-            >
-              <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">
-                settings
-              </span>
-              <span className="sidebar-label text-sm">Settings</span>
-            </Link>
-          </div>
-        </nav>
-
-      </aside>
-    </>
+      {shutdownOpen && createPortal(
+        <ConfirmModal
+          isOpen
+          onClose={() => setShutdownOpen(false)}
+          onConfirm={handleShutdown}
+          title="Close Proxy"
+          message="Are you sure you want to close the proxy server?"
+          confirmText="Close"
+          cancelText="Cancel"
+          loading={isShuttingDown}
+        />,
+        document.body
+      )}
+    </aside>
   );
 }
 

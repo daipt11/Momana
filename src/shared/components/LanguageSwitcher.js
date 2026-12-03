@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { LOCALES, LOCALE_COOKIE, normalizeLocale } from "@/i18n/config";
-import { reloadTranslations } from "@/i18n/runtime";
+import { onLocaleChange, reloadTranslations } from "@/i18n/runtime";
 
 function getLocaleFromCookie() {
   if (typeof document === "undefined") return "en";
@@ -56,25 +56,21 @@ const getLocaleInfo = (locale) => {
   return locales[locale] || { name: locale };
 };
 
-export default function LanguageSwitcher({ className = "", isOpen: controlledOpen, onClose, hideTrigger = false }) {
-  const [locale, setLocale] = useState("en");
+export default function LanguageSwitcher({ className = "", isOpen: controlledOpen, onClose, hideTrigger = false, compact = false }) {
+  const locale = useSyncExternalStore(onLocaleChange, getLocaleFromCookie, () => "en");
   const [isPending, setIsPending] = useState(false);
   const [internalOpen, setInternalOpen] = useState(false);
   const modalRef = useRef(null);
 
   const isControlled = typeof controlledOpen === "boolean";
   const isOpen = isControlled ? controlledOpen : internalOpen;
-  const setIsOpen = (value, nextLocale = locale) => {
+  const setIsOpen = useCallback((value, nextLocale = locale) => {
     if (isControlled) {
       if (!value && onClose) onClose(nextLocale);
     } else {
       setInternalOpen(value);
     }
-  };
-
-  useEffect(() => {
-    setLocale(getLocaleFromCookie());
-  }, []);
+  }, [isControlled, onClose, locale]);
 
   // Close modal when clicking outside
   useEffect(() => {
@@ -87,7 +83,7 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
       document.addEventListener("mousedown", handleClickOutside);
       return () => document.removeEventListener("mousedown", handleClickOutside);
     }
-  }, [isOpen]);
+  }, [isOpen, setIsOpen]);
 
   const handleSetLocale = async (nextLocale) => {
     if (nextLocale === locale || isPending) return;
@@ -102,7 +98,6 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
       
       // Reload translations without full page reload
       await reloadTranslations();
-      setLocale(nextLocale);
       setIsOpen(false, nextLocale);
     } catch (err) {
       console.error("Failed to set locale:", err);
@@ -114,11 +109,28 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
   return (
     <div className={className}>
       {/* Trigger button */}
-      {!hideTrigger && (
+      {!hideTrigger && compact && (
+        <div role="group" aria-label="Language" data-i18n-skip="true" className="flex gap-0.5 rounded-lg border border-border bg-surface p-0.5">
+          {["en", "vi"].map((option) => (
+            <button
+              key={option}
+              type="button"
+              disabled={isPending}
+              aria-pressed={option === locale}
+              aria-label={getLocaleInfo(option).name}
+              onClick={() => handleSetLocale(option)}
+              className="h-7 rounded-md px-1.5 text-xs font-medium uppercase text-text-muted transition-colors hover:text-text-main focus-visible:outline-none focus-visible:shadow-focus aria-pressed:bg-primary aria-pressed:text-on-primary sm:px-2"
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+      )}
+      {!hideTrigger && !compact && (
         <button
           onClick={() => setIsOpen(!isOpen)}
           disabled={isPending}
-          className="flex items-center gap-2 px-2.5 py-1.5 rounded-[6px] text-text-muted hover:text-text-main hover:bg-surface-2 transition-colors cursor-pointer"
+          className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-text-muted hover:text-text-main hover:bg-surface-2 transition-colors focus-visible:outline-none focus-visible:shadow-focus cursor-pointer"
           title="Language"
           aria-label="Select language"
           aria-haspopup="dialog"
@@ -142,14 +154,14 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
           {/* Modal content */}
           <div
             ref={modalRef}
-            className="relative w-full bg-surface border border-border rounded-[8px] shadow-[var(--shadow-elevated)] fade-in max-w-2xl flex flex-col max-h-[80vh]"
+            className="relative w-full bg-surface border border-border rounded-xl shadow-[var(--shadow-elevated)] fade-in max-w-2xl flex flex-col max-h-[80vh]"
           >
             {/* Modal header */}
             <div className="flex items-center justify-between p-5 border-b border-border">
-              <h2 className="text-[16px] font-semibold text-text-main leading-snug">Select language</h2>
+              <h2 className="font-heading text-xl font-semibold text-text-main leading-snug">Select language</h2>
               <button
                 onClick={() => setIsOpen(false)}
-                className="p-1.5 rounded-[6px] text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors cursor-pointer"
+                className="p-1.5 rounded-md text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors focus-visible:outline-none focus-visible:shadow-focus cursor-pointer"
                 aria-label="Close"
               >
                 <span aria-hidden="true" className="material-symbols-outlined text-[18px]">close</span>
@@ -167,9 +179,9 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
                       key={item}
                       onClick={() => handleSetLocale(item)}
                       disabled={isPending}
-                      className={`flex flex-col items-center justify-start gap-1 px-2 py-3 rounded-[6px] text-xs font-medium transition-colors w-full cursor-pointer ${
+                      className={`flex flex-col items-center justify-start gap-1 px-2 py-3 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:shadow-focus w-full cursor-pointer ${
                         active
-                          ? "bg-brand-500/10 text-brand-600 dark:text-brand-400 ring-1 ring-brand-500/30"
+                          ? "bg-primary/15 text-primary-ink ring-1 ring-primary/40"
                           : "text-text-main hover:bg-surface-2"
                       } ${isPending ? "opacity-70 cursor-wait" : ""}`}
                       title={info.name}

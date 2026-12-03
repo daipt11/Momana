@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import PropTypes from "prop-types";
@@ -10,10 +10,11 @@ import { useHeaderSearchStore } from "@/store/headerSearchStore";
 import { OAUTH_PROVIDERS, APIKEY_PROVIDERS } from "@/shared/constants/config";
 import { MEDIA_PROVIDER_KINDS, AI_PROVIDERS } from "@/shared/constants/providers";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
-import { translate } from "@/i18n/runtime";
+import Badge from "./Badge";
+import LanguageSwitcher from "./LanguageSwitcher";
 
 const getPageInfo = (pathname) => {
-  if (!pathname) return { title: "", description: "", breadcrumbs: [] };
+  if (!pathname) return { title: "", breadcrumbs: [] };
 
   // Media provider detail: /dashboard/media-providers/[kind]/[id]
   const mediaDetailMatch = pathname.match(/\/media-providers\/([^/]+)\/([^/]+)$/);
@@ -24,7 +25,6 @@ const getPageInfo = (pathname) => {
     const provider = AI_PROVIDERS[providerId];
     return {
       title: provider?.name || providerId,
-      description: "",
       breadcrumbs: [
         { label: "Media Providers", href: "/dashboard/providers" },
         { label: kindConfig?.label || kindId, href: `/dashboard/media-providers/${kindId}` },
@@ -40,8 +40,6 @@ const getPageInfo = (pathname) => {
     const kindConfig = MEDIA_PROVIDER_KINDS.find((k) => k.id === kindId);
     return {
       title: kindConfig?.label || kindId,
-      description: `Manage your ${kindConfig?.label || kindId} providers`,
-      icon: kindConfig?.icon || "perm_media",
       breadcrumbs: [],
     };
   }
@@ -55,7 +53,6 @@ const getPageInfo = (pathname) => {
     if (providerInfo) {
       return {
         title: providerInfo.name,
-        description: "",
         breadcrumbs: [
           { label: "Providers", href: "/dashboard/providers" },
           {
@@ -70,127 +67,104 @@ const getPageInfo = (pathname) => {
   if (pathname.includes("/providers") && !pathname.includes("/media-providers"))
     return {
       title: "Providers",
-      description: "Manage your AI provider connections",
-      icon: "dns",
       breadcrumbs: [],
     };
   if (pathname.includes("/combos"))
     return {
       title: "Combos",
-      description: "Model combos with fallback",
-      icon: "layers",
       breadcrumbs: [],
     };
   if (pathname.includes("/usage"))
     return {
       title: "Usage & Analytics",
-      description:
-        "Monitor your API usage, token consumption, and request logs",
-      icon: "bar_chart",
       breadcrumbs: [],
     };
   if (pathname.includes("/auth-files"))
     return {
       title: "Auth Files",
-      description: "Map provider credentials stored in the local database",
-      icon: "vpn_key",
       breadcrumbs: [],
     };
   if (pathname.includes("/quota"))
     return {
       title: "Quota Tracker",
-      description: "Track and manage your API quota limits",
-      icon: "data_usage",
       breadcrumbs: [],
     };
   if (pathname.includes("/mitm"))
     return {
       title: "MITM Proxy",
-      description: "Intercept CLI tool traffic and route through Momana",
-      icon: "security",
       breadcrumbs: [],
     };
   if (pathname.includes("/token-saver"))
     return {
       title: "Token Saver",
-      description: "Compress prompts and outputs to save tokens",
-      icon: "savings",
       breadcrumbs: [],
     };
   if (pathname.includes("/basic-chat"))
     return {
       title: "Basic Chat",
-      description: "",
       breadcrumbs: [],
     };
   if (pathname.includes("/cli-tools"))
     return {
       title: "CLI Tools",
-      description: "Configure CLI tools",
-      icon: "terminal",
       breadcrumbs: [],
     };
   if (pathname.includes("/proxy-pools"))
     return {
       title: "Proxy Pools",
-      description: "Manage your proxy pool configurations",
-      icon: "lan",
       breadcrumbs: [],
     };
   if (pathname.includes("/skills"))
     return {
       title: "Skills",
-      description: "Manage agent and project skills",
-      icon: "extension",
       breadcrumbs: [],
     };
   if (pathname.includes("/endpoint"))
     return {
-      title: "Endpoint",
-      description: "API endpoint configuration",
-      icon: "api",
+      title: "Endpoint & Key",
       breadcrumbs: [],
     };
   if (pathname.includes("/profile"))
     return {
       title: "Settings",
-      description: "Manage your preferences",
-      icon: "settings",
       breadcrumbs: [],
     };
   if (pathname.includes("/translator"))
     return {
       title: "Translator",
-      description: "Debug translation flow between formats",
-      icon: "translate",
       breadcrumbs: [],
     };
   if (pathname.includes("/console-log"))
     return {
       title: "Console Log",
-      description: "Live server console output",
-      icon: "monitor",
       breadcrumbs: [],
     };
   if (pathname === "/dashboard")
     return {
-      title: "Endpoint",
-      description: "API endpoint configuration",
-      icon: "api",
+      title: "Endpoint & Key",
       breadcrumbs: [],
     };
-  return { title: "", description: "", breadcrumbs: [] };
+  return { title: "", breadcrumbs: [] };
 };
 
 export default function Header({ onMenuClick, showMenuButton = true, sidebarCollapsed = false, onSidebarToggle }) {
   const pathname = usePathname();
 
-  // Memoize page info to prevent unnecessary recalculations
-  const pageInfo = useMemo(() => getPageInfo(pathname), [pathname]);
-  const { title, description, breadcrumbs } = pageInfo;
+  const { title, breadcrumbs } = getPageInfo(pathname);
+  const [gatewayOnline, setGatewayOnline] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/health", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => setGatewayOnline(response.ok && (await response.json()).ok === true))
+      .catch(() => {
+        if (!controller.signal.aborted) setGatewayOnline(false);
+      });
+    return () => controller.abort();
+  }, []);
 
   return (
-    <header className="shrink-0 flex h-12 items-center justify-between gap-3 px-4 lg:px-8 bg-surface lg:bg-bg z-20">
+    <header className="z-20 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-bg px-4 sm:gap-3 sm:px-6">
       {onSidebarToggle && (
         <button
           type="button"
@@ -198,90 +172,84 @@ export default function Header({ onMenuClick, showMenuButton = true, sidebarColl
           aria-expanded={!sidebarCollapsed}
           aria-label={sidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
           title={sidebarCollapsed ? "Expand navigation" : "Collapse navigation"}
-          className="hidden lg:flex size-8 shrink-0 items-center justify-center rounded-brand text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors focus-visible:outline-none focus-visible:shadow-focus"
+          className="hidden size-8 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface hover:text-text-main focus-visible:outline-none focus-visible:shadow-focus lg:flex"
         >
-          <span className="material-symbols-outlined !text-[18px]" aria-hidden="true">
+          <span className="material-symbols-outlined" aria-hidden="true">
             {sidebarCollapsed ? "left_panel_open" : "left_panel_close"}
           </span>
         </button>
       )}
-      {/* Mobile menu button */}
-      <div className="flex items-center gap-3 lg:hidden shrink-0">
-        {showMenuButton && (
-          <button
-            type="button"
-            onClick={onMenuClick}
-            aria-label="Open navigation"
-            className="flex size-8 items-center justify-center rounded-brand text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors focus-visible:outline-none focus-visible:shadow-focus"
-          >
-            <span aria-hidden="true" className="material-symbols-outlined !text-[18px]">menu</span>
-          </button>
+      {showMenuButton && (
+        <button
+          type="button"
+          onClick={onMenuClick}
+          aria-label="Open navigation"
+          className="flex size-8 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface hover:text-text-main focus-visible:outline-none focus-visible:shadow-focus lg:hidden"
+        >
+          <span aria-hidden="true" className="material-symbols-outlined">menu</span>
+        </button>
+      )}
+
+      <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-2 text-xs font-medium uppercase tracking-wider text-primary-ink">
+        <span className="hidden shrink-0 sm:inline">Momana</span>
+        {title && <span className="hidden sm:inline" aria-hidden="true">/</span>}
+        {breadcrumbs.slice(0, -1).map(({ label, href }) => (
+          <div key={href} className="hidden min-w-0 items-center gap-2 lg:flex">
+            <Link href={href} className="truncate rounded-md hover:underline focus-visible:outline-none focus-visible:shadow-focus">
+              {label}
+            </Link>
+            <span aria-hidden="true">/</span>
+          </div>
+        ))}
+        {breadcrumbs.at(-1)?.image && (
+          <ProviderIcon
+            src={breadcrumbs.at(-1).image}
+            alt=""
+            size={18}
+            className="hidden size-[18px] shrink-0 object-contain sm:block"
+            fallbackText={title.slice(0, 2).toUpperCase()}
+          />
         )}
-      </div>
+        <span aria-current="page" title={title} className="truncate">{title}</span>
+        {gatewayOnline !== null && (
+          <Badge variant={gatewayOnline ? "success" : "error"} dot size="lg" className="ml-1 shrink-0 normal-case tracking-normal">
+            <span className="sr-only lg:not-sr-only">{gatewayOnline ? "Gateway online" : "Gateway offline"}</span>
+          </Badge>
+        )}
+      </nav>
 
-      {/* Page title with breadcrumbs */}
-      <div className="flex flex-col min-w-0 flex-1">
-        {breadcrumbs.length > 0 ? (
-          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-            {breadcrumbs.map((crumb, index) => (
-              <div
-                key={`${crumb.label}-${crumb.href || "current"}`}
-                className={`items-center gap-1.5 sm:gap-2 min-w-0 ${
-                  index < breadcrumbs.length - 1 ? "hidden sm:flex shrink-0" : "flex flex-1"
-                }`}
-              >
-                {index > 0 && (
-                  <span aria-hidden="true" className="material-symbols-outlined text-text-muted text-base hidden sm:inline">
-                    chevron_right
-                  </span>
-                )}
-                {crumb.href ? (
-                  <Link
-                    href={crumb.href}
-                    className="text-text-muted hover:text-text-main transition-colors truncate rounded-brand focus-visible:outline-none focus-visible:shadow-focus"
-                  >
-                    {crumb.label}
-                  </Link>
-                ) : (
-                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                    {crumb.image && (
-                      <ProviderIcon
-                        src={crumb.image}
-                        alt={crumb.label}
-                        size={18}
-                        className="object-contain size-[18px] shrink-0"
-                        fallbackText={crumb.label.slice(0, 2).toUpperCase()}
-                      />
-                    )}
-                    <h1 className="text-[22px] leading-7 font-semibold text-text-main truncate">
-                      {translate(crumb.label)}
-                    </h1>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        ) : title ? (
-          <div className="flex min-w-0 items-center gap-4">
-            <div className="flex min-w-0 items-center gap-2">
-              <h1 className="text-[22px] leading-7 font-semibold truncate">
-                {translate(title)}
-              </h1>
-            </div>
-            {description && (
-              <p className="hidden xl:block text-xs text-text-muted truncate">
-                {translate(description)}
-              </p>
-            )}
-          </div>
-        ) : null}
-      </div>
-
-      {/* Right actions */}
-      <div className="flex items-center gap-1 shrink-0">
-        <HeaderSearch />
-        <ThemeToggle className="!size-8 !rounded-brand focus-visible:outline-none focus-visible:shadow-focus [&_.material-symbols-outlined]:!text-[18px]" />
-      </div>
+      <HeaderSearch />
+      <LanguageSwitcher compact />
+      <ThemeToggle />
+      <details
+        className="relative shrink-0"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !event.currentTarget.open) return;
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector("summary").focus();
+        }}
+      >
+        <summary
+          aria-label="Profile"
+          title="Profile"
+          className="flex size-8 list-none items-center justify-center rounded-full bg-primary text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:shadow-focus"
+        >
+          <span aria-hidden="true" className="material-symbols-outlined">person</span>
+        </summary>
+        <div className="absolute right-0 top-full mt-2 w-40 rounded-xl border border-border bg-surface p-1 shadow-elevated">
+          <Link
+            href="/dashboard/profile"
+            onClick={(event) => { event.currentTarget.closest("details").open = false; }}
+            className="flex items-center gap-2 rounded-md px-3 py-2 hover:bg-surface-3 focus-visible:outline-none focus-visible:shadow-focus"
+          >
+            <span aria-hidden="true" className="material-symbols-outlined">settings</span>
+            Settings
+          </Link>
+        </div>
+      </details>
     </header>
   );
 }
@@ -295,7 +263,7 @@ function HeaderSearch() {
   if (!visible) return null;
 
   return (
-    <div className="relative w-[120px] sm:w-[220px]">
+    <div className="relative w-20 shrink-0 sm:w-36 lg:w-[220px]">
       <span aria-hidden="true" className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-text-muted !text-[16px] pointer-events-none">
         search
       </span>
@@ -304,7 +272,7 @@ function HeaderSearch() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={placeholder}
-        className="w-full h-8 pl-7 pr-7 rounded-brand border border-border bg-surface text-sm placeholder:text-text-subtle focus:outline-none focus:shadow-focus transition-colors"
+        className="w-full h-8 pl-7 pr-7 rounded-md border border-control-border bg-field text-sm placeholder:text-text-subtle focus:outline-none focus:shadow-focus transition-colors"
       />
       {query && (
         <button

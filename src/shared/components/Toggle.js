@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { cn } from "@/shared/utils/cn";
 
 export default function Toggle({
@@ -11,6 +12,8 @@ export default function Toggle({
   size = "md",
   className,
 }) {
+  const labelId = useId();
+  const descriptionId = useId();
   const sizes = {
     sm: { track: "w-8 h-4", thumb: "size-3", translate: "translate-x-4" },
     md: { track: "w-11 h-6", thumb: "size-5", translate: "translate-x-5" },
@@ -33,21 +36,24 @@ export default function Toggle({
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-labelledby={label ? labelId : undefined}
+        aria-describedby={description ? descriptionId : undefined}
         disabled={disabled}
         onClick={handleClick}
         className={cn(
           "relative inline-flex shrink-0 cursor-pointer rounded-full",
-          "transition-colors duration-200 ease-in-out",
+          "transition-colors duration-150 ease-out motion-reduce:transition-none",
           "focus-visible:shadow-[var(--shadow-focus)] focus-visible:outline-none focus:outline-none",
-          checked ? "bg-brand-500" : "bg-surface-3",
+          checked ? "bg-primary" : "bg-surface-3 ring-1 ring-inset ring-control-border",
           sizes[size].track,
           disabled && "cursor-not-allowed"
         )}
       >
         <span
           className={cn(
-            "pointer-events-none inline-block rounded-full bg-surface border border-border",
-            "transform transition duration-200 ease-in-out",
+            "pointer-events-none inline-block rounded-full",
+            checked ? "bg-on-primary" : "bg-text-muted",
+            "transition-transform duration-150 ease-out motion-reduce:transition-none",
             checked ? sizes[size].translate : "translate-x-0.5",
             sizes[size].thumb,
             "mt-0.5"
@@ -57,10 +63,10 @@ export default function Toggle({
       {(label || description) && (
         <div className="flex flex-col">
           {label && (
-            <span className="text-sm font-medium text-text-main">{label}</span>
+            <span id={labelId} className="text-sm font-medium text-text-main">{label}</span>
           )}
           {description && (
-            <span className="text-xs text-text-muted">{description}</span>
+            <span id={descriptionId} className="text-xs text-text-muted">{description}</span>
           )}
         </div>
       )}

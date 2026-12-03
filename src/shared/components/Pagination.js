@@ -59,8 +59,8 @@ export default function Pagination({
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
               className={cn(
-                "h-7 rounded-[6px] border border-border bg-surface",
-                "text-xs text-text-main tabular-nums focus:outline-none focus:border-brand-500 focus:shadow-[var(--shadow-focus)]",
+                "h-7 rounded-md border border-control-border bg-field",
+                "text-xs text-text-main tabular-nums focus:outline-none focus:border-primary-ink focus:shadow-[var(--shadow-focus)]",
                 "cursor-pointer px-2"
               )}
               style={{ colorScheme: 'auto' }}
@@ -106,14 +106,12 @@ export default function Pagination({
             {pageNumbers.map((page) => (
               <Button
                 key={page}
-                variant="ghost"
+                variant={page === currentPage ? "primary" : "ghost"}
                 size="sm"
                 onClick={() => onPageChange(page)}
+                aria-current={page === currentPage ? "page" : undefined}
                 className={cn(
                   "w-7 h-7 px-0 tabular-nums",
-                  currentPage === page
-                    ? "bg-surface-3 text-text-main hover:bg-surface-3"
-                    : "text-text-muted hover:text-text-main hover:bg-surface-2",
                   currentPage === page ? "inline-flex" : "hidden sm:inline-flex"
                 )}
               >

@@ -8,16 +8,16 @@ export default function ThemeToggle({ className, variant = "default" }) {
 
   const variants = {
     default: cn(
-      "flex items-center justify-center size-8 rounded-[6px]",
+      "flex items-center justify-center size-8 shrink-0 rounded-md",
       "text-text-muted hover:text-text-main",
-      "hover:bg-surface-2 transition-colors cursor-pointer"
+      "hover:bg-surface-3 transition-colors duration-150 ease-out cursor-pointer"
     ),
     card: cn(
-      "flex items-center justify-center size-8 rounded-[6px]",
-      "bg-surface hover:bg-surface-2",
+      "flex items-center justify-center size-8 shrink-0 rounded-md",
+      "bg-surface hover:bg-surface-3",
       "border border-border",
       "text-text-muted hover:text-text-main",
-      "transition-colors cursor-pointer group"
+      "transition-colors duration-150 ease-out cursor-pointer group"
     ),
   };
 

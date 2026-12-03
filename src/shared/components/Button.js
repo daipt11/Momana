@@ -2,21 +2,23 @@
 
 import { cn } from "@/shared/utils/cn";
 
+const primary = "bg-primary text-on-primary hover:bg-primary-hover";
+
 const variants = {
-  primary: "bg-text-main hover:opacity-90 text-surface disabled:opacity-50",
-  accent: "bg-brand-500 hover:bg-brand-600 text-white disabled:opacity-50",
-  secondary: "bg-surface border border-border hover:bg-surface-2 text-text-main disabled:opacity-50",
-  outline: "bg-surface border border-border hover:bg-surface-2 text-text-main disabled:opacity-50",
-  ghost: "text-text-muted hover:bg-surface-2 hover:text-text-main disabled:opacity-50",
-  danger: "bg-danger hover:opacity-90 text-white disabled:opacity-50",
-  success: "bg-success hover:opacity-90 text-white disabled:opacity-50",
+  primary: primary,
+  accent: primary,
+  secondary: "border border-border bg-surface-3 text-text-main hover:bg-surface-2",
+  outline: "border border-control-border bg-transparent text-text-main hover:bg-surface-2",
+  ghost: "text-text-muted hover:bg-surface-2 hover:text-text-main",
+  danger: "bg-danger text-on-danger hover:brightness-110",
+  success: "bg-success text-on-success hover:brightness-110",
 };
 
 const sizes = {
-  xs: "h-6 px-2.5 text-[11px] rounded-[6px] gap-1.5",
-  sm: "h-7 px-3 text-xs rounded-[6px]",
-  md: "h-8 px-4 text-sm rounded-[6px]",
-  lg: "h-9 px-5 text-sm rounded-[6px]",
+  xs: "h-6 px-2.5 text-[11px] rounded-md gap-1.5",
+  sm: "h-7 px-3 text-xs rounded-md",
+  md: "h-8 px-4 text-sm rounded-md",
+  lg: "h-9 px-5 text-sm rounded-md",
 };
 
 export default function Button({

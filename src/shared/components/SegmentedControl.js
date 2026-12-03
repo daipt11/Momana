@@ -18,8 +18,8 @@ export default function SegmentedControl({
   return (
     <div
       className={cn(
-        "inline-flex items-center p-0.5 rounded-[6px] overflow-x-auto",
-        "bg-surface-2",
+        "inline-flex items-center gap-1 p-1 rounded-lg overflow-x-auto",
+        "border border-border bg-field",
         className
       )}
     >
@@ -28,13 +28,14 @@ export default function SegmentedControl({
           key={option.value}
           type="button"
           onClick={() => onChange(option.value)}
+          aria-pressed={value === option.value}
           className={cn(
-            "shrink-0 px-3 rounded-[6px] font-medium transition-colors cursor-pointer",
+            "shrink-0 px-3 rounded-md font-medium transition-colors duration-250 ease-in-out cursor-pointer",
             "focus-visible:shadow-[var(--shadow-focus)] focus-visible:outline-none",
             sizes[size] || sizes.md,
             value === option.value
-              ? "bg-surface border border-border text-text-main"
-              : "border border-transparent text-text-muted hover:text-text-main"
+              ? "bg-primary text-on-primary"
+              : "text-text-muted hover:bg-surface-3 hover:text-text-main"
           )}
         >
           {option.icon && (

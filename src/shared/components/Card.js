@@ -25,22 +25,22 @@ export default function Card({
   return (
     <div
       className={cn(
-        "bg-surface border border-border rounded-[8px]",
-        hover && "hover:bg-surface-2 transition-colors cursor-pointer",
+        "bg-surface border border-border rounded-xl",
+        hover && "hover:bg-surface-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:shadow-focus",
         paddings[padding],
         className
       )}
       {...props}
     >
       {(title || action) && (
-        <div className="flex items-center justify-between mb-5">
+        <div className="flex items-center justify-between gap-4 mb-4">
           <div className="flex items-center gap-3">
             {icon && (
               <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-text-muted shrink-0">{icon}</span>
             )}
             <div>
               {title && (
-                <h3 className="text-[16px] text-text-main font-semibold leading-snug">{title}</h3>
+                <h3 className="font-heading text-xl text-text-main font-semibold leading-snug">{title}</h3>
               )}
               {subtitle && (
                 <p className="text-[14px] text-text-muted">{subtitle}</p>
@@ -59,7 +59,7 @@ Card.Section = function CardSection({ children, className, ...props }) {
   return (
     <div
       className={cn(
-        "p-4 rounded-[6px]",
+        "p-4 rounded-md",
         "bg-bg border border-border-subtle",
         className
       )}
@@ -104,7 +104,7 @@ Card.ListItem = function CardListItem({
     >
       <div className="flex-1 min-w-0">{children}</div>
       {actions && (
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
           {actions}
         </div>
       )}

@@ -108,7 +108,7 @@ export default function DashboardLayout({ children }) {
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/20 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -121,7 +121,7 @@ export default function DashboardLayout({ children }) {
       {/* Sidebar - Mobile */}
       <div
         inert={!sidebarOpen}
-        className={`fixed inset-y-0 left-0 z-50 transform lg:hidden transition-transform duration-150 motion-reduce:transition-none ease-in-out ${
+        className={`fixed inset-y-0 left-0 z-50 transform lg:hidden transition-transform duration-250 motion-reduce:transition-none ease-in-out ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -129,9 +129,9 @@ export default function DashboardLayout({ children }) {
       </div>
 
       {/* Main content */}
-      <main className="relative isolate flex flex-col flex-1 h-full min-w-0 min-h-0 lg:pr-2 lg:pb-2">
+      <main className="relative isolate flex flex-col flex-1 h-full min-w-0 min-h-0">
         <Header key={pathname} onMenuClick={() => setSidebarOpen(true)} sidebarCollapsed={sidebarCollapsed} onSidebarToggle={toggleSidebar} />
-        <div className={`flex-1 min-h-0 bg-surface p-4 sm:p-8 lg:rounded-[16px] lg:border lg:border-border custom-scrollbar ${pathname === "/dashboard/basic-chat" ? "flex flex-col overflow-hidden" : "overflow-y-auto"}`}>
+        <div className={`flex-1 min-h-0 bg-bg p-4 sm:p-6 custom-scrollbar ${pathname === "/dashboard/basic-chat" ? "flex flex-col overflow-hidden" : "overflow-y-auto"}`}>
           <div className={`${pathname === "/dashboard/basic-chat" ? "flex-1 min-h-0 w-full h-full flex flex-col" : "w-full"}`}>{children}</div>
         </div>
       </main>

@@ -29,7 +29,7 @@ export default function Select({
       {label && (
         <label htmlFor={fieldId} className="text-[13px] font-medium text-text-main mb-1.5">
           {label}
-          {required && <span className="text-danger ml-1">*</span>}
+          {required && <span className="text-danger-ink ml-1">*</span>}
         </label>
       )}
       <div className="relative">
@@ -43,9 +43,9 @@ export default function Select({
           disabled={disabled}
           className={cn(
             "w-full h-8 px-3 pr-8 text-sm text-text-main",
-            "bg-surface border border-border rounded-[6px] appearance-none",
-            "focus:outline-none focus:border-brand-500 focus:shadow-[var(--shadow-focus)]",
-            "transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed",
+            "bg-field border border-control-border rounded-md appearance-none",
+            "focus:outline-none focus:border-primary-ink focus:shadow-[var(--shadow-focus)]",
+            "transition-colors duration-150 ease-out disabled:opacity-50 disabled:cursor-not-allowed",
             error && "border-danger focus:border-danger focus:shadow-[var(--shadow-focus)]",
             selectClassName
           )}
@@ -65,7 +65,7 @@ export default function Select({
         </div>
       </div>
       {error && (
-        <p id={descriptionId} className="mt-1.5 text-xs text-danger flex items-center gap-1">
+        <p id={descriptionId} className="mt-1.5 text-xs text-danger-ink flex items-center gap-1">
           <span aria-hidden="true" className="material-symbols-outlined text-[14px]">error</span>
           {error}
         </p>

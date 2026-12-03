@@ -30,7 +30,7 @@ export default function Input({
       {label && (
         <label htmlFor={fieldId} className="text-[13px] font-medium text-text-main mb-1.5">
           {label}
-          {required && <span className="text-danger ml-1">*</span>}
+          {required && <span className="text-danger-ink ml-1">*</span>}
         </label>
       )}
       <div className="relative">
@@ -50,9 +50,9 @@ export default function Input({
           onChange={onChange}
           disabled={disabled}
           className={cn(
-            "w-full h-8 px-3 text-sm text-text-main bg-surface rounded-[6px]",
-            "border border-border placeholder:text-text-subtle",
-            "focus:outline-none focus:border-brand-500 focus:shadow-[var(--shadow-focus)]",
+            "w-full h-8 px-3 text-sm text-text-main bg-field rounded-md",
+            "border border-control-border placeholder:text-text-subtle",
+            "focus:outline-none focus:border-primary-ink focus:shadow-[var(--shadow-focus)]",
             "transition-colors duration-150 ease-out disabled:opacity-50 disabled:cursor-not-allowed",
             type === "number" && "tabular-nums",
             icon && "pl-8",
@@ -63,7 +63,7 @@ export default function Input({
         />
       </div>
       {error && (
-        <p id={descriptionId} className="mt-1.5 text-xs text-danger flex items-center gap-1">
+        <p id={descriptionId} className="mt-1.5 text-xs text-danger-ink flex items-center gap-1">
           <span aria-hidden="true" className="material-symbols-outlined text-[14px]">error</span>
           {error}
         </p>

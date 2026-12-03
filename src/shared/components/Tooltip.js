@@ -31,7 +31,7 @@ export default function Tooltip({ text, children, position = "top", color }) {
       {children}
       {style && createPortal(
         <div
-          className={`pointer-events-none z-50 w-max max-w-56 rounded-[6px] px-2 py-1 text-[11px] leading-snug whitespace-normal shadow-[var(--shadow-elevated)] ${color ? "text-white" : "bg-text-main text-surface"}`}
+          className={`pointer-events-none z-50 w-max max-w-56 rounded-md px-2 py-1 text-xs leading-snug whitespace-normal shadow-[var(--shadow-elevated)] ${color ? "text-white" : "border border-border bg-surface-3 text-text-main"}`}
           style={{ ...style, ...(color ? { backgroundColor: color } : {}) }}
         >
           {text}

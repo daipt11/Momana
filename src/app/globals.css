@@ -9,13 +9,13 @@
 .fonts-loaded .material-symbols-outlined { opacity: 1; transition: opacity .12s ease-out; }
 
 /* The head script sets this preference before the shell's first paint. */
-.dashboard-sidebar { width: 228px; }
+.dashboard-sidebar { width: 240px; }
 }
 
 /* Collapsed state shares the utility layer so it can override expanded spacing. */
 @layer utilities {
 @media (min-width: 64rem) {
-  .dashboard-sidebar { transition: width 150ms ease; }
+  .dashboard-sidebar { transition: width 150ms ease-out; }
   html[data-sidebar-collapsed="true"] .dashboard-sidebar { width: 60px; }
   html[data-sidebar-collapsed="true"] .dashboard-sidebar .sidebar-label { display: none; }
   html[data-sidebar-collapsed="true"] .sidebar-brand,
@@ -31,94 +31,94 @@
 }
 }
 
-/* Framed-sheet palette: neutral chrome, teal actions and data. */
+/* Pathmode palette. Brand fills and their foreground are shared across themes. */
 :root {
-  --color-brand-50: #edf7f9;
-  --color-brand-100: #d7edf2;
-  --color-brand-200: #b0dce5;
-  --color-brand-300: #7fc2d1;
-  --color-brand-400: #4399ae;
-  --color-brand-500: #1b6c80;
-  --color-brand-600: #165b6d;
-  --color-brand-700: #144b5a;
-  --color-brand-800: #133e4a;
-  --color-brand-900: #11323d;
+  --color-brand-50: #effafa;
+  --color-brand-100: #d5eeee;
+  --color-brand-200: #b0dddd;
+  --color-brand-300: #84d2d4;
+  --color-brand-400: #62b8ba;
+  --color-brand-500: #3a8a8c;
+  --color-brand-600: #439fa1;
+  --color-brand-700: #276568;
+  --color-brand-800: #194d50;
+  --color-brand-900: #003738;
 
   --color-primary: var(--color-brand-500);
   --color-primary-hover: var(--color-brand-600);
+  --color-on-primary: #000000;
+  --color-primary-ink: var(--color-brand-700);
 
-  --color-bg: #f9fbfc;
-  --color-bg-alt: #f4f6f8;
+  --color-bg: #f1f5f9;
+  --color-bg-alt: #e2e8f0;
   --color-surface: #ffffff;
-  --color-surface-2: #f4f6f8;
-  --color-surface-3: #ebedee;
-  --color-sidebar: #f9fbfc;
+  --color-surface-2: #f1f5f9;
+  --color-surface-3: #e2e8f0;
+  --color-sidebar: #f8fafc;
+  --color-field: #f1f5f9;
 
-  --color-border: #e8eaec;
-  --color-border-subtle: #f0f1f2;
+  --color-border: #cbd5e1;
+  --color-border-subtle: #e2e8f0;
+  --color-control-border: #64748b;
 
-  --color-text: #131416;
-  --color-text-main: #131416;
-  --color-text-muted: #5d5f60;
-  --color-text-subtle: #6d7175;
+  --color-text: #0f172a;
+  --color-text-main: #0f172a;
+  --color-text-muted: #475569;
+  --color-text-subtle: #52647b;
+  --color-text-dim: #64748b;
 
-  --color-danger: #c4242a;
-  --color-success: #1e7b4f;
+  --color-danger: #b91c1c;
+  --color-danger-ink: #b91c1c;
+  --color-on-danger: #ffffff;
+  --color-success: #047857;
+  --color-success-ink: #065f46;
+  --color-on-success: #ffffff;
   --color-warning: #92400e;
-  --color-info: #2f70bb;
+  --color-info: #1d4ed8;
 
   --radius-brand: 6px;
   --radius-brand-lg: 8px;
 
   --shadow-soft: none;
   --shadow-warm: none;
-  --shadow-elevated: 0 8px 24px -6px rgba(16,24,40,.12);
+  --shadow-elevated: 0 8px 24px -6px rgba(15,23,42,.2);
   --shadow-elev: none;
-  --shadow-focus: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-brand-500);
+  --shadow-focus: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-primary-ink);
 
   color-scheme: light;
 }
 
 .dark {
-  --color-brand-50: #eef9fb;
-  --color-brand-100: #d6f0f5;
-  --color-brand-200: #b1e0ea;
-  --color-brand-300: #85cbdc;
-  --color-brand-400: #60b6ca;
-  --color-brand-500: #3fa3ba;
-  --color-brand-600: #358da3;
-  --color-brand-700: #2a7184;
-  --color-brand-800: #235b6a;
-  --color-brand-900: #1d4a57;
+  --color-primary-ink: var(--color-brand-300);
 
-  --color-primary: var(--color-brand-500);
-  --color-primary-hover: var(--color-brand-600);
+  --color-bg: #0f172a;
+  --color-bg-alt: #1e293b;
+  --color-surface: #1e293b;
+  --color-surface-2: #263449;
+  --color-surface-3: #334155;
+  --color-sidebar: #1e293b;
+  --color-field: #0f172a;
 
-  --color-bg: #0f1113;
-  --color-bg-alt: #1c1f22;
-  --color-surface: #16181b;
-  --color-surface-2: #1c1f22;
-  --color-surface-3: #25282c;
-  --color-sidebar: #0f1113;
+  --color-border: #334155;
+  --color-border-subtle: #1e293b;
+  --color-control-border: #64748b;
 
-  --color-border: #2a2d31;
-  --color-border-subtle: #212427;
+  --color-text: #f8fafc;
+  --color-text-main: #f8fafc;
+  --color-text-muted: #94a3b8;
+  --color-text-subtle: #a1afc3;
+  --color-text-dim: #64748b;
 
-  --color-text: #e8eaed;
-  --color-text-main: #e8eaed;
-  --color-text-muted: #a0a5ab;
-  --color-text-subtle: #858b92;
+  --color-danger: #ef4444;
+  --color-danger-ink: #fca5a5;
+  --color-on-danger: #000000;
+  --color-success: #10b981;
+  --color-success-ink: #34d399;
+  --color-on-success: #000000;
+  --color-warning: #fbbf24;
+  --color-info: #93c5fd;
 
-  --color-danger: #f07174;
-  --color-success: #3fb27f;
-  --color-warning: #e3a43b;
-  --color-info: #6ea3e0;
-
-  --shadow-soft: none;
-  --shadow-warm: none;
   --shadow-elevated: 0 8px 24px -6px rgba(0,0,0,.6);
-  --shadow-elev: none;
-  --shadow-focus: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-brand-500);
 
   color-scheme: dark;
 }
@@ -157,6 +157,8 @@ select {
   /* Primary aliases */
   --color-primary: var(--color-primary);
   --color-primary-hover: var(--color-primary-hover);
+  --color-on-primary: var(--color-on-primary);
+  --color-primary-ink: var(--color-primary-ink);
 
   /* Semantic */
   --color-bg: var(--color-bg);
@@ -177,19 +179,27 @@ select {
   --color-warning: var(--color-warning);
   --color-info: var(--color-info);
 
+  --color-field: var(--color-field);
+  --color-control-border: var(--color-control-border);
+  --color-text-dim: var(--color-text-dim);
+  --color-danger-ink: var(--color-danger-ink);
+  --color-on-danger: var(--color-on-danger);
+  --color-on-success: var(--color-on-success);
+  --color-success-ink: var(--color-success-ink);
+
   /* Static fallbacks (explicit per-mode usage if needed) */
-  --color-bg-light: #f9fbfc;
-  --color-bg-dark: #0f1113;
+  --color-bg-light: #f1f5f9;
+  --color-bg-dark: #0f172a;
   --color-surface-light: #ffffff;
-  --color-surface-dark: #16181b;
-  --color-sidebar-light: #f9fbfc;
-  --color-sidebar-dark: #0f1113;
-  --color-border-light: #e8eaec;
-  --color-border-dark: #2a2d31;
-  --color-text-main-light: #131416;
-  --color-text-main-dark: #e8eaed;
-  --color-text-muted-light: #5d5f60;
-  --color-text-muted-dark: #a0a5ab;
+  --color-surface-dark: #1e293b;
+  --color-sidebar-light: #f8fafc;
+  --color-sidebar-dark: #1e293b;
+  --color-border-light: #cbd5e1;
+  --color-border-dark: #334155;
+  --color-text-main-light: #0f172a;
+  --color-text-main-dark: #f8fafc;
+  --color-text-muted-light: #475569;
+  --color-text-muted-dark: #94a3b8;
 
   /* Radius */
   --radius-brand: var(--radius-brand);
@@ -203,7 +213,8 @@ select {
   --shadow-focus: var(--shadow-focus);
 
   /* next/font variables with system fallbacks */
-  --font-sans: var(--font-ibm-plex-sans), 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: var(--font-inter), Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-heading: var(--font-merriweather), Merriweather, Georgia, serif;
   --font-mono: var(--font-ibm-plex-mono), 'IBM Plex Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
@@ -222,7 +233,7 @@ body {
 /* Selection - brand-tinted */
 ::selection {
   background-color: color-mix(in srgb, var(--color-brand-500) 25%, transparent);
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 .dark ::selection {
   background-color: color-mix(in srgb, var(--color-brand-500) 30%, transparent);
@@ -394,10 +405,14 @@ button:disabled,
   from { transform: translateY(-10px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
-.slide-in-right { animation: slideInFromRight 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-.fade-in { animation: fadeIn 0.2s ease-out forwards; }
+.slide-in-right { animation: slideInFromRight 250ms ease-in-out forwards; }
+.fade-in { animation: fadeIn 250ms ease-in-out forwards; }
 .slide-in-top { animation: slideInFromTop 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-in-right, .fade-in { animation: none; }
+}
 
 /* Legacy decorative backgrounds stay flat. */
 .btn-cta { position: relative; }
