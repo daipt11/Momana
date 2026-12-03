@@ -12,7 +12,7 @@ import SkillsForm from "./SkillsForm";
 
 const STATUS = {
   "up-to-date": ["Up to date", "success"],
-  "update-available": ["Update available", "info"],
+  "update-available": ["Update available", "warning"],
   modified: ["Modified", "warning"],
   "modified+update-available": ["Modified + update available", "warning"],
   "source-missing": ["Source missing", "error"],
@@ -135,47 +135,49 @@ export default function LibraryTab({ overview, presets, busy, run, refresh, onVi
 
   return (
     <section aria-label="Library" className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold">Skill library</h2>
+          <h2 className="font-heading text-xl font-semibold">Skill library</h2>
           {overview && <p className="mt-1 break-all font-mono text-xs text-text-muted">{overview.libraryDir}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" icon="add" onClick={() => setDialog({ mode: "new" })} disabled={disabled || !overview}>New skill</Button>
-          <Button type="button" icon="drive_folder_upload" variant="secondary" onClick={() => setDialog({ mode: "import" })}
-            disabled={disabled || !overview}>Import</Button>
           <Button type="button" icon="update" variant="secondary" onClick={checkUpdates} loading={busy === "check"}
             disabled={disabled || !skills.some(({ source }) => source?.sourceType === "github")}>Check updates</Button>
+          <Button type="button" icon="drive_folder_upload" variant="secondary" onClick={() => setDialog({ mode: "import" })}
+            disabled={disabled || !overview}>Import</Button>
+          <Button type="button" icon="add" onClick={() => setDialog({ mode: "new" })} disabled={disabled || !overview}>New skill</Button>
           <Button type="button" icon="refresh" variant="ghost" onClick={() => run("refresh", refresh, { reload: false })}
             loading={busy === "refresh"} disabled={disabled}>Refresh</Button>
         </div>
       </div>
       {otherEntries && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-brand border border-border px-3 py-2">
-          <p className="text-sm text-text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/25 bg-warning/10 px-4 py-3">
+          <p className="flex items-start gap-2 text-sm text-warning">
+            <span aria-hidden="true" className="material-symbols-outlined shrink-0 text-[18px]">warning</span>
             {unmanagedSkills ? `Unmanaged skills found in targets (${unmanagedSkills}).` : "Targets contain entries outside the skill library."}
           </p>
           <Button type="button" variant="secondary" size="sm" iconRight="arrow_forward" disabled={disabled} onClick={onViewTargets}>View targets</Button>
         </div>
       )}
-      <Card padding="none" className="min-w-0">
-        <div className="max-w-full overflow-x-auto rounded-brand-lg focus-visible:outline-brand-500" tabIndex={0}
-          role="region" aria-label="Skill links matrix">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead className="border-b border-border text-xs text-text-muted">
+      <Card padding="none" className="w-full min-w-0">
+        <h3 id="skill-links-heading" className="px-4 py-4 font-heading text-lg font-semibold">Skill links matrix</h3>
+        <div className="max-w-full overflow-x-auto rounded-b-xl focus-visible:outline-2 focus-visible:outline-primary" tabIndex={0}
+          role="region" aria-labelledby="skill-links-heading">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-surface-2 text-xs text-text-muted">
               <tr>
-                <th scope="col" className="sticky left-0 z-10 min-w-44 bg-surface px-4 py-3 font-medium sm:min-w-60">Skill</th>
+                <th scope="col" className="min-w-44 border-b border-border bg-surface-2 px-4 py-3 font-semibold uppercase tracking-wide sm:sticky sm:left-0 sm:z-10 sm:min-w-56">Skill</th>
                 {targets.map((target) => {
                   const preset = findTargetPreset(presets, target);
                   const readsLibrary = agentReadsLibrary(presets, target, overview.libraryDir);
                   return (
-                    <th key={target.id} scope="col" className="min-w-32 px-4 py-3 align-top font-medium" title={target.path}>
-                      <span className="block max-w-52 break-words text-text-main">{target.name}</span>
-                      {preset?.note && <p className="mt-1 w-44 font-normal text-text-muted">{preset.note}</p>}
+                    <th key={target.id} scope="col" className="min-w-28 border-b border-border px-4 py-3 align-top" title={target.path}>
+                      <span className="block max-w-56 break-words font-semibold uppercase tracking-wide">{target.name}</span>
+                      {preset?.note && <p className="mt-2 w-36 text-xs font-normal leading-relaxed text-text-muted">{preset.note}</p>}
                       {readsLibrary ? (
-                        <p className="mt-1 w-40 font-normal text-warning">{AGENT_LIBRARY_WARNING}</p>
+                        <p className="mt-2 w-36 text-xs font-normal leading-relaxed text-warning">{AGENT_LIBRARY_WARNING}</p>
                       ) : preset?.readsAgentsDir ? (
-                        <p className="mt-1 w-40 font-normal text-text-muted">{AGENT_GLOBAL_HINT}</p>
+                        <p className="mt-2 w-36 text-xs font-normal leading-relaxed text-text-muted">{AGENT_GLOBAL_HINT}</p>
                       ) : null}
                     </th>
                   );
@@ -195,15 +197,15 @@ export default function LibraryTab({ overview, presets, busy, run, refresh, onVi
                 const [status, variant] = STATUS[skill.status] ?? STATUS.unknown;
                 return (
                   <tr key={skill.name} className="group">
-                    <th scope="row" className="sticky left-0 z-10 bg-surface px-4 py-3 align-top font-normal group-hover:bg-surface-2">
-                      <div className="w-36 min-w-0 sm:w-52">
-                        <span title={skill.name} className="block truncate font-medium">{skill.displayName}</span>
-                        {skill.description && <span title={skill.description} className="block truncate text-xs text-text-muted">{skill.description}</span>}
-                        <span className="mt-2 flex flex-wrap gap-1">
-                          <Badge className="h-auto max-w-full break-all py-0.5 leading-tight">{skill.source?.repo || "local"}</Badge>
-                          <Badge variant={variant} className="h-auto py-0.5 leading-tight">{status}</Badge>
+                    <th scope="row" className="bg-surface px-4 py-4 align-top font-normal group-hover:bg-surface-2 sm:sticky sm:left-0 sm:z-10">
+                      <div className="w-36 min-w-0 sm:w-48">
+                        <span title={skill.name} className="block break-words font-medium">{skill.displayName}</span>
+                        {skill.description && <span title={skill.description} className="mt-1 block break-words text-xs leading-relaxed text-text-muted">{skill.description}</span>}
+                        <span className="mt-2 flex flex-wrap gap-2">
+                          <Badge className="h-auto max-w-full break-words rounded-md bg-surface-3 py-1 leading-tight">{skill.source?.repo || "local"}</Badge>
+                          <Badge variant={variant} className="h-auto rounded-md py-1 leading-tight">{status}</Badge>
                         </span>
-                        <span className="mt-1.5 flex flex-wrap">
+                        <span className="mt-2 flex flex-wrap">
                           <Button type="button" size="xs" variant="ghost" icon="edit" title="Edit" aria-label={`Edit ${skill.name}`}
                             disabled={disabled} onClick={() => setEditor(skill.name)} />
                           <Button type="button" size="xs" variant="ghost" icon="drive_file_rename_outline" title="Rename" aria-label={`Rename ${skill.name}`}
@@ -221,17 +223,17 @@ export default function LibraryTab({ overview, presets, busy, run, refresh, onVi
                       const state = skill.links[target.id];
                       const entry = state === "conflict" && target.unmanaged.find(({ name }) => name === skill.name);
                       return (
-                        <td key={target.id} className="px-4 py-3 group-hover:bg-surface-2">
+                        <td key={target.id} className="px-4 py-4 group-hover:bg-surface-2">
                           {state === "conflict" ? (
                             entry?.hasSkill ? (
                               <Button type="button" variant="ghost" size="sm" className="-ml-3" disabled={disabled}
                                 aria-label={`Resolve ${skill.name} conflict in ${target.name}`}
                                 onClick={() => onAdopt({ target, entry, inLibrary: true, libraryDir: overview.libraryDir })}>
-                                <Badge variant="warning">Conflict</Badge>
+                                <Badge variant="error">Conflict</Badge>
                               </Button>
-                            ) : <Badge variant="warning" title="A non-skill entry occupies this name">Conflict</Badge>
+                            ) : <Badge variant="error" title="A non-skill entry occupies this name">Conflict</Badge>
                           ) : state === "broken" ? (
-                            <Button type="button" size="sm" variant="secondary" disabled={disabled}
+                            <Button type="button" size="sm" variant="secondary" className="border-warning/25 bg-warning/10 text-warning" disabled={disabled}
                               aria-label={`Repair ${skill.name} in ${target.name}`}
                               onClick={() => toggle(target, skill, true)}>Repair</Button>
                           ) : (

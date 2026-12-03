@@ -90,7 +90,7 @@ export default function DiscoverTab({ skills, busy, run, refresh }) {
   ) : skill.installed;
 
   return (
-    <section aria-label="Discover" className="grid min-w-0 items-start gap-5 xl:grid-cols-2">
+    <section aria-label="Discover" className="grid min-w-0 items-start gap-4 xl:grid-cols-2">
       <Card title="Search skills.sh" padding="sm" className="min-w-0">
         <Input label="Search skills" placeholder="e.g. React" maxLength={512} value={query}
           onChange={(event) => setQuery(event.target.value)} />
@@ -100,10 +100,10 @@ export default function DiscoverTab({ skills, busy, run, refresh }) {
         {term && matches?.results?.length > 0 && (
           <ul className="mt-4 divide-y divide-border-subtle border-t border-border">
             {matches.results.map((item) => (
-              <li key={item.id} className="flex items-center justify-between gap-2 py-2.5">
+              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <div className="min-w-0 text-sm">
                   <p className="break-words font-medium">{item.name}</p>
-                  <p className="break-all text-xs text-text-muted">{item.source}</p>
+                  <p className="break-all font-mono text-xs text-text-muted">{item.source}</p>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 text-right">
                   {typeof item.installs === "number" && <span className="text-xs tabular-nums text-text-muted">{numberFormat.format(item.installs)} installs</span>}

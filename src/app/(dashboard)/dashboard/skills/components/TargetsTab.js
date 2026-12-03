@@ -133,7 +133,7 @@ export default function TargetsTab({ overview, presets, busy, run, onAdopt }) {
   }
 
   return (
-    <section aria-label="Targets" className="flex min-w-0 flex-col gap-5">
+    <section aria-label="Targets" className="flex min-w-0 flex-col gap-6">
       <Card title="Detected agents" padding="sm">
         {!detected.length ? (
           <p className="text-sm text-text-muted">{overview ? "No agent presets detected." : "Checking for agents…"}</p>
@@ -162,7 +162,7 @@ export default function TargetsTab({ overview, presets, busy, run, onAdopt }) {
         )}
       </Card>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">Registered targets</h2>
+        <h2 className="font-heading text-xl font-semibold">Registered targets</h2>
         <div className="flex flex-wrap gap-2">
           <Button type="button" icon="add" disabled={disabled || !overview} onClick={() => setAdding("project")}>Add project</Button>
           <Button type="button" variant="secondary" disabled={disabled || !overview} onClick={() => setAdding("custom")}>Add custom folder</Button>
@@ -180,7 +180,7 @@ export default function TargetsTab({ overview, presets, busy, run, onAdopt }) {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="break-all text-base font-semibold">{target.name}</h3>
+                  <h3 className="break-words font-heading text-lg font-semibold">{target.name}</h3>
                   <Badge>{target.kind === "project" ? "Project" : "Agent"}</Badge>
                 </div>
                 <p className="mt-1 break-all font-mono text-xs text-text-muted">{target.path}</p>
@@ -223,8 +223,11 @@ export default function TargetsTab({ overview, presets, busy, run, onAdopt }) {
               </div>
             )}
             {broken.length > 0 && (
-              <div className="mt-4 border-t border-border pt-3">
-                <h4 className="text-sm font-medium">Broken library links</h4>
+              <div className="mt-4 rounded-xl border border-warning/25 bg-warning/10 p-4">
+                <h4 className="flex items-center gap-2 text-sm font-semibold text-warning">
+                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">warning</span>
+                  Broken library links
+                </h4>
                 <ul className="mt-1 divide-y divide-border-subtle">
                   {broken.map((name) => (
                     <li key={name} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">

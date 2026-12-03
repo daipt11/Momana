@@ -89,13 +89,13 @@ export default function EndpointPresetControl({
   };
 
   return (
-    <div className="flex items-center gap-2">
-      <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">Preset</span>
-      <span className="material-symbols-outlined text-text-muted text-[16px]">arrow_forward</span>
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="w-full text-sm font-semibold text-text-muted sm:w-32 sm:shrink-0">Preset</span>
+      <span className="material-symbols-outlined hidden text-[16px] text-text-muted sm:inline">arrow_forward</span>
       <select
         value={selectedName}
         onChange={(event) => handleSelect(event.target.value)}
-        className="flex-1 px-2 py-1.5 bg-surface rounded-md text-xs border border-border focus:outline-none focus:ring-1 focus:ring-primary/50"
+        className="min-w-0 flex-1 px-2 py-1.5 bg-field rounded-md text-xs border border-border focus:outline-none focus:ring-1 focus:ring-primary/50"
       >
         <option value="">Manual / current endpoint</option>
         {presets.map((preset) => (

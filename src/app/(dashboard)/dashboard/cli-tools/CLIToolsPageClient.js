@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Badge, Button, Card, CardSkeleton, ConfirmModal } from "@/shared/components";
+import { Badge, Button, Card, CardSkeleton, ConfirmModal, PageHeader } from "@/shared/components";
 import { CLI_TOOLS } from "@/shared/constants/cliTools";
 import ToolSummaryCard from "./components/ToolSummaryCard";
 import AddToolModal from "./components/AddToolModal";
@@ -14,7 +14,7 @@ function getDetectionBadge(status) {
   if (!status) return { label: "Checking", variant: "neutral" };
   if (status.hasMomana) return { label: "Connected", variant: "success" };
   if (status.installed) return { label: "Installed", variant: "info" };
-  return { label: "Not installed", variant: "neutral" };
+  return { label: "Not detected", variant: "neutral" };
 }
 
 export default function CLIToolsPageClient() {
@@ -93,105 +93,109 @@ export default function CLIToolsPageClient() {
   };
 
   if (loading) {
-    return <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"><CardSkeleton /><CardSkeleton /><CardSkeleton /></div>;
+    return (
+      <div className="min-w-0">
+        <PageHeader title="CLI Tools" subtitle="Route your CLI agents through Momana." />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><CardSkeleton /><CardSkeleton /><CardSkeleton /></div>
+      </div>
+    );
   }
 
   const unaddedTools = CLI_TOOL_WHITELIST.filter((id) => !added.includes(id));
 
   return (
-    <div className="flex w-full flex-col gap-5 text-sm tabular-nums">
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+    <div className="w-full min-w-0">
+      <PageHeader
+        title="CLI Tools"
+        subtitle="Select a supported CLI agent below to route its traffic through Momana."
+        actions={(
+          <Button icon="add" onClick={() => setAdding(true)} disabled={!loaded || busy}>
+            Add configuration
+          </Button>
+        )}
+      />
+      <div className="flex min-w-0 flex-col gap-6 text-sm tabular-nums">
+        {error && <p role="alert" className="rounded-xl border border-danger/25 bg-danger/10 px-4 py-3 text-sm text-danger-ink">{error}</p>}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-text-muted">
-          {added.length > 0
-            ? `${added.length} configured · ${unaddedTools.length} available to add`
-            : "Select a supported CLI agent below to route its traffic through Momana."}
-        </p>
-        <Button size="sm" icon="add" onClick={() => setAdding(true)} disabled={!loaded || busy}>
-          Add configuration
-        </Button>
-      </div>
+        {added.length > 0 && (
+          <section aria-label="Configured CLI tools">
+            <h2 className="mb-4 font-heading text-xl font-semibold">Configured CLI tools</h2>
+            <p className="mb-4 text-xs text-text-muted">{added.length} configured · {unaddedTools.length} available to add</p>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {added.map((toolId) => (
+                <ToolSummaryCard
+                  key={toolId}
+                  toolId={toolId}
+                  tool={CLI_TOOLS[toolId]}
+                  status={toolStatuses[toolId]}
+                  disabled={busy}
+                  onRemove={() => {
+                    setError("");
+                    setRemoving(toolId);
+                  }}
+                />
+              ))}
+            </div>
+          </section>
+        )}
 
-      {added.length > 0 && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {added.map((toolId) => (
-            <ToolSummaryCard
-              key={toolId}
-              toolId={toolId}
-              tool={CLI_TOOLS[toolId]}
-              status={toolStatuses[toolId]}
-              disabled={busy}
-              onRemove={() => {
-                setError("");
-                setRemoving(toolId);
-              }}
-            />
-          ))}
-        </div>
-      )}
-
-      {loaded && unaddedTools.length > 0 && (
-        <div className="flex flex-col gap-2.5">
-          {added.length > 0 && (
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-              Available CLI tools
-            </h2>
-          )}
-          <Card padding="none" className="divide-y divide-border overflow-hidden">
-            {unaddedTools.map((id) => {
-              const tool = CLI_TOOLS[id];
-              if (!tool) return null;
-              const badge = getDetectionBadge(toolStatuses[id]);
-              return (
-                <div
-                  key={id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-2/60"
-                >
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-surface-2 p-1">
-                      {tool.image ? (
-                        <Image
-                          src={tool.image}
-                          alt={tool.name}
-                          width={24}
-                          height={24}
-                          className="size-6 object-contain"
-                          sizes="24px"
-                        />
-                      ) : (
-                        <span className="material-symbols-outlined text-[18px] text-text-muted">terminal</span>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="truncate text-sm font-medium text-text-main">{tool.name}</span>
-                        <Badge variant={badge.variant} size="md" dot>
-                          {badge.label}
-                        </Badge>
+        {loaded && unaddedTools.length > 0 && (
+          <section aria-label="Available CLI tools">
+            {added.length > 0 && (
+              <h2 className="mb-4 font-heading text-xl font-semibold">Available CLI tools</h2>
+            )}
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {unaddedTools.map((id) => {
+                const tool = CLI_TOOLS[id];
+                if (!tool) return null;
+                const badge = getDetectionBadge(toolStatuses[id]);
+                return (
+                  <Card key={id} padding="none" className="flex min-w-0 flex-col gap-4 p-4">
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-2">
+                        {tool.image ? (
+                          <Image
+                            src={tool.image}
+                            alt={tool.name}
+                            width={24}
+                            height={24}
+                            className="size-6 object-contain"
+                            sizes="24px"
+                          />
+                        ) : (
+                          <span className="material-symbols-outlined text-[18px] text-text-muted">terminal</span>
+                        )}
                       </div>
-                      {tool.description && (
-                        <p className="truncate text-xs text-text-muted">
-                          {tool.description.replace(" — ", " · ")}
-                        </p>
-                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="break-words font-heading text-base font-semibold text-text-main">{tool.name}</h3>
+                          <Badge variant={badge.variant} size="md" dot>
+                            {badge.label}
+                          </Badge>
+                        </div>
+                        {tool.description && (
+                          <p className="mt-1 text-xs leading-relaxed text-text-muted">
+                            {tool.description.replace(" — ", " · ")}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    iconRight="arrow_forward"
-                    disabled={!loaded || busy}
-                    onClick={() => handleAdd(id)}
-                  >
-                    Configure
-                  </Button>
-                </div>
-              );
-            })}
-          </Card>
-        </div>
-      )}
+                    <Button
+                      variant="secondary"
+                      iconRight="arrow_forward"
+                      disabled={!loaded || busy}
+                      onClick={() => handleAdd(id)}
+                    >
+                      Configure
+                    </Button>
+                  </Card>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+      </div>
 
       <AddToolModal isOpen={adding} onClose={() => { if (!busy) setAdding(false); }} added={added} onAdd={handleAdd} busy={busy} />
       <ConfirmModal isOpen={removing !== null} onClose={() => { if (!busy) setRemoving(null); }} onConfirm={handleRemove} title="Remove configuration" message={`Remove ${CLI_TOOLS[removing]?.name || "this tool"}? Its Momana configuration will be reset first.`} confirmText="Remove" loading={busy} />

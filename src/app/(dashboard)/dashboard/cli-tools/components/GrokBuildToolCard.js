@@ -19,7 +19,7 @@ const SUBAGENT_TYPES = [
 
 function ModelField({ label, value, placeholder, onChange, onSelect, disabled, help }) {
   return (
-    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-[8rem_auto_minmax(0,1fr)_auto] sm:items-center sm:gap-2">
       <div className="sm:text-right">
         <span className="text-xs font-semibold text-text-main sm:text-sm">{label}</span>
         {help && <p className="mt-0.5 text-xs leading-tight text-text-muted">{help}</p>}
@@ -31,7 +31,7 @@ function ModelField({ label, value, placeholder, onChange, onSelect, disabled, h
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className="w-full min-w-0 pl-2 pr-7 py-2 bg-surface rounded-md border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5 font-mono"
+          className="w-full min-w-0 pl-2 pr-7 py-2 bg-field rounded-md border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5 font-mono"
         />
         {value && (
           <button
@@ -252,10 +252,10 @@ export default function GrokBuildToolCard({
   };
 
   return (
-    <Card padding="xs" className="overflow-hidden p-5 text-sm tabular-nums">
+    <Card padding="none" className="min-w-0 p-4 text-sm tabular-nums sm:p-6">
       <div className="flex items-start justify-between gap-3 hover:cursor-pointer sm:items-center" onClick={onToggle}>
         <div className="flex min-w-0 items-center gap-3">
-          <div className="size-8 flex items-center justify-center shrink-0">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-2">
             <Image
               src={tool.image || "/providers/grok-cli.png"}
               alt={tool.name}
@@ -270,28 +270,28 @@ export default function GrokBuildToolCard({
           </div>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h3 className="font-semibold text-base">{tool.name}</h3>
+              <h1 className="break-words font-heading text-[28px] leading-tight font-bold sm:text-[32px]">{tool.name}</h1>
               {configStatus === "configured" && <Badge variant="success">Connected</Badge>}
               {configStatus === "not_configured" && <Badge variant="warning">Not configured</Badge>}
               {configStatus === "other" && <Badge variant="neutral">Other</Badge>}
             </div>
-            <p className="text-xs text-text-muted truncate">{tool.description}</p>
+            <p className="mt-2 break-words text-sm text-text-muted">{tool.description}</p>
           </div>
         </div>
         <span className={`material-symbols-outlined text-text-muted text-[18px] transition-transform ${isExpanded ? "rotate-180" : ""}`}>expand_more</span>
       </div>
 
       {isExpanded && (
-        <div className="mt-6 pt-6 border-t border-border flex flex-col gap-4">
+        <div className="mt-6 flex min-w-0 flex-col gap-4 border-t border-border pt-6">
           {checking && <div className="flex items-center gap-2 text-text-muted"><span className="material-symbols-outlined animate-spin text-[16px] text-text-muted">progress_activity</span><span>Checking Grok Build...</span></div>}
 
           {!checking && grokStatus && !grokStatus.installed && (
-            <div className="flex flex-col gap-3 p-4 bg-surface-2 border border-border rounded-lg">
+            <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-2 p-4">
               <div className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-warning text-[16px]">warning</span>
                 <div className="flex-1">
                   <p className="font-medium text-text-main">Grok Build not detected locally</p>
-                  <code className="block mt-2 p-2 text-xs font-mono bg-surface-2 border border-border rounded-md">curl -fsSL https://x.ai/cli/install.sh | bash</code>
+                  <code className="mt-2 block max-w-full overflow-x-auto whitespace-nowrap rounded-lg border border-border bg-bg p-3 font-mono text-xs">curl -fsSL https://x.ai/cli/install.sh | bash</code>
                 </div>
               </div>
               <Button variant="secondary" size="sm" onClick={() => setShowManualConfigModal(true)} className="w-full sm:w-auto"><span className="material-symbols-outlined text-[18px] mr-1 text-text-muted">content_copy</span>Manual Config</Button>
@@ -311,22 +311,22 @@ export default function GrokBuildToolCard({
                     ))}
                   </div>
                 )}
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
-                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Select Endpoint</span>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-[8rem_auto_minmax(0,1fr)] sm:items-center sm:gap-2">
+                  <span className="text-xs font-semibold text-text-muted sm:text-sm">Select Endpoint</span>
                   <span className="material-symbols-outlined hidden text-text-muted text-[16px] sm:inline">arrow_forward</span>
                   <BaseUrlSelect value={customBaseUrl || getEffectiveBaseUrl()} onChange={setCustomBaseUrl} requiresExternalUrl={tool.requiresExternalUrl} tunnelEnabled={tunnelEnabled} tunnelPublicUrl={tunnelPublicUrl} tailscaleEnabled={tailscaleEnabled} tailscaleUrl={tailscaleUrl} currentUrl={currentBaseUrl} />
                 </div>
 
                 {configuredModel?.base_url && (
-                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
-                    <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Current</span>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-[8rem_auto_minmax(0,1fr)] sm:items-center sm:gap-2">
+                    <span className="text-xs font-semibold text-text-muted sm:text-sm">Current</span>
                     <span className="material-symbols-outlined hidden text-text-muted text-[16px] sm:inline">arrow_forward</span>
                     <span className="min-w-0 truncate font-mono rounded-md bg-surface-2 px-2 py-2 text-xs text-text-muted sm:py-1.5">{configuredModel.base_url} · {configuredModel.model}{configuredModel.context_window ? ` · ${(configuredModel.context_window / 1000).toLocaleString()}K ctx` : ""}</span>
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
-                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">API Key</span>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-[8rem_auto_minmax(0,1fr)] sm:items-center sm:gap-2">
+                  <span className="text-xs font-semibold text-text-muted sm:text-sm">API Key</span>
                   <span className="material-symbols-outlined hidden text-text-muted text-[16px] sm:inline">arrow_forward</span>
                   <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
                 </div>
@@ -360,7 +360,7 @@ export default function GrokBuildToolCard({
               {message && <div className={`flex items-center gap-2 px-2 py-1.5 rounded-md text-xs ${message.type === "success" ? "bg-surface-2 text-success" : "bg-surface-2 text-danger"}`}><span className="material-symbols-outlined text-[16px] text-text-muted">{message.type === "success" ? "check_circle" : "error"}</span><span>{message.text}</span></div>}
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                <Button variant="primary" size="sm" onClick={handleApply} disabled={!selectedModel} loading={applying} className="w-full sm:w-auto"><span className="material-symbols-outlined text-[16px] mr-1 text-text-muted">save</span>Apply</Button>
+                <Button variant="primary" size="sm" onClick={handleApply} disabled={!selectedModel} loading={applying} className="w-full sm:w-auto"><span className="material-symbols-outlined text-[16px] mr-1">save</span>Apply</Button>
                 <Button variant="outline" size="sm" onClick={handleReset} disabled={!grokStatus?.hasMomana} loading={restoring} className="w-full sm:w-auto"><span className="material-symbols-outlined text-[16px] mr-1 text-text-muted">restore</span>Reset</Button>
                 <Button variant="ghost" size="sm" onClick={() => setShowManualConfigModal(true)} className="w-full sm:w-auto"><span className="material-symbols-outlined text-[16px] mr-1 text-text-muted">content_copy</span>Manual Config</Button>
               </div>

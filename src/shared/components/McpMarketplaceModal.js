@@ -106,19 +106,19 @@ export default function McpMarketplaceModal({ isOpen, onClose, onAdd, addedNames
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Browse MCP Marketplace" size="lg">
-      <div className="flex flex-col gap-4 text-sm tabular-nums">
-        <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-col gap-4 text-sm tabular-nums">
+        <div className="flex flex-wrap items-center gap-2">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name or description..."
-            className="flex-1 px-2 py-1.5 bg-surface rounded-md text-xs border border-border focus:outline-none focus:ring-1 focus:ring-primary/50"
+            className="min-w-0 flex-1 px-3 py-2 bg-field rounded-md text-xs border border-border focus:outline-none focus:ring-1 focus:ring-primary/50"
           />
           <select
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            className="px-2 py-1.5 bg-surface rounded-md text-xs border border-border focus:outline-none focus:ring-1 focus:ring-primary/50"
+            className="max-w-full px-3 py-2 bg-field rounded-md text-xs border border-border focus:outline-none focus:ring-1 focus:ring-primary/50"
           >
             <option value="all">All</option>
             <option value="authless">Authless</option>
@@ -127,7 +127,7 @@ export default function McpMarketplaceModal({ isOpen, onClose, onAdd, addedNames
         </div>
 
         {error && (
-          <div className="px-2 py-1.5 rounded-md text-xs bg-surface-2 text-danger">{error}</div>
+          <div className="rounded-lg border border-danger/25 bg-danger/10 px-3 py-2 text-xs text-danger-ink">{error}</div>
         )}
 
         {loading && (
@@ -138,7 +138,7 @@ export default function McpMarketplaceModal({ isOpen, onClose, onAdd, addedNames
         )}
 
         {!loading && (
-          <div className="flex flex-col gap-1 max-h-[60vh] overflow-y-auto">
+          <div className="flex min-w-0 flex-col gap-2 max-h-[60vh] overflow-y-auto">
             {filtered.length === 0 && (
               <div className="text-center text-xs text-text-muted py-6">No servers match filter</div>
             )}
@@ -151,8 +151,8 @@ export default function McpMarketplaceModal({ isOpen, onClose, onAdd, addedNames
               const toolKeys = Object.keys(sel);
               const selectedCount = Object.values(sel).filter(Boolean).length;
               return (
-                <div key={s.url} className="rounded-lg border border-border-subtle">
-                  <div className="flex items-start gap-2 px-4 py-4 hover:bg-surface-2">
+                <div key={s.url} className="min-w-0 rounded-xl border border-border bg-surface">
+                  <div className="flex flex-wrap items-start gap-2 rounded-t-xl p-4 hover:bg-surface-2">
                     {s.iconUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={s.iconUrl} alt="" className="size-7 rounded-md shrink-0 object-contain" onError={(e) => { e.target.style.display = "none"; }} loading="lazy" decoding="async" />
@@ -161,7 +161,7 @@ export default function McpMarketplaceModal({ isOpen, onClose, onAdd, addedNames
                     )}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-semibold text-sm">{s.title}</span>
+                        <span className="break-words font-heading text-sm font-semibold">{s.title}</span>
                         {s.oauth ? (
                           <Badge variant="warning">OAuth</Badge>
                         ) : (
@@ -218,7 +218,7 @@ export default function McpMarketplaceModal({ isOpen, onClose, onAdd, addedNames
                               <button onClick={() => setAllTools(s.url, false)} className="text-xs text-primary hover:underline">None</button>
                             </div>
                           </div>
-                          <div className="grid grid-cols-2 gap-1 max-h-40 overflow-y-auto">
+                          <div className="grid gap-2 max-h-40 overflow-y-auto sm:grid-cols-2">
                             {toolKeys.map((t) => (
                               <label key={t} className="flex items-center gap-1.5 text-xs cursor-pointer hover:bg-surface-2 px-1 rounded-md">
                                 <input

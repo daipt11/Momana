@@ -250,27 +250,27 @@ export default function CoworkToolCard({
   };
 
   return (
-    <Card padding="xs" className="overflow-hidden p-5 text-sm tabular-nums">
+    <Card padding="none" className="min-w-0 p-4 text-sm tabular-nums sm:p-6">
       <div className="flex items-start justify-between gap-3 hover:cursor-pointer sm:items-center" onClick={onToggle}>
         <div className="flex min-w-0 items-center gap-3">
-          <div className="size-8 flex items-center justify-center shrink-0">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-2">
             <Image src={tool.image} alt={tool.name} width={32} height={32} className="size-8 object-contain rounded-lg" sizes="32px" onError={(e) => { e.target.style.display = "none"; }} loading="lazy" decoding="async" />
           </div>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h3 className="font-semibold text-base">{tool.name}</h3>
+              <h1 className="break-words font-heading text-[28px] leading-tight font-bold sm:text-[32px]">{tool.name}</h1>
               {configStatus === "configured" && <Badge variant="success">Connected</Badge>}
               {configStatus === "not_configured" && <Badge variant="warning">Not configured</Badge>}
               {configStatus === "other" && <Badge variant="neutral">Other</Badge>}
             </div>
-            <p className="text-xs text-text-muted truncate">{tool.description}</p>
+            <p className="mt-2 break-words text-sm text-text-muted">{tool.description}</p>
           </div>
         </div>
         <span className={`material-symbols-outlined text-text-muted text-[18px] transition-transform ${isExpanded ? "rotate-180" : ""}`}>expand_more</span>
       </div>
 
       {isExpanded && (
-        <div className="mt-6 pt-6 border-t border-border flex flex-col gap-4">
+        <div className="mt-6 flex min-w-0 flex-col gap-4 border-t border-border pt-6">
           {checking && (
             <div className="flex items-center gap-2 text-text-muted">
               <span className="material-symbols-outlined animate-spin text-[16px] text-text-muted">progress_activity</span>
@@ -279,7 +279,7 @@ export default function CoworkToolCard({
           )}
 
           {!checking && status && !status.installed && (
-            <div className="flex flex-col gap-3 p-4 bg-surface-2 border border-border rounded-lg">
+            <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-2 p-4">
               <div className="flex items-start gap-3">
                 <span className="material-symbols-outlined text-warning text-[16px]">warning</span>
                 <div className="flex-1">
@@ -299,8 +299,8 @@ export default function CoworkToolCard({
           {!checking && status?.installed && (
             <>
               <div className="flex flex-col gap-4">
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
-                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Select Endpoint</span>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-[8rem_auto_minmax(0,1fr)] sm:items-center sm:gap-2">
+                  <span className="text-xs font-semibold text-text-muted sm:text-sm">Select Endpoint</span>
                   <span className="material-symbols-outlined hidden text-text-muted text-[16px] sm:inline">arrow_forward</span>
                   <BaseUrlSelect
                     value={getEffectiveBaseUrl()}
@@ -316,8 +316,8 @@ export default function CoworkToolCard({
                 </div>
 
                 {status?.cowork?.baseUrl && (
-                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                    <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Current</span>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-[8rem_auto_minmax(0,1fr)_auto] sm:items-center sm:gap-2">
+                    <span className="text-xs font-semibold text-text-muted sm:text-sm">Current</span>
                     <span className="material-symbols-outlined hidden text-text-muted text-[16px] sm:inline">arrow_forward</span>
                     <span className="min-w-0 truncate font-mono rounded-md bg-surface-2 px-2 py-2 text-xs text-text-muted sm:py-1.5">
                       {status.cowork.baseUrl}
@@ -325,17 +325,17 @@ export default function CoworkToolCard({
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">API Key</span>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-[8rem_auto_minmax(0,1fr)_auto] sm:items-center sm:gap-2">
+                  <span className="text-xs font-semibold text-text-muted sm:text-sm">API Key</span>
                   <span className="material-symbols-outlined hidden text-text-muted text-[16px] sm:inline">arrow_forward</span>
                   <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
                 </div>
 
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-[8rem_auto_minmax(0,1fr)] sm:items-center sm:gap-2">
                   <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">Models</span>
                   <span className="material-symbols-outlined text-text-muted text-[16px]">arrow_forward</span>
                   <div className="flex-1 flex items-center gap-2">
-                    <div className="flex-1 flex flex-wrap gap-1.5 min-h-[28px] px-2 py-1.5 bg-surface rounded-md border border-border">
+                    <div className="flex-1 flex flex-wrap gap-1.5 min-h-[28px] px-2 py-1.5 bg-field rounded-md border border-border">
                       {selectedModels.length === 0 ? (
                         <span className="text-xs text-text-muted">No models selected</span>
                       ) : (
@@ -353,13 +353,13 @@ export default function CoworkToolCard({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-start sm:gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-[8rem_auto_minmax(0,1fr)] sm:items-start sm:gap-2">
                   <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right pt-2">MCP</span>
                   <span className="material-symbols-outlined text-text-muted text-[16px] mt-2">arrow_forward</span>
                   <div className="flex-1 flex flex-col gap-1">
                     {/* Preset plugins */}
                     {plugins.filter((p) => p.name !== "exa").map((p) => (
-                      <div key={p.name} className="flex items-center gap-2 px-2 py-1 bg-surface rounded-md border border-border">
+                      <div key={p.name} className="flex items-center gap-2 px-2 py-1 bg-field rounded-md border border-border">
                         <span className="text-xs font-medium min-w-0 truncate flex-shrink-0">{p.title || p.name}</span>
                         {p.oauth && <span className="text-xs text-warning shrink-0">OAuth</span>}
                         <div className="flex-1 flex flex-wrap gap-1 overflow-hidden" style={{ maxHeight: "1.5rem" }}>
@@ -377,7 +377,7 @@ export default function CoworkToolCard({
                     ))}
                     {/* Custom plugins */}
                     {customPlugins.map((p) => (
-                      <div key={p.name} className="flex items-center gap-2 px-2 py-1 bg-surface rounded-md border border-border">
+                      <div key={p.name} className="flex items-center gap-2 px-2 py-1 bg-field rounded-md border border-border">
                         <span className="text-xs font-medium min-w-0 truncate flex-shrink-0">{p.name}</span>
                         <Badge variant="neutral">custom</Badge>
                         <span className="flex-1 text-xs text-text-muted truncate font-mono">{p.url}</span>
@@ -387,7 +387,7 @@ export default function CoworkToolCard({
                       </div>
                     ))}
                     {plugins.filter((p) => p.name !== "exa").length === 0 && customPlugins.length === 0 && (
-                      <div className="px-2 py-1.5 bg-surface rounded-md border border-border text-xs text-text-muted">No MCPs added</div>
+                      <div className="px-2 py-1.5 bg-field rounded-md border border-border text-xs text-text-muted">No MCPs added</div>
                     )}
                     {/* Actions row */}
                     <div className="flex items-center gap-2 mt-0.5">
@@ -402,7 +402,7 @@ export default function CoworkToolCard({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-start sm:gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-[8rem_auto_minmax(0,1fr)] sm:items-start sm:gap-2">
                   <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right pt-1">Tools</span>
                   <span className="material-symbols-outlined text-text-muted text-[16px] mt-1.5">arrow_forward</span>
                   <div className="flex-1 flex flex-col gap-1.5">
@@ -410,7 +410,7 @@ export default function CoworkToolCard({
                       const exaEnabled = plugins.some((p) => p.name === "exa");
                       const exaDef = (status?.defaultPlugins || []).find((d) => d.name === "exa");
                       return (
-                        <label className="flex items-start gap-2 cursor-pointer px-2 py-1.5 bg-surface rounded-md border border-border">
+                        <label className="flex items-start gap-2 cursor-pointer px-2 py-1.5 bg-field rounded-md border border-border">
                           <input
                             type="checkbox"
                             checked={exaEnabled}
@@ -432,7 +432,7 @@ export default function CoworkToolCard({
                       if (!browserDef) return null;
                       const browserEnabled = localPlugins.includes("browsermcp");
                       return (
-                        <label className="flex items-start gap-2 cursor-pointer px-2 py-1.5 bg-surface rounded-md border border-border">
+                        <label className="flex items-start gap-2 cursor-pointer px-2 py-1.5 bg-field rounded-md border border-border">
                           <input
                             type="checkbox"
                             checked={browserEnabled}
@@ -453,11 +453,11 @@ export default function CoworkToolCard({
                 </div>
 
                 {Array.isArray(status?.localStdioPlugins) && status.localStdioPlugins.filter((p) => p.name !== "browsermcp").length > 0 && (
-                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-start sm:gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-[8rem_auto_minmax(0,1fr)] sm:items-start sm:gap-2">
                     <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right pt-1">Local Plugins</span>
                     <span className="material-symbols-outlined text-text-muted text-[16px] mt-1.5">arrow_forward</span>
                     <div className="flex-1 flex flex-col gap-2">
-                      <div className="flex flex-col gap-1.5 px-2 py-1.5 bg-surface rounded-md border border-border">
+                      <div className="flex flex-col gap-1.5 px-2 py-1.5 bg-field rounded-md border border-border">
                         {status.localStdioPlugins.filter((p) => p.name !== "browsermcp").map((p) => {
                           const enabled = localPlugins.includes(p.name);
                           return (
@@ -499,7 +499,7 @@ export default function CoworkToolCard({
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <Button variant="primary" size="sm" onClick={handleApply} disabled={selectedModels.length === 0} loading={applying} className="w-full sm:w-auto">
-                  <span className="material-symbols-outlined text-[16px] mr-1 text-text-muted">save</span>Apply
+                  <span className="material-symbols-outlined text-[16px] mr-1">save</span>Apply
                 </Button>
                 <Button variant="outline" size="sm" onClick={handleReset} disabled={!status.hasMomana} loading={restoring} className="w-full sm:w-auto">
                   <span className="material-symbols-outlined text-[16px] mr-1 text-text-muted">restore</span>Reset

@@ -155,14 +155,14 @@ export default function SkillEditorDrawer({ name, busy, run, onClose }) {
 
   return (
     <Drawer isOpen title={`Edit ${name}`} width="xl" className="max-w-full" onClose={() => leaveFile(onClose)}>
-      <div className="grid min-w-0 items-start gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
-        <aside aria-label="Skill files" className="min-w-0 rounded-brand border border-border">
-          <div className="flex flex-wrap items-center justify-between gap-1 border-b border-border px-2 py-1.5">
-            <h3 className="text-sm font-semibold">Files</h3>
+      <div className="grid min-w-0 items-start gap-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
+        <aside aria-label="Skill files" className="min-w-0 rounded-xl border border-border bg-bg">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-border bg-surface-2 px-3 py-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">Files</h3>
             <Button type="button" size="sm" variant="ghost" icon="add" disabled={disabled || !files}
               onClick={() => leaveFile(() => { setNewPath(""); setDialog({ type: "new" }); })}>New file</Button>
           </div>
-          <div className="max-h-36 overflow-auto p-1 sm:max-h-[65vh]">
+          <div className="max-h-40 overflow-auto p-2 sm:max-h-[65vh]">
             {listError && (
               <div className="p-2 text-xs text-text-muted">
                 <p role="alert" className="break-words">{listError}</p>
@@ -175,12 +175,18 @@ export default function SkillEditorDrawer({ name, busy, run, onClose }) {
                 {files.map((entry) => (
                   <li key={entry.path}>
                     {entry.isDir ? (
-                      <span className="block break-all p-2 font-mono text-text-muted">{entry.path}/</span>
+                      <span className="flex items-start gap-2 break-all p-2 font-mono text-text-muted">
+                        <span aria-hidden="true" className="material-symbols-outlined shrink-0 text-[16px]">folder</span>
+                        {entry.path}/
+                      </span>
                     ) : (
                       <button type="button" aria-current={entry.path === path ? "true" : undefined}
                         title={entry.path} disabled={disabled}
-                        className={`w-full truncate rounded-brand p-2 text-left font-mono hover:bg-surface-2 focus-visible:outline-brand-500 ${entry.path === path ? "bg-surface-3 text-text-main" : "text-text-muted"}`}
-                        onClick={() => { if (entry.path !== path) leaveFile(() => select(entry)); }}>{entry.path}</button>
+                        className={`flex w-full items-start gap-2 rounded-md p-2 text-left font-mono transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-primary ${entry.path === path ? "bg-primary/15 text-primary-ink" : "text-text-muted"}`}
+                        onClick={() => { if (entry.path !== path) leaveFile(() => select(entry)); }}>
+                        <span aria-hidden="true" className="material-symbols-outlined shrink-0 text-[16px]">description</span>
+                        <span className="min-w-0 break-all">{entry.path}</span>
+                      </button>
                     )}
                   </li>
                 ))}
@@ -188,8 +194,8 @@ export default function SkillEditorDrawer({ name, busy, run, onClose }) {
             )}
           </div>
         </aside>
-        <section aria-label="File editor" className="min-w-0 overflow-hidden rounded-brand border border-border">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-3 py-2">
+        <section aria-label="File editor" className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-2 px-4 py-2">
             <p className="min-w-0 break-all font-mono text-xs font-medium">{path}{dirty && <span className="ml-2 font-sans text-warning">Unsaved</span>}</p>
             <div className="flex flex-wrap items-center gap-1">
               {isMainFile && editable && (
@@ -213,11 +219,11 @@ export default function SkillEditorDrawer({ name, busy, run, onClose }) {
           ) : editable ? (
             preview ? (
               <div className="max-h-[65vh] overflow-auto break-words p-4 text-sm leading-relaxed
-                [&_h1]:my-3 [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:my-3 [&_h2]:text-lg [&_h2]:font-semibold
-                [&_h3]:my-2 [&_h3]:font-semibold [&_p]:my-2 [&_pre]:overflow-auto [&_pre]:rounded-brand
-                [&_pre]:bg-surface-2 [&_pre]:p-3 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5
+                [&_h1]:my-4 [&_h1]:font-heading [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:my-4 [&_h2]:font-heading [&_h2]:text-lg [&_h2]:font-semibold
+                [&_h3]:my-2 [&_h3]:font-heading [&_h3]:font-semibold [&_p]:my-2 [&_pre]:overflow-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-border
+                [&_pre]:bg-bg [&_pre]:p-4 [&_code]:font-mono [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5
                 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_table]:border-collapse [&_td]:border
-                [&_td]:border-border [&_td]:p-1.5 [&_th]:border [&_th]:border-border [&_th]:p-1.5"
+                [&_td]:border-border [&_td]:p-1.5 [&_th]:border [&_th]:border-border [&_th]:bg-surface-2 [&_th]:p-2 [&_th]:text-xs [&_th]:uppercase [&_th]:text-text-muted"
                 dangerouslySetInnerHTML={{ __html: renderSkillMarkdown(text) }} />
             ) : (
               <div className="h-[min(52vh,32rem)] min-h-52">

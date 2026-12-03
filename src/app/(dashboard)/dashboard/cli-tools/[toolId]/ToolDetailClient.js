@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { CardSkeleton } from "@/shared/components";
+import { CardSkeleton, PageHeader } from "@/shared/components";
 import { CLI_TOOLS } from "@/shared/constants/cliTools";
 import { getModelsByProviderId, PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
 import {
@@ -172,21 +172,23 @@ export default function ToolDetailClient({ toolId, machineId }) {
           <span className="material-symbols-outlined text-[18px] text-text-muted">arrow_back</span>
           Back to CLI Tools
         </Link>
-        <p className="text-sm text-text-muted">Tool not found or disabled.</p>
+        <PageHeader title="CLI Tools" subtitle="Tool not found or disabled." />
       </div>
     );
   }
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href="/dashboard/cli-tools" className="inline-flex items-center gap-1 text-xs font-medium text-text-muted hover:text-text-main transition-colors w-fit">
-          <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-          Back to CLI Tools
-        </Link>
-        <span className="text-xs text-text-muted">{tool.name}</span>
-      </div>
-      {loading ? <CardSkeleton /> : renderToolCard()}
+      <Link href="/dashboard/cli-tools" className="inline-flex w-fit items-center gap-2 text-sm font-medium text-text-muted transition-colors hover:text-primary-ink">
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px]">arrow_back</span>
+        Back to CLI Tools
+      </Link>
+      {loading ? (
+        <div>
+          <PageHeader title={tool.name} subtitle={tool.description} />
+          <CardSkeleton />
+        </div>
+      ) : renderToolCard()}
     </div>
   );
 }
