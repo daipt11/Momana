@@ -179,7 +179,7 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
           <button type="button" onClick={() => setExpanded((prev) => !prev)} aria-expanded={expanded} aria-controls={detailsId} aria-label={`${expanded ? "Collapse" : "Expand"} ${combo.name}`} className="shrink-0 rounded-md p-1 text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors">
             <span className="material-symbols-outlined text-[18px]">{expanded ? "expand_less" : "expand_more"}</span>
           </button>
-          <div className="min-w-24 flex-1">
+          <div className="min-w-0 flex-1 sm:min-w-24">
             {(() => {
               const hasDistinctDisplayName = Boolean(
                 combo.displayName && combo.displayName.trim() && combo.displayName.trim() !== combo.name
@@ -192,7 +192,7 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
                         {combo.displayName}
                       </span>
                       <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-text-muted">
-                        <code className="truncate font-mono text-xs" title={combo.name}>{combo.name}</code>
+                        <code className="font-mono text-xs [overflow-wrap:anywhere] sm:truncate" title={combo.name}>{combo.name}</code>
                         <button type="button" onClick={() => copy(combo.name, combo.id)} className="inline-flex size-7 shrink-0 items-center justify-center rounded-[6px] hover:bg-surface-2 hover:text-text-main transition-colors" title={copied === combo.id ? "Copied" : "Copy combo alias"} aria-label={`Copy alias ${combo.name}`}>
                           <span className="material-symbols-outlined text-[16px]">{copied === combo.id ? "check" : "content_copy"}</span>
                         </button>
@@ -200,7 +200,7 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
                     </>
                   ) : (
                     <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
-                      <code className="min-w-0 truncate font-mono text-sm font-semibold text-primary-ink" title={combo.name}>
+                      <code className="min-w-0 font-mono text-sm font-semibold text-primary-ink [overflow-wrap:anywhere] sm:truncate" title={combo.name}>
                         {combo.name}
                       </code>
                       <button type="button" onClick={() => copy(combo.name, combo.id)} className="inline-flex size-7 shrink-0 items-center justify-center rounded-[6px] text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors" title={copied === combo.id ? "Copied" : "Copy combo alias"} aria-label={`Copy alias ${combo.name}`}>
@@ -214,7 +214,7 @@ export default function ComboRow({ combo, reorderDisabled, getCaps, comboByName 
             })()}
             {combo.notes && <p className="mt-0.5 truncate text-xs text-text-muted" title={combo.notes}>{combo.notes}</p>}
           </div>
-          <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
+          <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full max-sm:justify-between">
             <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-text-muted">{combo.models.length} {combo.models.length === 1 ? "model" : "models"}</span>
             <div className="flex shrink-0 items-center gap-0.5">
               <button type="button" onClick={runChecks} disabled={busy || !combo.models.length} className="inline-flex size-8 items-center justify-center rounded-[6px] text-text-muted transition-colors hover:bg-surface-2 hover:text-text-main disabled:opacity-50" title="Check all models" aria-label={`Check all models in ${combo.name}`} aria-busy={checking}>

@@ -164,7 +164,7 @@ export default function Header({ onMenuClick, showMenuButton = true, sidebarColl
   }, []);
 
   return (
-    <header className="z-20 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-bg px-4 sm:gap-3 sm:px-6">
+    <header className="z-20 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-bg px-4 max-sm:has-[input]:h-auto max-sm:has-[input]:flex-wrap max-sm:has-[input]:py-4 sm:gap-3 sm:px-6">
       {onSidebarToggle && (
         <button
           type="button"
@@ -263,7 +263,7 @@ function HeaderSearch() {
   if (!visible) return null;
 
   return (
-    <div className="relative w-20 shrink-0 sm:w-36 lg:w-[220px]">
+    <div className="relative w-full shrink-0 max-sm:order-last sm:w-36 lg:w-[220px]">
       <span aria-hidden="true" className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-text-muted !text-[16px] pointer-events-none">
         search
       </span>

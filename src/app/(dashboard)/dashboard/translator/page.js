@@ -248,7 +248,7 @@ export default function TranslatorPage() {
         </Card>
       )}
 
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
         {STEPS.map((step) => {
           const action = getAction(step.id);
           const isExpanded = !!expanded[step.id];
@@ -292,7 +292,7 @@ export default function TranslatorPage() {
                 {/* Expanded content */}
                 {isExpanded && (
                   <>
-                    <div className="relative min-w-0 overflow-hidden bg-field">
+                    <div className="translator-editor relative min-w-0 overflow-hidden bg-field">
                       <Editor
                         height="400px"
                         defaultLanguage={step.lang === "text" ? "plaintext" : "json"}

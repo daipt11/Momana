@@ -881,7 +881,7 @@ export default function BasicChatPageClient() {
         ) : null}
 
         {loadError ? (
-          <div className="mx-4 mt-4 rounded-[6px] border border-danger/30 bg-danger/10 px-4 py-3 text-danger text-sm">
+          <div className="mx-4 mt-4 rounded-[6px] border border-danger/30 bg-danger/10 px-4 py-3 text-danger-ink text-sm">
             <div className="flex items-start gap-2">
               <span className="material-symbols-outlined text-[18px]">error</span>
               <p className="leading-5">{loadError}</p>

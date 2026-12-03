@@ -542,3 +542,11 @@ button:disabled,
 
 /* Roll back the root layout's unlayered Material Symbols defaults to our layers. */
 .material-symbols-outlined { all: revert-layer; }
+
+/* Match Monaco's unlayered theme styles with the app's field colors. */
+.translator-editor .monaco-editor {
+  --vscode-editor-background: var(--color-field);
+  --vscode-editorGutter-background: var(--color-field);
+  --vscode-editorLineNumber-foreground: var(--color-text-muted);
+  --vscode-editorLineNumber-activeForeground: var(--color-text-main);
+}
