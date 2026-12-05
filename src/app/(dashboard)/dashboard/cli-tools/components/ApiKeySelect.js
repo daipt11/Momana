@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { readKeyPresets, upsertKeyPreset, deleteKeyPreset, subscribeKeyPresets } from "./cliEndpointPresets";
 
 const CUSTOM_VALUE = "__custom__";
@@ -11,6 +12,7 @@ export default function ApiKeySelect({ value, onChange, apiKeys = [], cloudEnabl
   // Custom mode is sticky once the user types, so an emptied input doesn't jump back to a dropdown option
   const [customMode, setCustomMode] = useState(false);
   const [customInput, setCustomInput] = useState("");
+  const { copied, copy } = useCopyToClipboard(1500);
 
   useEffect(() => {
     const sync = () => setSavedKeys(readKeyPresets());
@@ -91,6 +93,16 @@ export default function ApiKeySelect({ value, onChange, apiKeys = [], cloudEnabl
           ))}
           {canSave && <option value={SAVE_VALUE}>+ Save current as...</option>}
         </select>
+        <button
+          type="button"
+          onClick={() => copy(value, "api_key")}
+          disabled={!value}
+          aria-label={copied === "api_key" ? "Copied" : "Copy API key"}
+          title={copied === "api_key" ? "Copied" : "Copy API key"}
+          className="p-1 text-text-muted hover:text-text-main rounded-md transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <span className="material-symbols-outlined text-[16px]">{copied === "api_key" ? "check" : "content_copy"}</span>
+        </button>
         {isSaved && (
           <button type="button" onClick={handleDeleteSaved} aria-label="Delete saved key" className="p-1 text-text-muted hover:text-danger rounded-md transition-colors shrink-0" title="Delete saved key">
             <span className="material-symbols-outlined text-[16px]">delete</span>

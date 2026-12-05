@@ -35,6 +35,28 @@ function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, onMov
   const [updatingProxy, setUpdatingProxy] = useState(false);
   const [isCooldown, setIsCooldown] = useState(false);
   const proxyDropdownRef = useRef(null);
+  const [copiedKey, setCopiedKey] = useState(false);
+  const copyKeyTimeoutRef = useRef(null);
+
+  useEffect(() => () => { if (copyKeyTimeoutRef.current) clearTimeout(copyKeyTimeoutRef.current); }, []);
+
+  const showApiKeyPreview = !isOAuth && (connection.authType === "apikey" || !connection.authType) && !!connection.apiKeyPreview;
+
+  const handleCopyApiKey = async () => {
+    try {
+      // The list response only carries a preview; fetch the full key on demand.
+      const res = await fetch(`/api/provider-keys/${connection.id}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data?.apiKey) return;
+      await navigator.clipboard.writeText(data.apiKey);
+      setCopiedKey(true);
+      if (copyKeyTimeoutRef.current) clearTimeout(copyKeyTimeoutRef.current);
+      copyKeyTimeoutRef.current = setTimeout(() => setCopiedKey(false), 1500);
+    } catch (err) {
+      console.log("Error copying API key:", err?.message || "Unknown error");
+    }
+  };
 
   const proxyPoolMap = new Map((proxyPools || []).map((p) => [p.id, p]));
   const boundProxyPoolId = connection.providerSpecificData?.proxyPoolId || null;
@@ -126,6 +148,20 @@ function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, onMov
             <Badge className="text-xs" variant={getStatusVariant()} size="md" dot>
               {getStatusLabel()}
             </Badge>
+            {showApiKeyPreview && (
+              <span className="inline-flex items-center gap-1.5">
+                <span className="font-mono text-xs text-text-muted">{connection.apiKeyPreview}</span>
+                <button
+                  type="button"
+                  onClick={handleCopyApiKey}
+                  aria-label="Copy API key"
+                  title={copiedKey ? "Copied" : "Copy API key"}
+                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-text-muted hover:text-text-main hover:bg-surface-3 transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[16px]">{copiedKey ? "check" : "content_copy"}</span>
+                </button>
+              </span>
+            )}
             {hasAnyProxy && <Badge className="text-xs" variant={proxyBadgeVariant} size="md">Proxy</Badge>}
             {isCooldown && connection.isActive !== false && <CooldownTimer until={modelLockUntil} />}
             {connection.lastError && connection.isActive !== false && (
@@ -188,6 +224,8 @@ ConnectionRow.propTypes = {
     isActive: PropTypes.bool,
     lastError: PropTypes.string,
     priority: PropTypes.number,
+    authType: PropTypes.string,
+    apiKeyPreview: PropTypes.string,
   }).isRequired,
   proxyPools: PropTypes.array,
   isOAuth: PropTypes.bool.isRequired,
