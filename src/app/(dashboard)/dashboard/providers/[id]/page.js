@@ -911,7 +911,7 @@ export default function ProviderDetailPage() {
                   setShowEditModal(true);
                 }}
                 onDelete={() => handleDelete(conn.id)}
-                onTopup={isOpenAICompatible && isNghimmoBaseUrl(providerNode?.baseUrl) ? () => setTopupConnection(conn) : undefined}
+                onTopup={isCompatible && isNghimmoBaseUrl(providerNode?.baseUrl) ? () => setTopupConnection(conn) : undefined}
                 oneByOneStatus={oneByOneResults[conn.id] || null}
               />
             </div>
@@ -1405,7 +1405,7 @@ export default function ProviderDetailPage() {
         proxyPools={proxyPools}
         error={addConnectionError}
         existingNames={connections.map((c) => c.name).filter(Boolean)}
-        cdkRedeem={isOpenAICompatible && isTeamsocloBaseUrl(providerNode?.baseUrl)}
+        cdkRedeem={isCompatible && isTeamsocloBaseUrl(providerNode?.baseUrl)}
         onSave={handleSaveApiKey}
         onBulkDone={fetchConnections}
         onClose={() => {
