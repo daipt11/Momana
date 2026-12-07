@@ -8,6 +8,8 @@ import { getProviderIconSrc, markProviderIconMissing } from "@/shared/utils/prov
 import { Badge, Card, Button, Modal, CardSkeleton, PageHeader, OAuthModal, EditConnectionModal, ConfirmModal, Toggle, NoAuthProxyCard } from "@/shared/components";
 import { OAUTH_PROVIDERS, APIKEY_PROVIDERS, FREE_PROVIDERS, FREE_TIER_PROVIDERS, WEB_COOKIE_PROVIDERS, getProviderAlias, isOpenAICompatibleProvider, isAnthropicCompatibleProvider } from "@/shared/constants/providers";
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
+import { isTeamsocloBaseUrl } from "@/shared/constants/teamsoclo";
+import { isNghimmoBaseUrl } from "@/shared/constants/nghimmo";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
 import { translate } from "@/i18n/runtime";
@@ -17,6 +19,7 @@ import { getProviderCustomModelRows } from "@/shared/utils/providerCustomModels"
 import CompatibleModelsSection from "./CompatibleModelsSection";
 import ConnectionRow from "./ConnectionRow";
 import AddApiKeyModal from "./AddApiKeyModal";
+import TopupModal from "./TopupModal";
 import EditCompatibleNodeModal from "./EditCompatibleNodeModal";
 
 import CustomConfigCard from "./CustomConfigCard";
@@ -47,6 +50,7 @@ export default function ProviderDetailPage() {
   const [showEditNodeModal, setShowEditNodeModal] = useState(false);
   const [showBulkProxyModal, setShowBulkProxyModal] = useState(false);
   const [selectedConnection, setSelectedConnection] = useState(null);
+  const [topupConnection, setTopupConnection] = useState(null);
   const [modelAliases, setModelAliases] = useState({});
   const [customModels, setCustomModels] = useState([]);
   const [headerImgError, setHeaderImgError] = useState(false);
@@ -907,6 +911,7 @@ export default function ProviderDetailPage() {
                   setShowEditModal(true);
                 }}
                 onDelete={() => handleDelete(conn.id)}
+                onTopup={isOpenAICompatible && isNghimmoBaseUrl(providerNode?.baseUrl) ? () => setTopupConnection(conn) : undefined}
                 oneByOneStatus={oneByOneResults[conn.id] || null}
               />
             </div>
@@ -1383,6 +1388,11 @@ export default function ProviderDetailPage() {
           onClose={() => setShowOAuthModal(false)}
         />
 
+      <TopupModal
+        isOpen={!!topupConnection}
+        connection={topupConnection}
+        onClose={() => setTopupConnection(null)}
+      />
       <AddApiKeyModal
         isOpen={showAddApiKeyModal}
         provider={providerId}
@@ -1395,6 +1405,7 @@ export default function ProviderDetailPage() {
         proxyPools={proxyPools}
         error={addConnectionError}
         existingNames={connections.map((c) => c.name).filter(Boolean)}
+        cdkRedeem={isOpenAICompatible && isTeamsocloBaseUrl(providerNode?.baseUrl)}
         onSave={handleSaveApiKey}
         onBulkDone={fetchConnections}
         onClose={() => {

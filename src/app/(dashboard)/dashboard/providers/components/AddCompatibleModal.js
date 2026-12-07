@@ -4,6 +4,8 @@ import { useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Input, Modal, Select } from "@/shared/components";
 import { API_TYPE_OPTIONS, resolveApiType } from "./customApiTypes";
+import { TEAMSOCLO_PRESET } from "@/shared/constants/teamsoclo";
+import { NGHIMMO_PRESET } from "@/shared/constants/nghimmo";
 
 function AddCompatibleModal({ isOpen, onClose, onCreated, embedded = false }) {
   const initialFormData = () => ({
@@ -57,6 +59,33 @@ function AddCompatibleModal({ isOpen, onClose, onCreated, embedded = false }) {
 
   const form = (
       <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-text-muted">Presets:</span>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setFormData({
+              name: TEAMSOCLO_PRESET.name,
+              prefix: TEAMSOCLO_PRESET.prefix,
+              apiType: TEAMSOCLO_PRESET.apiType,
+              baseUrl: TEAMSOCLO_PRESET.baseUrl,
+            })}
+          >
+            Teamsoclo (CDK)
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setFormData({
+              name: NGHIMMO_PRESET.name,
+              prefix: NGHIMMO_PRESET.prefix,
+              apiType: NGHIMMO_PRESET.apiType,
+              baseUrl: NGHIMMO_PRESET.baseUrl,
+            })}
+          >
+            Nghimmo (top-up)
+          </Button>
+        </div>
         <Input
           label="Name"
           value={formData.name}

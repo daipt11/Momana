@@ -5,10 +5,11 @@ import PropTypes from "prop-types";
 import { Button, Badge, Input, Modal, Select } from "@/shared/components";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { planBulkAdd } from "@/shared/utils/bulkAdd";
+import { TEAMSOCLO_PRESET, parseCdkCodes } from "@/shared/constants/teamsoclo";
 
 const BULK_PLACEHOLDER = `name1|sk-key1\nname2|sk-key2\nsk-key-only-auto-named`;
 
-export default function AddApiKeyModal({ isOpen, provider, providerName, isCompatible, isAnthropic, authType, authHint, website, proxyPools, error, existingNames, onSave, onBulkDone, onClose }) {
+export default function AddApiKeyModal({ isOpen, provider, providerName, isCompatible, isAnthropic, authType, authHint, website, proxyPools, error, existingNames, cdkRedeem = false, onSave, onBulkDone, onClose }) {
   const NONE_PROXY_POOL_VALUE = "__none__";
   const isOllamaLocal = provider === "ollama-local";
   const isCookie = authType === "cookie";
@@ -62,6 +63,37 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
   const [mode, setMode] = useState("single"); // "single" | "bulk"
   const [bulkText, setBulkText] = useState("");
   const [bulkResult, setBulkResult] = useState(null); // { success, failed }
+  const [cdkText, setCdkText] = useState("");
+  const [cdkModel, setCdkModel] = useState(TEAMSOCLO_PRESET.defaultModel);
+  const [cdkResult, setCdkResult] = useState(null); // { added, failed, results } | { error }
+  const cdkCodes = parseCdkCodes(cdkText);
+
+  const handleCdkSubmit = async () => {
+    if (!cdkCodes.length) return;
+    setSaving(true);
+    setCdkResult(null);
+    try {
+      const res = await fetch(`/api/provider-nodes/${encodeURIComponent(provider)}/redeem-cdk`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ codes: cdkCodes, defaultModel: cdkModel.trim() || undefined }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setCdkResult({ error: data?.error || "Failed to redeem CDK codes" });
+        return;
+      }
+      setCdkResult(data);
+      if (data.added > 0) {
+        setCdkText(data.results.filter((r) => !r.ok).map((r) => r.code).join("\n"));
+        if (onBulkDone) onBulkDone();
+      }
+    } catch {
+      setCdkResult({ error: "Cannot reach server" });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const buildProviderSpecificData = () => {
     if (isOllamaLocal && formData.ollamaHostUrl.trim()) {
@@ -228,6 +260,48 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
           <div className="flex gap-2">
             <Button size="sm" variant={mode === "single" ? "primary" : "ghost"} onClick={() => { setMode("single"); setBulkResult(null); }}>Single</Button>
             <Button size="sm" variant={mode === "bulk" ? "primary" : "ghost"} onClick={() => { setMode("bulk"); setBulkResult(null); }}>Bulk Add</Button>
+            {cdkRedeem && (
+              <Button size="sm" variant={mode === "cdk" ? "primary" : "ghost"} onClick={() => { setMode("cdk"); setCdkResult(null); }}>Redeem CDK</Button>
+            )}
+          </div>
+        )}
+
+        {mode === "cdk" && (
+          <div className="flex flex-col gap-4">
+            <p className="text-xs text-text-muted">
+              Paste CDK codes (<code>TSL-XXXX-XXXX-XXXX</code>), one per line. Each code is redeemed at redeem.teamsoclo.site and the resulting API key is added as a connection.
+            </p>
+            <textarea
+              className="w-full rounded-md border border-border bg-surface-2 p-2 text-sm font-mono resize-y min-h-[140px] focus:outline-none focus:border-brand-500"
+              placeholder={"TSL-XXXX-XXXX-XXXX\nTSL-YYYY-YYYY-YYYY"}
+              value={cdkText}
+              onChange={(e) => setCdkText(e.target.value)}
+            />
+            <Input
+              label="Default Model"
+              value={cdkModel}
+              onChange={(e) => setCdkModel(e.target.value)}
+              placeholder={TEAMSOCLO_PRESET.defaultModel}
+            />
+            {cdkResult?.error && <p className="text-xs text-danger break-words">{cdkResult.error}</p>}
+            {cdkResult?.results && (
+              <div className="flex flex-col gap-1 text-xs">
+                <span className={`font-medium ${cdkResult.failed > 0 ? "text-warning" : "text-success"}`}>
+                  {cdkResult.added} added{cdkResult.failed > 0 ? `, ${cdkResult.failed} failed` : ""}
+                </span>
+                {cdkResult.results.map((r) => (
+                  <span key={r.code} className={r.ok ? "text-text-muted" : "text-danger"}>
+                    <code>{r.code}</code>: {r.ok ? `OK${r.product ? ` (${r.product})` : ""}` : r.error}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="flex gap-2">
+              <Button onClick={handleCdkSubmit} fullWidth disabled={saving || cdkCodes.length === 0}>
+                {saving ? "Redeeming..." : `Redeem ${cdkCodes.length || ""} code${cdkCodes.length === 1 ? "" : "s"}`}
+              </Button>
+              <Button onClick={onClose} variant="ghost" fullWidth>Cancel</Button>
+            </div>
           </div>
         )}
 
@@ -503,6 +577,7 @@ AddApiKeyModal.propTypes = {
   })),
   error: PropTypes.string,
   existingNames: PropTypes.arrayOf(PropTypes.string),
+  cdkRedeem: PropTypes.bool,
   onSave: PropTypes.func.isRequired,
   onBulkDone: PropTypes.func,
   onClose: PropTypes.func.isRequired,
