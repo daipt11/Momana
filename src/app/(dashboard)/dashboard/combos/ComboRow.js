@@ -9,6 +9,7 @@ import { InlineModelSelect } from "@/shared/components/ModelSelectModal";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { resolveProviderId, AI_PROVIDERS } from "@/shared/constants/providers";
 import { aggregateComboCapabilities } from "open-sse/providers/capabilities.js";
+import { DEFAULT_LATENCY_THRESHOLD_MS } from "open-sse/services/latencyRouter.js";
 import ComboModelList from "./ComboModelList";
 import { checkAll } from "./checkAll";
 import { validateComboAlias } from "./comboRowHelpers";
@@ -18,6 +19,12 @@ export const STRATEGY_OPTIONS = [
   { value: "round-robin", label: "Round Robin", badge: "Round-robin", description: "Rotates requests evenly across models in the chain." },
   { value: "smart", label: "Smart Router", description: "System One picks a route for each task with cache-aware stickiness." },
   { value: "fusion", label: "Fusion", badge: "Fusion with Judge", variant: "warning", description: "Queries models in parallel and synthesizes one answer via a judge (N+1 calls)." },
+  { value: "latency", label: "Lowest Latency", badge: "Latency", description: "Stays on one model and switches to a clearly faster one when its time to first token goes above the threshold." },
+];
+
+const LATENCY_MODES = [
+  { value: "passive", label: "Passive", description: "Measures real requests. When the current model is slow, the next request tries a model with no recent measurement. No extra calls." },
+  { value: "active", label: "Active", description: "When the current model is slow, pings every model in the background (at most every 2 minutes, backing off up to 30 minutes while no faster model is found) and switches on the result. Each ping is a real call and uses quota." },
 ];
 
 const sectionLabel = "text-xs font-medium uppercase tracking-wide text-text-muted";
@@ -162,6 +169,9 @@ export default function ComboEditor({ combo, selected, getCaps, comboByName = {}
   const routerModel = strategy.routerModel || "";
   const isFusion = current === "fusion";
   const isSmart = current === "smart";
+  const isLatency = current === "latency";
+  const latencyMode = LATENCY_MODES.find((mode) => mode.value === strategy.latencyMode) || LATENCY_MODES[0];
+  const latencyThreshold = strategy.latencyThresholdMs || DEFAULT_LATENCY_THRESHOLD_MS;
   const { saving, updatingModels, checking, results } = status;
   const busy = saving || updatingModels || checking;
   const details = { name: combo.name, displayName: combo.displayName || "", notes: combo.notes || "" };
@@ -295,7 +305,7 @@ export default function ComboEditor({ combo, selected, getCaps, comboByName = {}
             options={STRATEGY_OPTIONS}
             value={current}
             onChange={(fallbackStrategy) => onSetStrategy({ fallbackStrategy })}
-            className="grid! grid-cols-2 sm:grid-cols-4 [&>button]:h-auto [&>button]:min-h-9 [&>button]:px-1 [&>button]:py-1 [&>button]:text-xs"
+            className="grid! grid-cols-2 sm:grid-cols-5 [&>button]:h-auto [&>button]:min-h-9 [&>button]:px-1 [&>button]:py-1 [&>button]:text-xs"
           />
         </fieldset>
         <p className="text-sm leading-relaxed text-text-muted">{description}</p>
@@ -397,6 +407,33 @@ export default function ComboEditor({ combo, selected, getCaps, comboByName = {}
             </div>
           );
         })()}
+        {/* Latency: measurement mode and switch threshold */}
+        {isLatency && (
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex min-w-0 flex-wrap items-end gap-3">
+              <div className="flex flex-col gap-1.5">
+                <span className={sectionLabel}>Measurement</span>
+                <SegmentedControl options={LATENCY_MODES} value={latencyMode.value} onChange={(value) => onSetStrategy({ latencyMode: value })} size="sm" />
+              </div>
+              <Input
+                key={`${combo.id}-${latencyThreshold}`}
+                label="Switch above (ms)"
+                type="number"
+                min={100}
+                step={100}
+                defaultValue={latencyThreshold}
+                onBlur={(event) => {
+                  const ms = Number.parseInt(event.target.value, 10);
+                  if (ms > 0 && ms !== latencyThreshold) onSetStrategy({ latencyThresholdMs: ms });
+                  else event.target.value = latencyThreshold;
+                }}
+                className={`${fieldLabel} w-40`}
+                inputClassName="h-8 rounded-lg font-mono"
+              />
+            </div>
+            <p className="text-xs leading-relaxed text-text-muted">{latencyMode.description}</p>
+          </div>
+        )}
       </div>
 
       <div className="flex min-w-0 flex-col gap-2">

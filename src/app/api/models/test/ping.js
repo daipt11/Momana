@@ -246,3 +246,99 @@ export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:$
 
   return { ok: true, latencyMs, error: null, status: res.status };
 }
+
+function sseLineHasToken(line) {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith("data:")) return false;
+  const payload = trimmed.slice(5).trim();
+  if (!payload || payload === "[DONE]") return false;
+  let parsed;
+  try { parsed = JSON.parse(payload); } catch { return false; }
+  for (const choice of parsed?.choices || []) {
+    const d = choice?.delta || choice?.message;
+    if (!d || typeof d !== "object") continue;
+    if (typeof d.content === "string" && d.content.length > 0) return true;
+    if (Array.isArray(d.content) && d.content.length > 0) return true;
+    if (typeof d.reasoning_content === "string" && d.reasoning_content.length > 0) return true;
+    if (typeof d.reasoning === "string" && d.reasoning.length > 0) return true;
+    if (Array.isArray(d.tool_calls) && d.tool_calls.length > 0) return true;
+  }
+  return false;
+}
+
+export async function pingTtft(
+  model,
+  baseUrl = `http://127.0.0.1:${process.env.PORT || APP_PORT}`,
+  fetchImpl = fetch,
+) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  let start = Date.now();
+  try {
+    const headers = await getInternalHeaders();
+    start = Date.now();
+    const res = await fetchImpl(`${baseUrl}/api/v1/chat/completions`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model,
+        stream: true,
+        // Keep 1024: smaller budgets can be rejected when a provider forces thinking.
+        max_tokens: 1024,
+        messages: [{ role: "user", content: "hi" }],
+      }),
+      signal: controller.signal,
+    });
+
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => "")).trim();
+      return {
+        ok: false,
+        latencyMs: Date.now() - start,
+        error: `HTTP ${res.status}${detail ? `: ${detail.slice(0, 4000)}` : ""}`,
+      };
+    }
+
+    if (!res.body) {
+      return { ok: false, latencyMs: Date.now() - start, error: "Empty response stream" };
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        buf += decoder.decode();
+        for (const line of buf.split("\n")) {
+          if (sseLineHasToken(line)) {
+            const latencyMs = Date.now() - start;
+            controller.abort();
+            return { ok: true, latencyMs };
+          }
+        }
+        return { ok: false, latencyMs: Date.now() - start, error: "Stream ended without content" };
+      }
+      buf += typeof value === "string" ? value : decoder.decode(value, { stream: true });
+      const lines = buf.split("\n");
+      buf = lines.pop();
+      for (const line of lines) {
+        if (sseLineHasToken(line)) {
+          const latencyMs = Date.now() - start;
+          controller.abort();
+          reader.cancel().catch(() => {});
+          return { ok: true, latencyMs };
+        }
+      }
+    }
+  } catch (err) {
+    return {
+      ok: false,
+      latencyMs: Date.now() - start,
+      error: err?.message || String(err),
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}

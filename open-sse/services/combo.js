@@ -14,6 +14,7 @@ import {
   clearStickyComboSession,
   orderModelsByChoice,
 } from "./systemoneRouter.js";
+import { orderByLatency, recordLatency } from "./latencyRouter.js";
 
 // Peek a 2xx combo response for real content. Returns null for non-SSE responses (leave
 // them untouched). For SSE, returns { outcome: "content"|"empty", finishReason, response }
@@ -349,6 +350,7 @@ export function isZeroContentResponse(data) {
  * @param {boolean} [options.sessionSticky=true] - Keep chosen model across session requests to retain prompt cache
  * @param {number} [options.confidenceThreshold=0.8] - Minimum confidence required for model switch (0-1)
  * @param {Function|null} [options.resolveSmartChoice=null] - Smart router resolver callback: (body, models) => Promise<{ choice, probabilities, confidence } | null>
+ * @param {Object|null} [options.latency=null] - "latency" strategy options: { thresholdMs, mode, probe } (see orderByLatency)
  * @returns {Promise<Response>}
  */
 export async function handleComboChat({
@@ -365,8 +367,10 @@ export async function handleComboChat({
   sessionSticky = true,
   confidenceThreshold = 0.8,
   resolveSmartChoice = null,
+  latency = null,
 }) {
   let rotatedModels = models;
+  const isLatency = comboStrategy === "latency";
   let activeStickyModel = null;
 
   if (comboStrategy === "smart") {
@@ -446,6 +450,9 @@ export async function handleComboChat({
         log.warn("COMBO", `smart-router error, fallback to order: [${models.join(", ")}]`, { error: err?.message || String(err) });
       }
     }
+  } else if (isLatency) {
+    rotatedModels = orderByLatency(comboName, models, latency || {});
+    if (rotatedModels[0] !== models[0]) log.info("COMBO", `latency → ${rotatedModels[0]}`);
   } else {
     // Apply rotation strategy if enabled
     rotatedModels = getRotatedModels(models, comboName, comboStrategy, comboStickyLimit);
@@ -473,6 +480,7 @@ export async function handleComboChat({
     log.info("COMBO", `Trying model ${i + 1}/${rotatedModels.length}: ${modelStr}`);
 
     try {
+      const startedAt = Date.now();
       const result = await handleSingleModel(body, modelStr);
       
       // Success (2xx). A 2xx is necessary but NOT sufficient: Gemini aborts (e.g.
@@ -519,11 +527,14 @@ export async function handleComboChat({
             }
           }
 
+          // shortcut: non-streaming time is the whole response, not TTFT; fine while clients of one combo stream alike.
+          if (isLatency) recordLatency(modelStr, Date.now() - startedAt, undefined, comboName);
           log.info("COMBO", `Model ${modelStr} succeeded`);
           return result;
         }
 
         if (peeked.outcome === "content") {
+          if (isLatency) recordLatency(modelStr, Date.now() - startedAt, undefined, comboName);
           log.info("COMBO", `Model ${modelStr} succeeded${peeked.timedOut ? " (peek deadline; committed)" : ""}`);
           return peeked.response;
         }

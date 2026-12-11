@@ -28,6 +28,16 @@ import { updateProviderCredentials, checkAndRefreshToken } from "../services/tok
 import { stripModelContextMarker } from "open-sse/utils/modelMarkers.js";
 import { getKeyAccessContext, enforceKeyAccess, filterAdapterModels } from "../services/keyAccess.js";
 import { resolveSmartChoice } from "../services/systemoneRouter.js";
+import { pingTtft } from "@/app/api/models/test/ping.js";
+
+function latencyOptions(comboStrategy, comboCfg) {
+  if (comboStrategy !== "latency") return null;
+  return {
+    thresholdMs: comboCfg.latencyThresholdMs,
+    mode: comboCfg.latencyMode === "active" ? "active" : "passive",
+    probe: (m) => pingTtft(m),
+  };
+}
 
 /**
  * Handle chat completion request
@@ -162,6 +172,7 @@ export async function handleChat(request, clientRawRequest = null) {
             log,
           })
         : null,
+      latency: latencyOptions(comboStrategy, comboCfg),
     });
   }
 
@@ -258,6 +269,7 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
               log,
             })
           : null,
+        latency: latencyOptions(comboStrategy, comboCfg),
       });
     }
     log.warn("CHAT", "Invalid model format", { model: modelStr });
