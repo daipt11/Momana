@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import PropTypes from "prop-types";
 import Card from "@/shared/components/Card";
 import SegmentedControl from "@/shared/components/SegmentedControl";
-import { fmtTime } from "./UsageTable";
+import { fmtTime, fmtLatency } from "./UsageTable";
 
 const fmtTokens = (n) => {
   if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
@@ -12,7 +12,7 @@ const fmtTokens = (n) => {
   return String(n || 0);
 };
 
-const columns = ["Model", "Requests", "In / Out", "Cached", "Est. cost", "Last used"];
+const columns = ["Model", "Requests", "In / Out", "Cached", "Avg latency", "Est. cost", "Last used"];
 
 export default function TopModelsChart({ byModel }) {
   const [viewMode, setViewMode] = useState("tokens");
@@ -68,6 +68,7 @@ export default function TopModelsChart({ byModel }) {
                     {viewMode === "tokens" && <Share value={row.tokens} total={total} />}
                   </td>
                   <td className="py-3 pl-2 text-right">{fmtTokens(row.cachedTokens)}</td>
+                  <td className="whitespace-nowrap py-3 pl-2 text-right">{fmtLatency(row.latencyMs / row.latencyCount)}</td>
                   <td className="py-3 pl-2 text-right">${(row.cost || 0).toFixed(2)}</td>
                   <td className="whitespace-nowrap py-3 pl-2 text-right text-text-muted">
                     {row.lastUsed ? (

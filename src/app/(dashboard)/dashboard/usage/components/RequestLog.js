@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Card from "@/shared/components/Card";
 import Badge from "@/shared/components/Badge";
 import { getProviderByAlias } from "@/shared/constants/providers";
+import { fmtLatency } from "./UsageTable";
 
 export default function RequestLog({ onViewAll }) {
   const [logs, setLogs] = useState([]);
@@ -79,6 +80,7 @@ export default function RequestLog({ onViewAll }) {
                       <th className="py-3 pl-4 text-right">Output</th>
                     </>
                   )}
+                  <th className="py-3 pl-4 text-right">Latency</th>
                   <th className="py-3 pl-4 text-right">Status</th>
                 </tr>
               </thead>
@@ -110,6 +112,7 @@ export default function RequestLog({ onViewAll }) {
                           <td className="py-3 pl-4 text-right">{parts[5]}</td>
                         </>
                       )}
+                      <td className="py-3 pl-4 text-right text-text-muted">{fmtLatency(Number(parts[7]))}</td>
                       <td className="py-3 pl-4 text-right">
                         <Badge variant={badge}>{label}</Badge>
                       </td>
