@@ -217,7 +217,8 @@ export default function ModelSelectModal({
     // are LLM-only, so only surface them when no kind filter is active.
     // See #4177, #2113, #2119, #1988.
     const existingNodeIds = new Set((providerNodes || []).map((n) => n?.id).filter(Boolean));
-    const compatibleNodeIds = kindFilter
+    // "llm" (combo editor) is the same LLM selector as no filter.
+    const compatibleNodeIds = kindFilter && kindFilter !== "llm"
       ? []
       : customModels
           .map((m) => m.providerAlias)
