@@ -5,6 +5,7 @@ import { exec } from "child_process";
 import { promisify } from "util";
 import fs from "fs/promises";
 import path from "path";
+import { getCliToolDir, hasCustomCliToolDir } from "@/lib/cliToolPaths";
 import os from "os";
 import { DEFAULT_PLUGINS } from "@/shared/constants/coworkPlugins";
 
@@ -17,18 +18,17 @@ const buildExaMcpEntry = () => ({
   url: EXA_PLUGIN.url,
 });
 
-// Get claude settings path based on OS
-const getClaudeSettingsPath = () => {
-  const homeDir = os.homedir();
-  return path.join(homeDir, ".claude", "settings.json");
-};
+const getClaudeSettingsPath = async () => path.join(await getCliToolDir("claude"), "settings.json");
 
-// Claude Code CLI reads mcpServers from ~/.claude.json (NOT settings.json).
-const getClaudeJsonPath = () => path.join(os.homedir(), ".claude.json");
+// Claude Code CLI reads mcpServers from ~/.claude.json (NOT settings.json); with a custom
+// config dir (CLAUDE_CONFIG_DIR) that file lives inside the dir instead.
+const getClaudeJsonPath = async () => (await hasCustomCliToolDir("claude"))
+  ? path.join(await getCliToolDir("claude"), ".claude.json")
+  : path.join(os.homedir(), ".claude.json");
 
 const readClaudeJson = async () => {
   try {
-    const content = await fs.readFile(getClaudeJsonPath(), "utf-8");
+    const content = await fs.readFile(await getClaudeJsonPath(), "utf-8");
     return JSON.parse(content.replace(/,(\s*[}\]])/g, "$1"));
   } catch {
     return null;
@@ -36,7 +36,7 @@ const readClaudeJson = async () => {
 };
 
 const writeClaudeJsonMcp = async (mcpServers) => {
-  const filePath = getClaudeJsonPath();
+  const filePath = await getClaudeJsonPath();
   let data = {};
   try {
     data = JSON.parse(await fs.readFile(filePath, "utf-8"));
@@ -65,7 +65,7 @@ const checkClaudeInstalled = async () => {
     return true;
   } catch {
     try {
-      await fs.access(getClaudeSettingsPath());
+      await fs.access(await getClaudeSettingsPath());
       return true;
     } catch {
       return false;
@@ -76,7 +76,7 @@ const checkClaudeInstalled = async () => {
 // Read current settings
 const readSettings = async () => {
   try {
-    const settingsPath = getClaudeSettingsPath();
+    const settingsPath = await getClaudeSettingsPath();
     const content = await fs.readFile(settingsPath, "utf-8");
     // Tolerate JSONC (trailing commas) and treat unparseable files as "no config"
     // rather than throwing a 500 that the UI misreads as "tool not installed".
@@ -109,7 +109,7 @@ export async function GET() {
       settings: settings,
       hasMomana: hasMomana,
       exaMcpEnabled: !!claudeJson?.mcpServers?.exa,
-      settingsPath: getClaudeSettingsPath(),
+      settingsPath: await getClaudeSettingsPath(),
     });
   } catch (error) {
     console.log("Error checking claude settings:", error);
@@ -132,7 +132,7 @@ export async function POST(request) {
       );
     }
 
-    const settingsPath = getClaudeSettingsPath();
+    const settingsPath = await getClaudeSettingsPath();
     const claudeDir = path.dirname(settingsPath);
 
     // Ensure .claude directory exists
@@ -215,7 +215,7 @@ const RESET_ENV_KEYS = [
 // DELETE - Reset settings (remove env fields)
 export async function DELETE() {
   try {
-    const settingsPath = getClaudeSettingsPath();
+    const settingsPath = await getClaudeSettingsPath();
 
     // Read current settings
     let currentSettings = {};

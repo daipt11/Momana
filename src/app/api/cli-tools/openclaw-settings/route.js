@@ -5,6 +5,7 @@ import { exec } from "child_process";
 import { promisify } from "util";
 import fs from "fs/promises";
 import path from "path";
+import { getCliToolDir } from "@/lib/cliToolPaths";
 import os from "os";
 
 const execAsync = promisify(exec);
@@ -18,8 +19,8 @@ const resolveAgentModel = (m) => {
   return "";
 };
 
-const getOpenClawDir = () => path.join(os.homedir(), ".openclaw");
-const getOpenClawSettingsPath = () => path.join(getOpenClawDir(), "openclaw.json");
+const getOpenClawDir = () => getCliToolDir("openclaw");
+const getOpenClawSettingsPath = async () => path.join(await getOpenClawDir(), "openclaw.json");
 
 // Check if openclaw CLI is installed (via which/where or config file exists)
 const checkOpenClawInstalled = async () => {
@@ -34,7 +35,7 @@ const checkOpenClawInstalled = async () => {
     return true;
   } catch {
     try {
-      await fs.access(getOpenClawSettingsPath());
+      await fs.access(await getOpenClawSettingsPath());
       return true;
     } catch {
       return false;
@@ -45,7 +46,7 @@ const checkOpenClawInstalled = async () => {
 // Read current settings.json
 const readSettings = async () => {
   try {
-    const settingsPath = getOpenClawSettingsPath();
+    const settingsPath = await getOpenClawSettingsPath();
     const content = await fs.readFile(settingsPath, "utf-8");
     // Tolerate JSONC (trailing commas) and treat unparseable files as "no config"
     // rather than throwing a 500 that the UI misreads as "tool not installed".
@@ -106,7 +107,7 @@ export async function GET() {
       settings,
       agents: enrichedAgents,
       hasMomana: hasMomanaConfig(settings),
-      settingsPath: getOpenClawSettingsPath(),
+      settingsPath: await getOpenClawSettingsPath(),
     });
   } catch (error) {
     console.log("Error checking openclaw settings:", error);
@@ -144,8 +145,8 @@ export async function POST(request) {
       return NextResponse.json({ error: "baseUrl and model are required" }, { status: 400 });
     }
 
-    const openclawDir = getOpenClawDir();
-    const settingsPath = getOpenClawSettingsPath();
+    const openclawDir = await getOpenClawDir();
+    const settingsPath = await getOpenClawSettingsPath();
 
     await fs.mkdir(openclawDir, { recursive: true });
 
@@ -237,7 +238,7 @@ export async function POST(request) {
 // DELETE - Remove Momana settings only (keep other settings)
 export async function DELETE() {
   try {
-    const settingsPath = getOpenClawSettingsPath();
+    const settingsPath = await getOpenClawSettingsPath();
 
     // Read existing settings
     let settings = {};

@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
+import { getCliToolDir } from "@/lib/cliToolPaths";
 import os from "os";
 
 export const dynamic = "force-dynamic";
 
-const getCodexDir = () => path.join(os.homedir(), ".codex");
+const getCodexDir = () => getCliToolDir("codex");
 
 const isValidProfileName = (name) => {
   return typeof name === "string" && /^[a-zA-Z0-9_-]+$/.test(name) && name.length <= 64 && name.toLowerCase() !== "config";
@@ -18,7 +19,7 @@ const isValidModel = (model) => {
 // GET - List all custom profiles from ~/.codex/*.config.toml
 export async function GET() {
   try {
-    const codexDir = getCodexDir();
+    const codexDir = await getCodexDir();
     let files = [];
     try {
       files = await fs.readdir(codexDir);
@@ -74,7 +75,7 @@ export async function POST(request) {
       return NextResponse.json({ error: "Invalid model name" }, { status: 400 });
     }
 
-    const codexDir = getCodexDir();
+    const codexDir = await getCodexDir();
     await fs.mkdir(codexDir, { recursive: true });
 
     const filePath = path.join(codexDir, `${cleanName}.config.toml`);
@@ -105,7 +106,7 @@ export async function DELETE(request) {
       return NextResponse.json({ error: "Invalid profile name" }, { status: 400 });
     }
 
-    const filePath = path.join(getCodexDir(), `${cleanName}.config.toml`);
+    const filePath = path.join(await getCodexDir(), `${cleanName}.config.toml`);
     try {
       await fs.unlink(filePath);
     } catch (err) {

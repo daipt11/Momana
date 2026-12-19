@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { normalizeCliToolPaths } from "@/lib/cliToolPaths";
 import { getSettings, updateSettings } from "@/lib/localDb";
 import { resetComboRotation } from "open-sse/services/combo.js";
 import bcrypt from "bcryptjs";
@@ -47,6 +48,14 @@ export async function PATCH(request) {
 
     for (const key of Object.keys(body)) {
       if (REMOVED_SETTING_KEYS.has(key) || REMOVED_SETTING_PREFIX.test(key)) delete body[key];
+    }
+
+    if (Object.prototype.hasOwnProperty.call(body, "cliToolPaths")) {
+      try {
+        body.cliToolPaths = normalizeCliToolPaths(body.cliToolPaths);
+      } catch (error) {
+        return NextResponse.json({ error: error.message }, { status: 400 });
+      }
     }
 
     // If updating password, hash it

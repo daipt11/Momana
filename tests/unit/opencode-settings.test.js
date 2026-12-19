@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { GET, POST, PATCH, DELETE } from "@/app/api/cli-tools/opencode-settings/route.js";
 
-vi.mock("@/lib/db", () => ({ getApiKeys: async () => [] }));
+vi.mock("@/lib/db", () => ({ getApiKeys: async () => [], getSettings: async () => ({}) }));
 
 let sandbox;
 let configPath;

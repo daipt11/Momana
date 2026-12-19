@@ -27,8 +27,8 @@ it("propagates API failures without treating unknown status as safe to remove", 
   await expect(saveAddedTools([])).rejects.toThrow("Permission denied");
 });
 it("shows the message from nested route errors", async () => {
-  vi.stubGlobal("fetch", async () => Response.json({ error: { message: "Cannot reset Pi" } }, { status: 500 }));
-  await expect(resetTool("pi")).rejects.toThrow("Cannot reset Pi");
+  vi.stubGlobal("fetch", async () => Response.json({ error: { message: "Cannot reset Hermes" } }, { status: 500 }));
+  await expect(resetTool("hermes")).rejects.toThrow("Cannot reset Hermes");
 });
 it("shares concurrent first-run initialization", async () => {
   let writes = 0;

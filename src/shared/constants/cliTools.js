@@ -88,46 +88,16 @@ export const CLI_TOOLS = {
       { id: "goal_judge", label: "Goal Judge" },
     ],
   },
-  "grok-build": {
-    id: "grok-build",
-    name: "Grok Build",
-    image: "/providers/grok-cli.png",
-    color: "#1DA1F2",
-    description: "xAI Grok Build TUI coding agent",
-    configType: "custom",
-    docsUrl: "https://x.ai/cli",
-    defaultCommand: "grok",
-    notes: [
-      {
-        type: "info",
-        text: "Grok Build uses ~/.grok/config.toml. Momana writes a [model.momana] custom model and sets it as the default.",
-      },
-      {
-        type: "info",
-        text: "After Apply, run grok (or /model momana) to use the routed model. Switch back anytime with /model grok-build.",
-      },
-      {
-        type: "warning",
-        text: "Config path: Linux/macOS ~/.grok/config.toml • Windows %USERPROFILE%\\.grok\\config.toml",
-      },
-    ],
-  },
-  pi: {
-    id: "pi",
-    name: "Pi (pi-coding-agent)",
-    image: "/providers/pi.svg",
-    color: "#6366F1",
-    description: "Pi coding agent — minimal, extensible agent harness (pi.dev)",
-    configType: "custom",
-    docsUrl: "https://pi.dev",
-    notes: [
-      {
-        type: "info",
-        text: "Pi uses ~/.pi/agent/models.json. Momana is configured under providers.momana as an OpenAI-compatible endpoint.",
-      },
-    ],
-  },
+};
 
+// Config directory each CLI tool reads by default. Users can point a tool elsewhere
+// (settings.cliToolPaths[toolId]); Cowork is absent because its app dir is auto-detected per OS.
+export const CLI_TOOL_DEFAULT_DIRS = {
+  claude: "~/.claude",
+  codex: "~/.codex",
+  opencode: "~/.config/opencode",
+  openclaw: "~/.openclaw",
+  hermes: "~/.hermes",
 };
 
 // Get all provider models for mapping dropdown

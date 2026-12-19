@@ -3,7 +3,6 @@ export const CLI_INSTALL_GUIDES = {
   codex: { platform: "macOS / Linux / Windows", command: "npm install -g @openai/codex", verify: "codex" },
   opencode: { platform: "macOS / Linux", command: "npm install -g opencode-ai", verify: "opencode" },
   pi: { command: "curl -fsSL https://pi.dev/install.sh | sh  # or: npm install -g --ignore-scripts @earendil-works/pi-coding-agent" },
-  "grok-build": { command: "curl -fsSL https://x.ai/cli/install.sh | bash" },
   hermes: { command: "curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash" },
   cowork: { instructions: "Open Claude Desktop \u2192 Help \u2192 Troubleshooting \u2192 Enable Developer mode \u2192 Configure third-party inference, then return here." },
 };

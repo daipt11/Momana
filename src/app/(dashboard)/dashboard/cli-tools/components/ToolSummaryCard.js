@@ -16,16 +16,13 @@ function getStatus(status, tool) {
 
 export default function ToolSummaryCard({ toolId, tool, status, onAdd, onRemove, onGuide, disabled }) {
   const s = getStatus(status, tool);
-  const piModels = toolId === "pi" ? status?.config?.providers?.momana?.models : undefined;
   const model = {
     claude: status?.settings?.model || status?.settings?.env?.ANTHROPIC_MODEL,
     codex: toolId === "codex" ? parseCodexProfileModel(status?.config) : undefined,
     opencode: status?.opencode?.activeModel,
     openclaw: status?.settings?.agents?.defaults?.model?.primary,
     hermes: status?.settings?.model?.default,
-    "grok-build": status?.settings?.model?.model,
     cowork: status?.cowork?.models?.length === 1 ? status.cowork.models[0] : undefined,
-    pi: piModels?.length === 1 ? piModels[0]?.id : undefined,
   }[toolId];
 
   return (

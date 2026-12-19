@@ -28,6 +28,7 @@ import {
   removeSttMomana,
 } from "./hermesYaml.js";
 import { resolveHermesHome, listProfiles, dirExists } from "./hermesProfiles.js";
+import { getCliToolDir } from "@/lib/cliToolPaths";
 
 const execAsync = promisify(exec);
 
@@ -51,9 +52,10 @@ const getProfileParam = (request) => getQueryParam(request, "profile");
 
 const truthy = (value) => value === true || value === "true" || value === "1";
 
-const resolveHome = (profile) => {
+const resolveHome = async (profile) => {
+  const root = await getCliToolDir("hermes");
   try {
-    return { home: resolveHermesHome(profile) };
+    return { home: resolveHermesHome(profile, root) };
   } catch (error) {
     return { error: error.message };
   }
@@ -95,7 +97,7 @@ const checkHermesInstalled = async () => {
     return true;
   } catch {
     try {
-      await fs.access(resolveHermesHome(null).configPath);
+      await fs.access(resolveHermesHome(null, await getCliToolDir("hermes")).configPath);
       return true;
     } catch {
       return false;
@@ -110,7 +112,7 @@ export async function GET(request) {
       return NextResponse.json({ installed: false, settings: null, message: "Hermes Agent is not installed" });
     }
 
-    const { home, error } = resolveHome(getProfileParam(request));
+    const { home, error } = await resolveHome(getProfileParam(request));
     if (error) return NextResponse.json({ error }, { status: 400 });
     if (!home.isDefault && !(await dirExists(home.dir))) {
       return NextResponse.json({ error: `Hermes profile "${home.name}" not found` }, { status: 404 });
@@ -139,10 +141,11 @@ export async function GET(request) {
 // has (models stay per-profile), and wire up profiles that have no main model yet using the
 // model chosen in this request. Profiles on another provider are reported, never rewritten.
 const applyToAllProfiles = async ({ normalizedBaseUrl, apiKey, model }) => {
-  const profiles = await listProfiles();
+  const root = await getCliToolDir("hermes");
+  const profiles = await listProfiles(root);
   const results = [];
   for (const profile of profiles) {
-    const home = resolveHermesHome(profile.name);
+    const home = resolveHermesHome(profile.name, root);
     try {
       let yaml = await readConfigYaml(home);
       const main = parseModelBlock(yaml);
@@ -223,7 +226,7 @@ export async function POST(request) {
     }
 
     // Profile target: JSON body first, then ?profile= — callers reach for either.
-    const { home, error } = resolveHome(body.profile ?? getProfileParam(request));
+    const { home, error } = await resolveHome(body.profile ?? getProfileParam(request));
     if (error) return NextResponse.json({ error }, { status: 400 });
     if (!home.isDefault && !(await dirExists(home.dir))) {
       return NextResponse.json({ error: `Hermes profile "${home.name}" not found` }, { status: 404 });
@@ -278,7 +281,7 @@ export async function DELETE(request) {
       }
     }
 
-    const { home, error } = resolveHome(body?.profile ?? getProfileParam(request));
+    const { home, error } = await resolveHome(body?.profile ?? getProfileParam(request));
     if (error) return NextResponse.json({ error }, { status: 400 });
     if (!home.isDefault && !(await dirExists(home.dir))) {
       return NextResponse.json({ error: `Hermes profile "${home.name}" not found` }, { status: 404 });

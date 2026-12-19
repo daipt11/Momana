@@ -6,9 +6,9 @@ import {
 } from "@/app/(dashboard)/dashboard/cli-tools/addedTools.js";
 
 describe("CLI tools added list", () => {
-  it("whitelist is exactly the 8 kept tools", () => {
+  it("whitelist is exactly the 6 kept tools", () => {
     expect([...CLI_TOOL_WHITELIST].sort()).toEqual(
-      ["claude", "codex", "cowork", "grok-build", "hermes", "openclaw", "opencode", "pi"]
+      ["claude", "codex", "cowork", "hermes", "openclaw", "opencode"]
     );
   });
 
@@ -18,7 +18,7 @@ describe("CLI tools added list", () => {
       hermes: { installed: true, hasMomana: true },
       codex: { installed: true, hasMomana: false },
       droid: { installed: true, hasMomana: true },
-      pi: null,
+      opencode: null,
     };
     expect(seedAddedTools(statuses).sort()).toEqual(["claude", "hermes"]);
   });

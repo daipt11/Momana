@@ -1,6 +1,8 @@
 # Unreleased
 
 ## Features
+- **CLI Tools**: each tool's detail page has a "Config directory" field to point Claude Code, Codex, OpenCode, OpenClaw or Hermes at a non-default config dir (stored as `cliToolPaths`, validated as absolute)
+- **CLI Tools**: remove Pi and Grok Build from the dashboard
 - **Skills manager page**: one library, per-agent/project links, install from skills.sh/GitHub, update checks
 - **Dashboard**: redesign the dashboard as "Momana" — framed-sheet shell (tinted sidebar + top bar, content on a bordered sheet, no resting shadows), IBM Plex Sans/Mono, teal accent replacing the orange brand, light and dark tokens with text contrast >= 4.5:1
 - **Dashboard**: collapsible sidebar (228px ↔ 60px icon rail), persisted in localStorage and applied before first paint

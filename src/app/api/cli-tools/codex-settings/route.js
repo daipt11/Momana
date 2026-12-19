@@ -3,6 +3,7 @@ import { exec } from "child_process";
 import { promisify } from "util";
 import fs from "fs/promises";
 import path from "path";
+import { getCliToolDir } from "@/lib/cliToolPaths";
 import os from "os";
 import { parseTOML, stringifyTOML } from "confbox";
 
@@ -10,9 +11,9 @@ export const dynamic = "force-dynamic";
 
 const execAsync = promisify(exec);
 
-const getCodexDir = () => path.join(os.homedir(), ".codex");
-const getCodexConfigPath = () => path.join(getCodexDir(), "config.toml");
-const getCodexAuthPath = () => path.join(getCodexDir(), "auth.json");
+const getCodexDir = () => getCliToolDir("codex");
+const getCodexConfigPath = async () => path.join(await getCodexDir(), "config.toml");
+const getCodexAuthPath = async () => path.join(await getCodexDir(), "auth.json");
 
 // Flatten confbox-parsed TOML into a writable object, preserving nested tables
 const parsedToWritable = (obj) => obj ?? {};
@@ -53,7 +54,7 @@ const checkCodexInstalled = async () => {
     return true;
   } catch {
     try {
-      await fs.access(getCodexConfigPath());
+      await fs.access(await getCodexConfigPath());
       return true;
     } catch {
       return false;
@@ -64,7 +65,7 @@ const checkCodexInstalled = async () => {
 // Read current config.toml
 const readConfig = async () => {
   try {
-    const configPath = getCodexConfigPath();
+    const configPath = await getCodexConfigPath();
     const content = await fs.readFile(configPath, "utf-8");
     return content;
   } catch (error) {
@@ -98,7 +99,7 @@ export async function GET() {
       installed: true,
       config,
       hasMomana: hasMomanaConfig(config),
-      configPath: getCodexConfigPath(),
+      configPath: await getCodexConfigPath(),
     });
   } catch (error) {
     console.log("Error checking codex settings:", error);
@@ -115,8 +116,8 @@ export async function POST(request) {
       return NextResponse.json({ error: "baseUrl, apiKey and model are required" }, { status: 400 });
     }
 
-    const codexDir = getCodexDir();
-    const configPath = getCodexConfigPath();
+    const codexDir = await getCodexDir();
+    const configPath = await getCodexConfigPath();
 
     // Ensure directory exists
     await fs.mkdir(codexDir, { recursive: true });
@@ -165,7 +166,7 @@ export async function POST(request) {
 // DELETE - Remove Momana settings only (keep other settings)
 export async function DELETE() {
   try {
-    const configPath = getCodexConfigPath();
+    const configPath = await getCodexConfigPath();
 
     // Read and parse existing config
     let parsed = {};
@@ -200,7 +201,7 @@ export async function DELETE() {
     await fs.writeFile(configPath, configContent);
 
     // Remove OPENAI_API_KEY from auth.json
-    const authPath = getCodexAuthPath();
+    const authPath = await getCodexAuthPath();
     try {
       const existingAuth = await fs.readFile(authPath, "utf-8");
       const authData = JSON.parse(existingAuth);

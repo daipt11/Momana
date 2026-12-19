@@ -1,5 +1,5 @@
 // CLI tools the owner keeps; the page shows only those listed in settings.cliToolsAdded.
-export const CLI_TOOL_WHITELIST = ["claude", "codex", "opencode", "cowork", "openclaw", "hermes", "grok-build", "pi"];
+export const CLI_TOOL_WHITELIST = ["claude", "codex", "opencode", "cowork", "openclaw", "hermes"];
 
 // First run (cliToolsAdded absent): show tools whose config already points at Momana.
 export function seedAddedTools(statuses = {}) {

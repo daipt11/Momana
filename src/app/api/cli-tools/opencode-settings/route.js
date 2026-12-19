@@ -7,14 +7,16 @@ import { exec } from "child_process";
 import { promisify } from "util";
 import fs from "fs/promises";
 import path from "path";
+import { getCliToolDir } from "@/lib/cliToolPaths";
 import os from "os";
 
 const execAsync = promisify(exec);
 
-const getConfigDir = () => path.join(os.homedir(), ".config", "opencode");
+const getConfigDir = () => getCliToolDir("opencode");
 const getConfigPath = async () => {
-  const json = path.join(getConfigDir(), "opencode.json");
-  const jsonc = path.join(getConfigDir(), "opencode.jsonc");
+  const configDir = await getConfigDir();
+  const json = path.join(configDir, "opencode.json");
+  const jsonc = path.join(configDir, "opencode.jsonc");
   for (const candidate of [json, jsonc]) {
     try {
       await fs.access(candidate);
@@ -129,7 +131,7 @@ export async function POST(request) {
       return NextResponse.json({ error: "baseUrl and at least one model are required" }, { status: 400 });
     }
 
-    const configDir = getConfigDir();
+    const configDir = await getConfigDir();
     const configPath = await getConfigPath();
 
     await fs.mkdir(configDir, { recursive: true });

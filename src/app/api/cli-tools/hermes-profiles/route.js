@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { listProfiles } from "../hermes-settings/hermesProfiles.js";
+import { getCliToolDir } from "@/lib/cliToolPaths";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 // Hermes' identity files, mirroring what `hermes profile list` accepts.
 export async function GET() {
   try {
-    const profiles = await listProfiles();
+    const profiles = await listProfiles(await getCliToolDir("hermes"));
     return NextResponse.json({ profiles });
   } catch (error) {
     console.error("Error listing hermes profiles:", error);

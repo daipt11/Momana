@@ -3,13 +3,13 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { CardSkeleton, PageHeader } from "@/shared/components";
-import { CLI_TOOLS } from "@/shared/constants/cliTools";
+import { CLI_TOOLS, CLI_TOOL_DEFAULT_DIRS } from "@/shared/constants/cliTools";
 import { getModelsByProviderId, PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
 import {
   ClaudeToolCard, CodexToolCard, OpenClawToolCard,
   HermesToolCard, OpenCodeToolCard, CoworkToolCard,
-  GrokBuildToolCard, GenericCliToolCard,
 } from "../components";
+import ConfigDirField from "../components/ConfigDirField";
 
 import { CLI_TOOL_WHITELIST } from "../addedTools";
 
@@ -26,6 +26,9 @@ export default function ToolDetailClient({ toolId, machineId }) {
   const [tailscaleEnabled, setTailscaleEnabled] = useState(false);
   const [tailscaleUrl, setTailscaleUrl] = useState("");
   const [apiKeys, setApiKeys] = useState([]);
+  const [cliToolPaths, setCliToolPaths] = useState({});
+  // Bumped after a config dir change so the tool card re-reads its status from the new dir.
+  const [cardKey, setCardKey] = useState(0);
 
   useEffect(() => {
     let mounted = true;
@@ -45,6 +48,7 @@ export default function ToolDetailClient({ toolId, machineId }) {
         if (settingsRes.ok) {
           const data = await settingsRes.json();
           setCloudEnabled(data.cloudEnabled || false);
+          setCliToolPaths(data.cliToolPaths || {});
         }
         if (tunnelRes.ok) {
           const data = await tunnelRes.json();
@@ -154,10 +158,6 @@ export default function ToolDetailClient({ toolId, machineId }) {
         return <OpenClawToolCard {...commonProps} activeProviders={getActiveProviders()} hasActiveProviders={hasActiveProviders} cloudEnabled={cloudEnabled} />;
       case "hermes":
         return <HermesToolCard {...commonProps} activeProviders={getActiveProviders()} hasActiveProviders={hasActiveProviders} cloudEnabled={cloudEnabled} />;
-      case "grok-build":
-        return <GrokBuildToolCard {...commonProps} activeProviders={getActiveProviders()} hasActiveProviders={hasActiveProviders} cloudEnabled={cloudEnabled} />;
-      case "pi":
-        return <GenericCliToolCard {...commonProps} activeProviders={getActiveProviders()} cloudEnabled={cloudEnabled} />;
       default:
         return null;
     }
@@ -187,7 +187,18 @@ export default function ToolDetailClient({ toolId, machineId }) {
           <PageHeader title={tool.name} subtitle={tool.description} />
           <CardSkeleton />
         </div>
-      ) : renderToolCard()}
+      ) : (
+        <>
+          {CLI_TOOL_DEFAULT_DIRS[toolId] && (
+            <ConfigDirField
+              toolId={toolId}
+              paths={cliToolPaths}
+              onSaved={(next) => { setCliToolPaths(next); setCardKey((k) => k + 1); }}
+            />
+          )}
+          <div key={cardKey} className="min-w-0">{renderToolCard()}</div>
+        </>
+      )}
     </div>
   );
 }
