@@ -44,7 +44,7 @@ export default function ModelSelectModal({
   activeProviders = [],
   title = "Select Model",
   size = "lg",
-  modelAliases = {},
+  modelAliases: modelAliasesProp,
   kindFilter = null,
   capFilter = null,
   addedModelValues = [],
@@ -90,6 +90,18 @@ export default function ModelSelectModal({
   const deactivatedProviderIds = useMemo(() => {
     return getDeactivatedProviderIds(effectiveConnections);
   }, [effectiveConnections]);
+
+  // Callers that don't pass aliases (e.g. combo editor "Add Model") still need
+  // compatible-provider models, so load them on open instead of showing a stale/empty list.
+  const [fetchedAliases, setFetchedAliases] = useState({});
+  useEffect(() => {
+    if (!isOpen || modelAliasesProp) return;
+    fetch("/api/models/alias")
+      .then((res) => (res.ok ? res.json() : {}))
+      .then((data) => setFetchedAliases(data.aliases || {}))
+      .catch((error) => console.error("Error fetching model aliases:", error));
+  }, [isOpen, modelAliasesProp]);
+  const modelAliases = modelAliasesProp || fetchedAliases;
 
   const { getCaps } = useModelCaps();
   const [searchQuery, setSearchQuery] = useState("");
