@@ -9,7 +9,7 @@ import { Card, Button, Modal, Input, CardSkeleton, ConfirmModal, CapacityBadges,
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
 
 import { InlineModelSelect } from "@/shared/components/ModelSelectModal";
-import ComboEditor, { ComboCard, STRATEGY_OPTIONS } from "./ComboRow";
+import ComboEditor, { ComboCard } from "./ComboRow";
 import { validateComboAlias } from "./comboRowHelpers";
 
 // Capacity adapter: global fallback pools of models per input-modality capability.
@@ -349,21 +349,6 @@ export default function CombosPage() {
               </DndContext>
             </>
           )}
-          <details className="group rounded-lg border border-border bg-surface px-4 py-2.5 text-xs text-text-muted">
-            <summary className="flex cursor-pointer list-none items-center gap-2 rounded font-medium text-text-main focus-visible:outline-primary-ink">
-              <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-text-muted">help</span>
-              How routing strategies work
-              <span aria-hidden="true" className="material-symbols-outlined ml-auto text-[16px] text-text-muted transition-transform group-open:rotate-180">expand_more</span>
-            </summary>
-            <dl className="mt-3 grid grid-cols-1 gap-2 border-t border-border pt-3 sm:grid-cols-2">
-              {STRATEGY_OPTIONS.map(({ value, label, description }) => (
-                <div key={value}>
-                  <dt className="font-medium text-text-main">{label}</dt>
-                  <dd className="mt-0.5">{description}</dd>
-                </div>
-              ))}
-            </dl>
-          </details>
         </section>
         <div className="min-w-0">
           {/* Keep draft metadata when a different combo is selected. */}

@@ -159,6 +159,7 @@ export default function ComboEditor({ combo, selected, getCaps, comboByName = {}
   const [showJudgeSelect, setShowJudgeSelect] = useState(false);
   const [showRouterSelect, setShowRouterSelect] = useState(false);
   const [showPolicyModal, setShowPolicyModal] = useState(false);
+  const [showStrategyHelp, setShowStrategyHelp] = useState(false);
   const nameInputRef = useRef(null);
 
   if (!selected) return null;
@@ -299,7 +300,30 @@ export default function ComboEditor({ combo, selected, getCaps, comboByName = {}
       </form>
 
       <div className="flex min-w-0 flex-col gap-2">
-        <h3 id="combo-strategy" className={sectionLabel}>Routing Strategy</h3>
+        <div className="flex items-center gap-1">
+          <h3 id="combo-strategy" className={sectionLabel}>Routing Strategy</h3>
+          <button
+            type="button"
+            onClick={() => setShowStrategyHelp((v) => !v)}
+            aria-expanded={showStrategyHelp}
+            aria-controls="combo-strategy-help"
+            aria-label="How routing strategies work"
+            title="How routing strategies work"
+            className="flex rounded text-text-muted hover:text-text-main focus-visible:outline-primary-ink"
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">help</span>
+          </button>
+        </div>
+        {showStrategyHelp && (
+          <dl id="combo-strategy-help" className="grid grid-cols-1 gap-2 rounded-lg border border-border bg-surface px-4 py-3 text-xs text-text-muted sm:grid-cols-2">
+            {STRATEGY_OPTIONS.map(({ value, label, description }) => (
+              <div key={value}>
+                <dt className="font-medium text-text-main">{label}</dt>
+                <dd className="mt-0.5">{description}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
         <fieldset aria-labelledby="combo-strategy" disabled={editing} className="min-w-0 disabled:opacity-60">
           <SegmentedControl
             options={STRATEGY_OPTIONS}
