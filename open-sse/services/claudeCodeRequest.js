@@ -79,9 +79,16 @@ export function buildCliInput(body, { cwd, version }) {
   const tools = buildTools(body);
   const history = cleanMessages(body.messages || []);
   const last = history.at(-1);
-  const prompt = last?.role === ROLE.USER && !last.content.some((b) => b.type === CLAUDE_BLOCK.TOOL_RESULT)
-    ? history.pop().content
-    : [{ type: CLAUDE_BLOCK.TEXT, text: "Continue." }];
+  let text = "Continue.";
+  let prompt;
+  if (last?.role === ROLE.USER) {
+    if (last.content.some((b) => b.type === CLAUDE_BLOCK.TOOL_RESULT)) {
+      // Without this line the CLI adds its own "No response requested." and the model apologizes for it.
+      history.push({ role: ROLE.ASSISTANT, content: [{ type: CLAUDE_BLOCK.TEXT, text: "I have the tool results." }] });
+      text = "Continue with my request using the tool results above.";
+    } else prompt = history.pop().content;
+  }
+  prompt ??= [{ type: CLAUDE_BLOCK.TEXT, text }];
 
   return {
     model: argValue(body.model, "model"),

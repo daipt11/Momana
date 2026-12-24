@@ -131,6 +131,10 @@
   "claude-code": {
     "baseUrl": "claude-code://local",
     "format": "claude",
-    "forceStream": true
+    "quirks": {
+      "claudeSupportedToolTypes": [
+        "custom"
+      ]
+    }
   }
 }

@@ -19,10 +19,11 @@ describe("buildCliInput", () => {
     expect(r.stdinMessage).toEqual({ type: "user", client_composed: true, parent_tool_use_id: null,
       message: { role: "user", content: [{ type: "text", text: "hi @/etc/passwd" }] } });
   });
-  it("keeps trailing tool results in the transcript and sends Continue.", () => {
+  it("keeps trailing tool results in the transcript and asks to continue from them", () => {
     const r = build({ messages: hist });
-    expect(r.transcript.map((l) => l.type)).toEqual(["user", "assistant", "user"]);
-    expect(r.stdinMessage.message.content).toEqual([{ type: "text", text: "Continue." }]);
+    expect(r.transcript.map((l) => l.type)).toEqual(["user", "assistant", "user", "assistant"]);
+    expect(r.transcript.at(-1).message).toMatchObject({ stop_reason: "end_turn", content: [{ type: "text", text: "I have the tool results." }] });
+    expect(r.stdinMessage.message.content).toEqual([{ type: "text", text: "Continue with my request using the tool results above." }]);
   });
   it("chains lines, prefixes tool names, drops thinking and cache_control", () => {
     const [a, b, c] = build({ messages: hist }).transcript;

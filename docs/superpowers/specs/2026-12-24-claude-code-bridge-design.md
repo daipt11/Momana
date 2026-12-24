@@ -85,7 +85,7 @@ The executor returns its `Response` only after the first stream event or an erro
 ### History
 
 - Transcript = every message except the last user text. Lines are chained by `parentUuid` with a fresh session id.
-- When the request ends with tool results, they go in the transcript too and stdin carries a short `Continue.`. The CLI drops a trailing tool call that has no result in the file.
+- When the request ends with tool results, they go in the transcript too, followed by a short assistant line ("I have the tool results."), and stdin asks to continue from them. Without that line the CLI inserts its own "No response requested." and Haiku apologized for it in 3 of 8 runs; with it, 0 of 8. The CLI drops a trailing tool call that has no result in the file.
 - Thinking blocks in history are removed; their signatures are placeholders added by Momana.
 - The `CLAUDE_SYSTEM_PROMPT` block added by the translator is removed. The CLI adds its own identity.
 
@@ -127,7 +127,7 @@ The executor returns its `Response` only after the first stream event or an erro
 
 ### Registry and dashboard
 
-- `open-sse/providers/registry/claude-code.js`: alias `ccl`, name "Claude Code (local)", `category: "apikey"`, `format: "claude"`, `forceStream: true`, `passthroughModels: true`. Models: `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5`, `claude-fable-5-2`. Add missing entries to `capabilities.js` (vision, effort levels), with values checked against Anthropic's model docs.
+- `open-sse/providers/registry/claude-code.js`: alias `ccl`, name "Claude Code (local)", `category: "apikey"`, `format: "claude"`, `quirks.claudeSupportedToolTypes: ["custom"]`, no `forceStream` (the executor returns a JSON Claude message itself when `stream` is false), `passthroughModels: true`. Models: `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5`, `claude-fable-5-2`. Add missing entries to `capabilities.js` (vision, effort levels), with values checked against Anthropic's model docs.
 - **Off by default**: the provider does nothing until a connection is added. It is not marked `noAuth`, which would turn it on for everyone.
 - The connection has no key. Today `ollama-local` gets that through hardcoded checks in the create route, the validate route and `AddApiKeyModal`. Replace those with one registry flag, `keyless: true`, set on both providers.
 - The form shows a notice: sign in with Claude Code on the host; personal use only.

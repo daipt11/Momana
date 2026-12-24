@@ -1,6 +1,7 @@
 import { describe, it, expect, afterAll, afterEach } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { ClaudeCodeExecutor, testClaudeCodeConnection } from "../../open-sse/executors/claude-code.js";
 import { makeFakeClaude } from "../helpers/fakeClaude.js";
@@ -25,7 +26,7 @@ function setup(scenario, options) {
   const fake = makeFakeClaude(scenario);
   fakes.push(fake);
   const executor = new ClaudeCodeExecutor({ findBinary: () => fake.bin, ...options });
-  const run = (extra, signal) => executor.execute({ model: MODEL, body: request(extra), signal }).then((r) => r.response);
+  const run = (extra, signal, stream) => executor.execute({ model: MODEL, body: request(extra), signal, stream }).then((r) => r.response);
   return { fake, executor, run };
 }
 
@@ -163,6 +164,40 @@ describe("claude-code executor", () => {
     await until(() => fake.calls().every(gone));
   });
 
+  it.each([true, false])("gives up on a CLI that stalls after the first event (stream %s)", async (stream) => {
+    const { executor, run } = setup({ lines: [ev(start)], hang: true }, { stallTimeoutMs: 200 });
+    const response = await run({}, undefined, stream);
+    const body = await response.text();
+    if (stream) expect(events(body).map((e) => e.type)).toEqual(["message_start", "error"]);
+    else expect(executor.parseError(response, body)).toEqual({ status: 502, message: "Claude Code stopped answering" });
+  }, 4000);
+
+  it("rejects a non-streaming request with AbortError when aborted mid-answer", async () => {
+    const { fake, run } = setup({ lines: [ev(start)], hang: true });
+    const abort = new AbortController();
+    const pending = expect(run({}, abort.signal, false)).rejects.toMatchObject({ name: "AbortError" });
+    await until(() => fake.calls()[0]?.stdin.includes("\n"));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    abort.abort();
+    await pending;
+  }, 4000);
+
+  it("leaves no process or prompt file when Momana exits mid-request", async () => {
+    const { fake } = setup({ lines: [ev(start)], hang: true });
+    const executorUrl = new URL("../../open-sse/executors/claude-code.js", import.meta.url).href;
+    const script = path.join(dataDir, "exit-mid-request.mjs");
+    fs.writeFileSync(script, `
+      const { ClaudeCodeExecutor } = await import(${JSON.stringify(executorUrl)});
+      const executor = new ClaudeCodeExecutor({ findBinary: () => ${JSON.stringify(fake.bin)} });
+      await executor.execute({ model: ${JSON.stringify(MODEL)}, body: ${JSON.stringify(request())} });
+      process.exit(0);
+    `);
+    execFileSync(process.execPath, [script], { env: { ...process.env, DATA_DIR: dataDir }, timeout: 20_000 });
+    const [call] = fake.calls();
+    expect(tempDir(call)).toBeTruthy();
+    await until(() => gone(call));
+  });
+
   it("releases the slot when the temp files cannot be written", async () => {
     const { run } = setup({ lines: answer }, { maxProcesses: 1 });
     await (await run()).text();
@@ -236,21 +271,18 @@ describe("testClaudeCodeConnection", () => {
 
   // The fake answers with fixed lines, so the random code is read from the history it was given.
   it("is valid when the answer holds the code, invalid otherwise", async () => {
-    const silent = setup({ control: signedIn, lines: answer.slice(1) });
+    const block = { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } };
+    const silent = setup({ control: signedIn, lines: [ev(start), ev(block), ev(text("Hi")), ev(stop)] });
     expect(await testClaudeCodeConnection(silent.executor)).toEqual({ valid: false, error: "Claude Code did not read the resumed conversation" });
 
     const echo = setup({ control: signedIn, lines: [init(["mcp__m__get_code"]), ev(start), ev(stop)] });
-    echo.executor.execute = wrap(echo.executor, (sse, code) => `data: ${JSON.stringify(text(code))}\n\n${sse}`);
+    const execute = echo.executor.execute.bind(echo.executor);
+    echo.executor.execute = async (args) => {
+      const code = JSON.stringify(args.body).match(/MOMANA-\d{4}/)[0];
+      const result = await execute(args);
+      const message = await result.response.json();
+      return { ...result, response: Response.json({ ...message, content: [{ type: "text", text: code }] }) };
+    };
     expect(await testClaudeCodeConnection(echo.executor)).toEqual({ valid: true, error: null });
   });
 });
-
-// Runs the real execute(), then rewrites its SSE with the code found in the request.
-function wrap(executor, rewrite) {
-  const execute = executor.execute.bind(executor);
-  return async (args) => {
-    const code = JSON.stringify(args.body).match(/MOMANA-\d{4}/)[0];
-    const result = await execute(args);
-    return { ...result, response: new Response(rewrite(await result.response.text(), code)) };
-  };
-}

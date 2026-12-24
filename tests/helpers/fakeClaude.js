@@ -48,6 +48,7 @@ const exit = () => process.stderr.write(scenario.stderr ?? "", () => process.exi
 async function answer() {
   if (answered) return;
   answered = true;
+  if (scenario.delayMs) await new Promise((resolve) => setTimeout(resolve, scenario.delayMs));
   if (scenario.control && record.stdin.includes('"control_request"')) {
     await emit([{ type: "control_response", response: { subtype: "success", request_id: "1", response: scenario.control } }]);
   } else {

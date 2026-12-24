@@ -21,7 +21,7 @@ describe("claude-code registry", () => {
     expect(AI_PROVIDERS["claude-code"]).toMatchObject({ name: "Claude Code (local)", keyless: true });
     expect(AI_PROVIDERS["claude-code"].noAuth).toBeUndefined();
     expect(AI_PROVIDERS["ollama-local"].keyless).toBe(true);
-    expect(PROVIDERS["claude-code"]).toMatchObject({ format: "claude", forceStream: true });
+    expect(PROVIDERS["claude-code"]).toMatchObject({ format: "claude", quirks: { claudeSupportedToolTypes: ["custom"] } });
     expect(getExecutor("claude-code")).toBeInstanceOf(ClaudeCodeExecutor);
   });
 
