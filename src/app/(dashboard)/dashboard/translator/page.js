@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, Button, Badge, PageHeader } from "@/shared/components";
 import { useTheme } from "@/shared/hooks/useTheme";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import dynamic from "next/dynamic";
 import { MONACO_VS_PATH } from "@/shared/constants/monaco";
+import { useNotificationStore } from "@/store/notificationStore";
+import { createLatestOnly } from "./latestOnly";
 
 const Editor = dynamic(
   () => import("@monaco-editor/react").then((mod) => {
@@ -35,6 +37,21 @@ const EDITOR_OPTIONS = {
   wordWrap: "off",
   automaticLayout: true,
 };
+
+const CONTENT_STATE_VARIANTS = { Empty: "neutral", Loaded: "info", Edited: "warning" };
+
+// Provider/format detection from the model field; `raw` records which text the result belongs to.
+async function detect(raw) {
+  const body = JSON.parse(raw);
+  const res = await fetch("/api/translator/translate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ step: 1, body })
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error);
+  return { ...data.result, raw };
+}
 
 function MetaBadge({ label, value, variant = "default" }) {
   const isMono = label === "provider" || label === "model";
@@ -67,13 +84,28 @@ export default function TranslatorPage() {
   const [loading, setLoading] = useState({});
   // Detected from step 1: { provider, model, sourceFormat, targetFormat }
   const [meta, setMeta] = useState(null);
+  // Last value put in each step by Load or a translation step
+  const [loaded, setLoaded] = useState({});
+  const [detector] = useState(() => createLatestOnly(detect, setMeta, 500));
+  const notify = useNotificationStore();
+
+  useEffect(() => () => detector.cancel(), [detector]);
 
   const setLoad = (key, val) => setLoading(prev => ({ ...prev, [key]: val }));
   const setContent = (id, val) => setContents(prev => ({ ...prev, [id]: val }));
+  const loadContent = (id, val) => {
+    setContent(id, val);
+    setLoaded(prev => ({ ...prev, [id]: val }));
+  };
+  // Detection may still be debounced, so a step must not read `meta` for older text.
+  const currentMeta = async () => {
+    const raw = contents[1];
+    return !raw || meta?.raw === raw ? meta : detector.now(raw);
+  };
   const openNext = (nextId) => {
     if (nextId === 5) setResponseStep(5);
     setCollapsed((prev) => ({ ...prev, [nextId]: false }));
-    document.getElementById(`translator-stage-${nextId}`)?.scrollIntoView({ block: "nearest" });
+    document.getElementById(`translator-stage-${nextId}`)?.scrollIntoView({ block: window.matchMedia("(min-width: 1024px)").matches ? "nearest" : "start" });
   };
 
   // Load file from logs/translator/
@@ -84,36 +116,28 @@ export default function TranslatorPage() {
       const res = await fetch(`/api/translator/load?file=${step.file}`);
       const data = await res.json();
       if (data.success) {
-        setContent(stepId, data.content);
-        if (stepId === 1) await detectMeta(data.content);
+        loadContent(stepId, data.content);
+        if (stepId === 1) await detector.now(data.content);
       } else {
-        alert(data.error || "File not found");
+        notify.error(data.error || "File not found");
       }
     } catch (e) {
-      alert(e.message);
+      notify.error(e.message);
     }
     setLoad(`load-${stepId}`, false);
   };
 
-  // Step 1: detect provider/format from model field
-  const detectMeta = async (rawContent) => {
+  const save = async (file, content) => {
     try {
-      const body = typeof rawContent === "string" ? JSON.parse(rawContent) : rawContent;
-      const res = await fetch("/api/translator/translate", {
+      const res = await fetch("/api/translator/save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ step: 1, body })
+        body: JSON.stringify({ file, content })
       });
-      const data = await res.json();
-      if (data.success) setMeta(data.result);
-    } catch { /* ignore */ }
+      if (res.ok) return;
+    } catch { /* reported below */ }
+    notify.error(`Could not save ${file}`);
   };
-
-  const save = (file, content) => fetch("/api/translator/save", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ file, content })
-  }).catch(() => {});
 
   // Step 1 → Step 3: source → OpenAI intermediate
   const handleToOpenAI = async () => {
@@ -131,12 +155,15 @@ export default function TranslatorPage() {
         body: JSON.stringify({ step: 2, body })
       });
       const data = await res.json();
-      if (!data.success) { alert(data.error); return; }
+      if (!data.success) { notify.error(data.error || "Translation failed"); return; }
       const str = JSON.stringify(data.result.body, null, 2);
-      setContent(3, str);
+      loadContent(3, str);
       openNext(3);
-    } catch (e) { alert(e.message); }
-    setLoad("toOpenAI", false);
+    } catch (e) {
+      notify.error(e.message);
+    } finally {
+      setLoad("toOpenAI", false);
+    }
   };
 
   // Step 3 → Step 4: OpenAI → target + build URL/headers
@@ -147,20 +174,24 @@ export default function TranslatorPage() {
       const openaiBody = JSON.parse(raw);
       // Save input: 3_req_openai.json
       save("3_req_openai.json", raw);
+      const detected = await currentMeta();
 
       const res = await fetch("/api/translator/translate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ step: 3, body: { ...openaiBody, provider: meta?.provider, model: meta?.model } })
+        body: JSON.stringify({ step: 3, body: { ...openaiBody, provider: detected?.provider, model: detected?.model } })
       });
       const data = await res.json();
-      if (!data.success) { alert(data.error); return; }
+      if (!data.success) { notify.error(data.error || "Translation failed"); return; }
       // Embed provider + model so Send works even without meta
-      const step4Content = { ...data.result, provider: meta?.provider, model: meta?.model };
-      setContent(4, JSON.stringify(step4Content, null, 2));
+      const step4Content = { ...data.result, provider: detected?.provider, model: detected?.model };
+      loadContent(4, JSON.stringify(step4Content, null, 2));
       openNext(4);
-    } catch (e) { alert(e.message); }
-    setLoad("toTarget", false);
+    } catch (e) {
+      notify.error(e.message);
+    } finally {
+      setLoad("toTarget", false);
+    }
   };
 
   // Step 4 → Step 5: send to provider via executor
@@ -173,11 +204,12 @@ export default function TranslatorPage() {
       save("4_req_target.json", raw);
 
       // Read provider/model from step4 content (embedded during build), fallback to meta
-      const provider = step4.provider || meta?.provider;
-      const model = step4.model || meta?.model;
+      const detected = step4.provider && step4.model ? null : await currentMeta();
+      const provider = step4.provider || detected?.provider;
+      const model = step4.model || detected?.model;
 
       if (!provider || !model) {
-        alert("Missing provider or model. Please run step 1 first to detect them.");
+        notify.warning("Missing provider or model. Please run step 1 first to detect them.");
         return;
       }
 
@@ -189,7 +221,7 @@ export default function TranslatorPage() {
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: res.statusText }));
-        alert(err.error || "Send failed");
+        notify.error(err.error || "Send failed");
         return;
       }
 
@@ -203,17 +235,13 @@ export default function TranslatorPage() {
         full += decoder.decode(value, { stream: true });
       }
 
-      setContent(5, full);
+      loadContent(5, full);
       openNext(5);
 
       // Save to logs/translator/5_res_provider.txt
-      await fetch("/api/translator/save", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ file: "5_res_provider.txt", content: full })
-      });
+      await save("5_res_provider.txt", full);
     } catch (e) {
-      alert(e.message);
+      notify.error(e.message);
     } finally {
       setLoad("send", false);
     }
@@ -252,6 +280,7 @@ export default function TranslatorPage() {
   const renderPanel = ({ id, stepId, title, format, tabs, action, height = "400px" }) => {
     const step = STEPS[stepId - 1];
     const content = contents[stepId] || "";
+    const contentState = !content ? "Empty" : content === loaded[stepId] ? "Loaded" : "Edited";
     const isCopied = copied === `translator-step-${stepId}`;
     const isCollapsed = Boolean(collapsed[id]);
 
@@ -293,7 +322,7 @@ export default function TranslatorPage() {
                 value={content}
                 onChange={(v) => {
                   setContent(stepId, v || "");
-                  if (stepId === 1) detectMeta(v || "");
+                  if (stepId === 1) detector.schedule(v || "");
                 }}
                 theme={isDark ? "vs-dark" : "vs"}
                 options={{ ...EDITOR_OPTIONS, ariaLabel: `${step.label} editor` }}
@@ -308,6 +337,7 @@ export default function TranslatorPage() {
           </div>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-3 text-xs text-text-muted">
             <code className="min-w-0 break-all font-mono" title={step.desc}>{step.file}</code>
+            <Badge variant={CONTENT_STATE_VARIANTS[contentState]} size="sm">{contentState}</Badge>
             {content && <span className="tabular-nums">({content.length} chars)</span>}
           </div>
         </Card>
