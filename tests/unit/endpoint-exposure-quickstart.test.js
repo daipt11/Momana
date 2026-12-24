@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { execFileSync } from "node:child_process";
-import { getExposureBlocker } from "@/app/(dashboard)/dashboard/endpoint/exposure";
+import { fetchExposureBlocker, getExposureBlocker } from "@/app/(dashboard)/dashboard/endpoint/exposure";
 import { buildQuickStart } from "@/app/(dashboard)/dashboard/endpoint/quickStart";
 
 describe("getExposureBlocker", () => {
@@ -34,5 +34,27 @@ describe("buildQuickStart", () => {
     const text = buildQuickStart({ url: "http://h/v1" });
     expect(text).toContain("YOUR_API_KEY");
     expect(text).toContain("YOUR_MODEL");
+  });
+});
+
+describe("fetchExposureBlocker", () => {
+  it("reads the server every time and blocks when it cannot", async () => {
+    const safe = { requireLogin: true, hasPassword: true, requireApiKey: true };
+    const reply = (body, ok = true) => Promise.resolve({ ok, json: async () => body });
+    const fetchMock = vi.fn()
+      .mockReturnValueOnce(reply(safe))
+      .mockReturnValueOnce(reply({ ...safe, requireLogin: false }))
+      .mockReturnValueOnce(reply({ error: "boom" }, false))
+      .mockRejectedValueOnce(new Error("offline"));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      expect(await fetchExposureBlocker()).toBeNull();
+      expect(await fetchExposureBlocker()).toMatch(/login/i);
+      expect(await fetchExposureBlocker()).toMatch(/could not be loaded/);
+      expect(await fetchExposureBlocker()).toMatch(/could not be loaded/);
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

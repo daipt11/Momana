@@ -20,7 +20,7 @@ import Tooltip from "./components/Tooltip";
 import SecurityWarning from "./components/SecurityWarning";
 import KeyAccessControls from "./components/KeyAccessControls";
 import QuickStartCard from "./components/QuickStartCard";
-import { getExposureBlocker } from "./exposure";
+import { fetchExposureBlocker, getExposureBlocker } from "./exposure";
 import { useNotificationStore } from "@/store/notificationStore";
 export default function APIPageClient({ machineId }) {
   const [keys, setKeys] = useState([]);
@@ -34,7 +34,6 @@ export default function APIPageClient({ machineId }) {
   const [gatewayOnline, setGatewayOnline] = useState(false);
 
   const [settingsLoaded, setSettingsLoaded] = useState(false);
-  const [settingsFailed, setSettingsFailed] = useState(false);
   const [requireApiKey, setRequireApiKey] = useState(false);
   const [requireLogin, setRequireLogin] = useState(true);
   const [hasPassword, setHasPassword] = useState(true);
@@ -69,6 +68,9 @@ export default function APIPageClient({ machineId }) {
   const [showTsModal, setShowTsModal] = useState(false);
   const [showDisableTsModal, setShowDisableTsModal] = useState(false);
   const tsLogRef = useRef(null);
+  const exposureCheckRef = useRef(false);
+  // A run id, so starting again cannot revive a stopped loop.
+  const tsRunRef = useRef(0);
 
   // Debounce reachable=false: server may briefly return false during background refresh.
   // Only flip UI to "reconnecting" after N consecutive misses to avoid spinner flicker.
@@ -205,7 +207,7 @@ export default function APIPageClient({ machineId }) {
     setTunnelChecking(true);
     try {
       const [settingsData, statusRes] = await Promise.all([
-        useSettingsStore.getState().fetchSettings(),
+        useSettingsStore.getState().fetchSettings({ force: true }),
         fetch("/api/tunnel/status", { cache: "no-store" }).catch(() => null)
       ]);
       if (settingsData) {
@@ -214,8 +216,6 @@ export default function APIPageClient({ machineId }) {
         setHasPassword(settingsData.hasPassword || false);
         setTunnelDashboardAccess(settingsData.tunnelDashboardAccess || false);
         setSettingsLoaded(true);
-      } else {
-        setSettingsFailed(true);
       }
       if (statusRes?.ok) {
         const data = await statusRes.json();
@@ -339,6 +339,14 @@ export default function APIPageClient({ machineId }) {
     setShowEnableTunnelModal(false);
     setTunnelLoading(true);
     setTunnelStatus(null);
+    setTunnelProgress("Checking security settings...");
+    const blocker = await fetchExposureBlocker();
+    if (blocker) {
+      setTunnelStatus({ type: "error", message: `Security required: ${blocker}` });
+      setTunnelLoading(false);
+      setTunnelProgress("");
+      return;
+    }
     setTunnelProgress("Creating tunnel...");
 
     // Poll download progress while enable request is pending
@@ -504,7 +512,24 @@ export default function APIPageClient({ machineId }) {
     setTsAuthLabel("");
   };
 
+  // The only way to start Funnel. Resolves to null when the run was stopped.
+  const postTailscaleEnable = async (run) => {
+    const blocker = await fetchExposureBlocker();
+    if (tsRunRef.current !== run) return null;
+    if (blocker) return { res: { ok: false }, data: { error: `Security required: ${blocker}` } };
+    const res = await fetch("/api/tunnel/tailscale-enable", { method: "POST" });
+    const data = await res.json();
+    // Recorded even after Stop: Funnel is live, so the user must be able to disable it.
+    if (res.ok && data.success) {
+      setTsUrl(data.tunnelUrl || "");
+      setTsEnabled(true);
+    }
+    return tsRunRef.current === run ? { res, data } : null;
+  };
+
   const handleConnectTailscale = async () => {
+    const run = ++tsRunRef.current;
+    const stopped = () => tsRunRef.current !== run;
     setShowTsModal(false);
     setTsConnecting(true);
     setTsLoading(true);
@@ -512,13 +537,13 @@ export default function APIPageClient({ machineId }) {
     setTsProgress("Connecting...");
     clearUserAuth();
     try {
-      const res = await fetch("/api/tunnel/tailscale-enable", { method: "POST" });
-      const data = await res.json();
+      const first = await postTailscaleEnable(run);
+      if (!first) return;
+      const { res, data } = first;
 
       if (res.ok && data.success) {
-        setTsUrl(data.tunnelUrl || "");
         const reachable = await pingTsHealth(data.tunnelUrl);
-        setTsEnabled(true);
+        if (stopped()) return;
         setTsStatus(reachable ? null : { type: "warning", message: "Connected but not reachable yet." });
         return;
       }
@@ -528,22 +553,25 @@ export default function APIPageClient({ machineId }) {
         setTsProgress("Login required — click \"Open Login Page\" to continue");
         for (let i = 0; i < 40; i++) {
           await new Promise((r) => setTimeout(r, 3000));
+          if (stopped()) return;
           try {
             const r2 = await fetch("/api/tunnel/tailscale-check");
+            if (stopped()) return;
             if (r2.ok) {
               const check = await r2.json();
+              if (stopped()) return;
               if (check.loggedIn) {
                 clearUserAuth();
                 setTsProgress("Starting funnel...");
-                const res2 = await fetch("/api/tunnel/tailscale-enable", { method: "POST" });
-                const data2 = await res2.json();
+                const second = await postTailscaleEnable(run);
+                if (!second) return;
+                const { res: res2, data: data2 } = second;
                 if (res2.ok && data2.success) {
-                  setTsUrl(data2.tunnelUrl || "");
                   const ok2 = await pingTsHealth(data2.tunnelUrl);
-                  setTsEnabled(true);
+                  if (stopped()) return;
                   setTsStatus(ok2 ? null : { type: "warning", message: "Connected but not reachable yet." });
                 } else if (data2.funnelNotEnabled && data2.enableUrl) {
-                  await pollFunnelEnable(data2.enableUrl);
+                  await pollFunnelEnable(data2.enableUrl, run);
                 } else {
                   setTsStatus({ type: "error", message: data2.error || "Failed to start funnel" });
                 }
@@ -551,6 +579,7 @@ export default function APIPageClient({ machineId }) {
               }
             }
           } catch { /* retry */ }
+          if (stopped()) return;
         }
         clearUserAuth();
         setTsStatus({ type: "error", message: "Login timed out. Please try again." });
@@ -558,34 +587,39 @@ export default function APIPageClient({ machineId }) {
       }
 
       if (data.funnelNotEnabled && data.enableUrl) {
-        await pollFunnelEnable(data.enableUrl);
+        await pollFunnelEnable(data.enableUrl, run);
         return;
       }
 
       setTsStatus({ type: "error", message: data.error || "Failed to connect" });
     } catch (error) {
-      setTsStatus({ type: "error", message: error.message });
+      if (!stopped()) setTsStatus({ type: "error", message: error.message });
     } finally {
-      setTsLoading(false);
-      setTsConnecting(false);
-      setTsProgress("");
-      clearUserAuth();
+      // A stopped run must not reset the state of the run that replaced it.
+      if (!stopped()) {
+        setTsLoading(false);
+        setTsConnecting(false);
+        setTsProgress("");
+        clearUserAuth();
+      }
     }
   };
 
-  const pollFunnelEnable = async (enableUrl) => {
+  const pollFunnelEnable = async (enableUrl, run) => {
+    const stopped = () => tsRunRef.current !== run;
     requestUserAuth(enableUrl, "Open Funnel Settings");
     setTsProgress("Click \"Open Funnel Settings\" to enable Funnel...");
     for (let i = 0; i < 40; i++) {
       await new Promise((r) => setTimeout(r, 3000));
+      if (stopped()) return;
       try {
-        const res = await fetch("/api/tunnel/tailscale-enable", { method: "POST" });
-        const data = await res.json();
+        const out = await postTailscaleEnable(run);
+        if (!out) return;
+        const { res, data } = out;
         if (res.ok && data.success) {
           clearUserAuth();
-          setTsUrl(data.tunnelUrl || "");
           const ok3 = await pingTsHealth(data.tunnelUrl);
-          setTsEnabled(true);
+          if (stopped()) return;
           setTsStatus(ok3 ? null : { type: "warning", message: "Connected but not reachable yet." });
           return;
         }
@@ -596,6 +630,7 @@ export default function APIPageClient({ machineId }) {
           return;
         }
       } catch { /* retry */ }
+      if (stopped()) return;
     }
     clearUserAuth();
     setTsStatus({ type: "error", message: "Timed out waiting for Funnel to be enabled." });
@@ -627,7 +662,7 @@ export default function APIPageClient({ machineId }) {
     setTsInstallLog([]);
     const data = await checkTailscaleInstalled();
     // Settings may have changed during the check.
-    const blocker = currentExposureBlocker();
+    const blocker = await fetchExposureBlocker();
     if (blocker) {
       setTsStatus({ type: "error", message: `Security required: ${blocker}` });
       return;
@@ -639,37 +674,25 @@ export default function APIPageClient({ machineId }) {
     }
   };
 
-  // Reads the store, not render state, so it stays correct after an await.
-  const currentExposureBlocker = () => {
-    const settings = useSettingsStore.getState().settings;
-    return getExposureBlocker({
-      settingsLoaded,
-      settingsFailed,
-      requireLogin: settings?.requireLogin !== false,
-      hasPassword: !!settings?.hasPassword,
-      requireApiKey: !!settings?.requireApiKey,
-    });
+  // Every user click that starts Tunnel or Tailscale goes through these two.
+  const requestEnable = async (setStatus, proceed) => {
+    if (exposureCheckRef.current) return;
+    exposureCheckRef.current = true;
+    try {
+      const blocker = await fetchExposureBlocker();
+      if (blocker) setStatus({ type: "error", message: `Security required: ${blocker}` });
+      else await proceed();
+    } finally {
+      exposureCheckRef.current = false;
+    }
   };
 
-  // Every user click that starts Tunnel or Tailscale goes through these two.
-  const requestEnableTunnel = () => {
-    const blocker = currentExposureBlocker();
-    if (blocker) {
-      setTunnelStatus({ type: "error", message: `Security required: ${blocker}` });
-      return;
-    }
+  const requestEnableTunnel = () => requestEnable(setTunnelStatus, () => {
     setTunnelStatus(null);
     setShowEnableTunnelModal(true);
-  };
+  });
 
-  const requestEnableTailscale = () => {
-    const blocker = currentExposureBlocker();
-    if (blocker) {
-      setTsStatus({ type: "error", message: `Security required: ${blocker}` });
-      return;
-    }
-    handleOpenTsModal();
-  };
+  const requestEnableTailscale = () => requestEnable(setTsStatus, handleOpenTsModal);
 
   const handleCreateKey = async () => {
     if (!newKeyName.trim()) return;
@@ -791,9 +814,9 @@ export default function APIPageClient({ machineId }) {
   const selectedEndpoint = modes.find(({ id }) => id === endpointMode);
   const online = endpointMode === "local" ? gatewayOnline : !!selectedEndpoint.url;
   // While a service is on or starting it has no URL yet, so offering Enable would be wrong.
-  const enableRequest = {
-    tunnel: !(tunnelEnabled || tunnelLoading || tunnelChecking) && requestEnableTunnel,
-    tailscale: !(tsEnabled || tsLoading || tsConnecting || tunnelChecking) && requestEnableTailscale,
+  const canEnable = {
+    tunnel: !(tunnelEnabled || tunnelLoading || tunnelChecking),
+    tailscale: !(tsEnabled || tsLoading || tsConnecting || tunnelChecking),
   }[endpointMode];
 
   return (
@@ -821,8 +844,8 @@ export default function APIPageClient({ machineId }) {
               copyId={selectedEndpoint.copyId}
               copied={copied}
               onCopy={copy}
-              action={enableRequest ? (
-                <Button size="sm" variant="secondary" aria-label={`Enable ${selectedEndpoint.label}`} onClick={enableRequest}>Enable</Button>
+              action={canEnable ? (
+                <Button size="sm" variant="secondary" aria-label={`Enable ${selectedEndpoint.label}`} onClick={() => (endpointMode === "tunnel" ? requestEnableTunnel() : requestEnableTailscale())}>Enable</Button>
               ) : null}
             />
             <div role="group" aria-label="Endpoint URL to display" className="grid shrink-0 grid-cols-3 gap-1 rounded-lg border border-border bg-field p-1 @min-[31rem]:gap-0">
@@ -966,7 +989,7 @@ export default function APIPageClient({ machineId }) {
                   icon="power_settings_new"
                   label="Stop connecting Tailscale"
                   tone="danger"
-                  onClick={() => { setTsLoading(false); setTsConnecting(false); setTsProgress(""); clearUserAuth(); }}
+                  onClick={() => { tsRunRef.current += 1; setTsLoading(false); setTsConnecting(false); setTsProgress(""); clearUserAuth(); }}
                 />
               </>
             ) : tsStatus?.type === "error" ? (
