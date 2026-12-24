@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Card, Button, Badge, Input, PageHeader } from "@/shared/components";
 import { CONSOLE_LOG_CONFIG } from "@/shared/constants/config";
 
@@ -19,6 +19,10 @@ const LOGGER_SYMBOLS = {
   "\u{1f50d}": "DEBUG",
 };
 const MINUTE = 60_000;
+const BOTTOM_SLACK = 32;
+let lineId = 0;
+
+const isNearBottom = (el) => el.scrollHeight - el.scrollTop - el.clientHeight <= BOTTOM_SLACK;
 
 function parseLine(raw, receivedAt) {
   const time = raw.match(/^(\[\d{2}:\d{2}:\d{2}(?:\.\d+)?\]|\d{2}:\d{2}:\d{2}(?:\.\d+)?|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))(?=\s|$)\s*/);
@@ -35,7 +39,7 @@ function parseLine(raw, receivedAt) {
   const timestamp = time?.[1];
   // An initial snapshot's clock-only timestamps don't tell us the date or time zone.
   const eventTime = timestamp?.includes("T") ? Date.parse(timestamp) : receivedAt;
-  return { raw, message, timestamp, level, component: tag?.[1], eventTime };
+  return { id: ++lineId, raw, message, timestamp, level, component: tag?.[1], eventTime };
 }
 
 function StreamSummary({ logs, now }) {
@@ -60,10 +64,10 @@ function StreamSummary({ logs, now }) {
   return (
     <aside aria-label="Stream statistics" className="flex min-w-0 flex-col gap-4">
       <Card padding="sm">
-        <h2 className="text-xs font-medium uppercase tracking-wide text-text-muted">Lines / min</h2>
+        <h2 className="text-xs font-medium uppercase tracking-wide text-text-muted">Lines (last minute)</h2>
         <p className="mt-2 flex items-baseline gap-1">
           <span className="font-heading text-3xl font-semibold tabular-nums">{minuteCounts[9]}</span>
-          <span className="text-xs text-text-muted">lines/min</span>
+          <span className="text-xs text-text-muted">lines</span>
         </p>
         {peak > 0 && (
           <svg aria-hidden="true" viewBox="0 0 220 36" preserveAspectRatio="none" className="mt-3 h-9 w-full text-primary-ink">
@@ -112,12 +116,14 @@ function StreamSummary({ logs, now }) {
 
 export default function ConsoleLogClient() {
   const [logs, setLogs] = useState([]);
-  const [connected, setConnected] = useState(false);
+  const [connection, setConnection] = useState("Connecting");
+  const [atBottom, setAtBottom] = useState(true);
   const [pausedLogs, setPausedLogs] = useState(null);
   const [level, setLevel] = useState("All");
   const [query, setQuery] = useState("");
   const [now, setNow] = useState(0);
   const logRef = useRef(null);
+  const atBottomRef = useRef(true);
   const paused = pausedLogs !== null;
   const retainedLogs = pausedLogs ?? logs;
   const filteredLogs = useMemo(() => {
@@ -127,6 +133,19 @@ export default function ConsoleLogClient() {
       (!search || entry.raw.toLowerCase().includes(search))
     ));
   }, [retainedLogs, level, query]);
+
+  const trackBottom = (value) => {
+    atBottomRef.current = value;
+    setAtBottom(value);
+  };
+
+  const jumpToLatest = () => {
+    const el = logRef.current;
+    el.scrollTop = el.scrollHeight;
+    trackBottom(true);
+    // The button unmounts, so hand its focus to the log.
+    el.focus({ preventScroll: true });
+  };
 
   const handleClear = async () => {
     try {
@@ -161,7 +180,7 @@ export default function ConsoleLogClient() {
     const es = new EventSource("/api/translator/console-logs/stream");
     const clock = setInterval(() => setNow(Date.now()), 5000);
 
-    es.onopen = () => setConnected(true);
+    es.onopen = () => setConnection("Connected");
 
     es.onmessage = (e) => {
       const msg = JSON.parse(e.data);
@@ -178,7 +197,7 @@ export default function ConsoleLogClient() {
       }
     };
 
-    es.onerror = () => setConnected(false);
+    es.onerror = () => setConnection(es.readyState === EventSource.CONNECTING ? "Reconnecting" : "Disconnected");
 
     return () => {
       es.close();
@@ -186,10 +205,20 @@ export default function ConsoleLogClient() {
     };
   }, []);
 
-  // Auto-scroll to bottom on new logs
-  useEffect(() => {
-    if (!logRef.current) return;
-    logRef.current.scrollTop = logRef.current.scrollHeight;
+  // Declared before the follow effect so a new filter is followed in the same commit.
+  useLayoutEffect(() => {
+    atBottomRef.current = true;
+  }, [level, query]);
+
+  // Layout effect: a queued scroll event must never see new lines before we have scrolled to them.
+  // shortcut: a scrolled-up reader is held in place by native scroll anchoring, so lines drift as old
+  // ones are trimmed in browsers without it; measure and restore the offset if that matters.
+  useLayoutEffect(() => {
+    const el = logRef.current;
+    // Near the bottom also covers a list that was cleared or replaced and no longer overflows.
+    if (!atBottomRef.current && !isNearBottom(el)) return;
+    el.scrollTop = el.scrollHeight;
+    trackBottom(true);
   }, [filteredLogs]);
 
   return (
@@ -200,8 +229,8 @@ export default function ConsoleLogClient() {
         actions={(
           <>
             <span role="status">
-              <Badge variant={connected ? (paused ? "warning" : "success") : "default"} dot className="h-8 px-3">
-                {connected ? (paused ? "Paused" : "Streaming") : "Disconnected"}
+              <Badge variant={connection === "Connected" ? (paused ? "warning" : "success") : connection === "Reconnecting" ? "warning" : "default"} dot className="h-8 px-3">
+                {connection === "Connected" ? (paused ? "Paused" : "Streaming") : connection}
               </Badge>
             </span>
             <Button type="button" variant="secondary" icon={paused ? "play_arrow" : "pause"} aria-pressed={paused} onClick={togglePause}>
@@ -240,26 +269,34 @@ export default function ConsoleLogClient() {
             </div>
             <span>{filteredLogs.length}{filteredLogs.length !== retainedLogs.length ? ` of ${retainedLogs.length}` : ""} lines <span aria-hidden="true">&middot;</span> Max {CONSOLE_LOG_CONFIG.maxLines}</span>
           </div>
-          <div
-            ref={logRef}
-            role="region"
-            aria-label="Gateway console output"
-            tabIndex={0}
-            className="h-[58dvh] min-h-64 overflow-auto bg-field px-4 py-3 font-mono text-[13px] leading-relaxed focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ink"
-          >
-            {!filteredLogs.length ? (
-              <p className="font-sans text-text-muted">{retainedLogs.length ? "No logs match these filters." : "No console logs yet."}</p>
-            ) : (
-              <div className="space-y-1.5 whitespace-pre-wrap [overflow-wrap:anywhere]">
-                {filteredLogs.map((entry, index) => (
-                  <div key={index} className="rounded px-1 py-0.5 hover:bg-surface-2">
-                    {entry.timestamp && <><span className="text-text-muted">{entry.timestamp}</span>{" "}</>}
-                    {entry.level && <><span className={`inline-block min-w-[5ch] font-semibold ${LOG_LEVEL_COLORS[entry.level]}`}>{entry.level}</span>{" "}</>}
-                    {entry.component && <><span className="text-primary-ink">[{entry.component}]</span>{" "}</>}
-                    {entry.message}
-                  </div>
-                ))}
-              </div>
+          <div className="relative">
+            <div
+              ref={logRef}
+              role="region"
+              aria-label="Gateway console output"
+              tabIndex={0}
+              onScroll={(event) => trackBottom(isNearBottom(event.currentTarget))}
+              className="h-[58dvh] min-h-64 overflow-auto bg-field px-4 py-3 font-mono text-[13px] leading-relaxed focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ink"
+            >
+              {!filteredLogs.length ? (
+                <p className="font-sans text-text-muted">{retainedLogs.length ? "No logs match these filters." : "No console logs yet."}</p>
+              ) : (
+                <div className="space-y-1.5 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  {filteredLogs.map((entry) => (
+                    <div key={entry.id} className="rounded px-1 py-0.5 hover:bg-surface-2">
+                      {entry.timestamp && <><span className="text-text-muted">{entry.timestamp}</span>{" "}</>}
+                      {entry.level && <><span className={`inline-block min-w-[5ch] font-semibold ${LOG_LEVEL_COLORS[entry.level]}`}>{entry.level}</span>{" "}</>}
+                      {entry.component && <><span className="text-primary-ink">[{entry.component}]</span>{" "}</>}
+                      {entry.message}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            {!atBottom && filteredLogs.length > 0 && (
+              <Button type="button" size="sm" variant="secondary" icon="arrow_downward" onClick={jumpToLatest} className="absolute bottom-3 right-4">
+                Jump to latest
+              </Button>
             )}
           </div>
         </Card>
