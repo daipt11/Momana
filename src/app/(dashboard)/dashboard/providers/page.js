@@ -20,6 +20,7 @@ import { getAddedProviders, getMediaHref, getServiceKinds } from "./addedProvide
 import { getLastViewed, markProviderViewed, sortByRecent } from "./recentProviders";
 import { getErrorCode, getRelativeTime } from "@/shared/utils";
 import { useNotificationStore } from "@/store/notificationStore";
+import { restoreFailed } from "./toggleConnections";
 import AddProviderModal from "./components/AddProviderModal";
 import { getProviderAuthModes, PROVIDER_AUTH_LABELS } from "./components/ProviderSummaryCard";
 
@@ -216,7 +217,7 @@ export default function ProvidersPage() {
     setConnections((prev) =>
       prev.map((c) => (matches(c) ? { ...c, isActive: newActive } : c)),
     );
-    await Promise.allSettled(
+    const results = await Promise.allSettled(
       providerConns.map((c) =>
         fetch(`/api/providers/${c.id}`, {
           method: "PUT",
@@ -225,6 +226,12 @@ export default function ProvidersPage() {
         }),
       ),
     );
+    const failedIds = providerConns
+      .filter((_, i) => results[i].status === "rejected" || !results[i].value.ok)
+      .map((c) => c.id);
+    if (failedIds.length === 0) return;
+    setConnections((prev) => restoreFailed(prev, connections, failedIds));
+    notify.error(`Could not update ${failedIds.length} of ${providerConns.length} connections`);
   };
 
   const handleBatchTest = async (mode, providerId = null) => {

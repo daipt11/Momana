@@ -3,9 +3,10 @@
 import { useParams, notFound, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Card, Button, Input, Toggle, PageHeader, ModelSelectModal } from "@/shared/components";
+import { Card, Button, Input, Toggle, PageHeader, ModelSelectModal, ConfirmModal } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { AI_PROVIDERS, MEDIA_PROVIDER_KINDS } from "@/shared/constants/providers";
+import { useNotificationStore } from "@/store/notificationStore";
 
 // Parse "providerId/model" or just "providerId" → { providerId, model }
 function parseModelEntry(entry) {
@@ -51,6 +52,9 @@ export default function ComboDetailPage() {
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const notify = useNotificationStore();
   const [providers, setProviders] = useState([]);
   const [roundRobin, setRoundRobin] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
@@ -107,7 +111,13 @@ export default function ComboDetailPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
     });
-    if (!res.ok) { const err = await res.json(); alert(err.error || "Failed to save"); return false; }
+    if (!res.ok) {
+      const err = await res.json();
+      const message = err.error || "Failed to save";
+      if (patch.name !== undefined) setNameError(message);
+      notify.error(message);
+      return false;
+    }
     return true;
   };
 
@@ -164,9 +174,17 @@ export default function ComboDetailPage() {
   };
 
   const handleDelete = async () => {
-    if (!confirm(`Delete combo "${combo.name}"?`)) return;
-    const res = await fetch(`/api/combos/${id}`, { method: "DELETE" });
-    if (res.ok) router.push(getListingHref(combo.kind));
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/combos/${id}`, { method: "DELETE" });
+      if (res.ok) return router.push(getListingHref(combo.kind));
+      const err = await res.json().catch(() => ({}));
+      notify.error(err.error || "Failed to delete");
+    } catch (error) {
+      console.log("Error deleting combo:", error);
+      notify.error("Failed to delete");
+    }
+    setDeleting(false);
   };
 
   const handleTest = async () => {
@@ -250,7 +268,7 @@ export default function ComboDetailPage() {
           title={<span className="[overflow-wrap:anywhere]">{combo.name}</span>}
           subtitle={`${kindLabel} Combo`}
           actions={
-            <Button variant="outline" icon="delete" onClick={handleDelete} className="text-danger-ink border-border hover:bg-surface-2">
+            <Button variant="outline" icon="delete" onClick={() => setConfirmDelete(true)} className="text-danger-ink border-border hover:bg-surface-2">
               Delete
             </Button>
           }
@@ -404,6 +422,16 @@ export default function ComboDetailPage() {
           closeOnSelect={false}
         />
       )}
+
+      <ConfirmModal
+        isOpen={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={handleDelete}
+        title="Delete combo"
+        message={`Delete combo "${combo.name}"?`}
+        confirmText="Delete"
+        loading={deleting}
+      />
     </div>
   );
 }
