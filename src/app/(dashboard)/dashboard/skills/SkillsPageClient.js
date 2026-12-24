@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, PageHeader, SegmentedControl } from "@/shared/components";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useNotificationStore } from "@/store/notificationStore";
 import { requestSkills } from "./skillsClient";
 import LibraryTab from "./components/LibraryTab";
@@ -25,6 +26,7 @@ async function loadSkills(signal) {
 
 export default function SkillsPageClient() {
   const [tab, setTab] = useState("library");
+  const { copied, copy } = useCopyToClipboard();
   const [overview, setOverview] = useState(null);
   const [presets, setPresets] = useState([]);
   const [loadError, setLoadError] = useState("");
@@ -124,7 +126,13 @@ export default function SkillsPageClient() {
             onChange={(next) => { if (!pending.current) { setLibraryDialog(null); setTab(next); } }} size="lg" />
           {tab === "library" && (
             <div className="flex min-w-0 items-center gap-2">
-              {overview && <p className="break-all font-mono text-xs text-text-muted" title="Library path">{overview.libraryDir}</p>}
+              {overview && (
+                <>
+                  <p className="min-w-0 truncate font-mono text-xs text-text-muted" title={overview.libraryDir}>{overview.libraryDir}</p>
+                  <Button type="button" icon={copied ? "check" : "content_copy"} variant="ghost" className="shrink-0"
+                    aria-label="Copy library path" title="Copy library path" onClick={() => copy(overview.libraryDir)} />
+                </>
+              )}
               <Button type="button" icon="refresh" variant="ghost" className="shrink-0"
                 aria-label="Refresh library" title="Refresh library" onClick={() => run("refresh", refresh, { reload: false })}
                 loading={busy === "refresh"} disabled={Boolean(busy)} />

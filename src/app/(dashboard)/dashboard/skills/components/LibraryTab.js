@@ -52,7 +52,7 @@ function LibraryForm({ mode, busy, run, onClose }) {
 
   return (
     <SkillsForm title={title} submitText={submitText} loading={busy === mode} onClose={onClose} onSubmit={submit}
-      disabled={importing ? (uploading ? !inferredName : !fromPath.trim()) : !name.trim() || (renaming && name.trim() === skill.name)}>
+      disabled={importing ? (uploading ? !inferredName : !fromPath.trim()) : !name.trim()}>
       {importing && (
         <>
           <SegmentedControl className="self-start" options={IMPORT_MODES} value={importMode} onChange={setImportMode} />

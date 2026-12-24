@@ -344,7 +344,7 @@ export default function ProfilePage() {
               </div>
             </div>
             {dbStatus.message && (
-              <p className={`pt-2 text-xs ${dbStatus.type === "error" ? "text-danger" : "text-success"}`}>
+              <p role={dbStatus.type === "error" ? "alert" : "status"} className={`pt-2 text-xs ${dbStatus.type === "error" ? "text-danger" : "text-success"}`}>
                 {dbStatus.message}
               </p>
             )}
@@ -378,42 +378,39 @@ export default function ProfilePage() {
             {settings.requireLogin === true && (
               <form onSubmit={handlePasswordChange} className="flex flex-col gap-3 pt-3">
                 {settings.hasPassword && (
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-text-main">Current Password</label>
-                    <Input
-                      type="password"
-                      placeholder="Enter current password"
-                      value={passwords.current}
-                      onChange={(e) => setPasswords({ ...passwords, current: e.target.value })}
-                      required
-                    />
-                  </div>
+                  <Input
+                    label="Current Password"
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder="Enter current password"
+                    value={passwords.current}
+                    onChange={(e) => setPasswords({ ...passwords, current: e.target.value })}
+                    required
+                  />
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-text-main">New Password</label>
-                    <Input
-                      type="password"
-                      placeholder="Enter new password"
-                      value={passwords.new}
-                      onChange={(e) => setPasswords({ ...passwords, new: e.target.value })}
-                      required
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium text-text-main">Confirm New Password</label>
-                    <Input
-                      type="password"
-                      placeholder="Confirm new password"
-                      value={passwords.confirm}
-                      onChange={(e) => setPasswords({ ...passwords, confirm: e.target.value })}
-                      required
-                    />
-                  </div>
+                  <Input
+                    label="New Password"
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Enter new password"
+                    value={passwords.new}
+                    onChange={(e) => setPasswords({ ...passwords, new: e.target.value })}
+                    required
+                  />
+                  <Input
+                    label="Confirm New Password"
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Confirm new password"
+                    value={passwords.confirm}
+                    onChange={(e) => setPasswords({ ...passwords, confirm: e.target.value })}
+                    required
+                  />
                 </div>
 
                 {passStatus.message && (
-                  <p className={`text-xs ${passStatus.type === "error" ? "text-danger" : "text-success"}`}>
+                  <p role={passStatus.type === "error" ? "alert" : "status"} className={`text-xs ${passStatus.type === "error" ? "text-danger" : "text-success"}`}>
                     {passStatus.message}
                   </p>
                 )}

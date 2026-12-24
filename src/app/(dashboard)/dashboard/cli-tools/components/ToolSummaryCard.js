@@ -4,18 +4,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { Badge, Button, Card } from "@/shared/components";
 import { parseCodexProfileModel } from "./codexConfig";
-
-// Derive simple connected/configured/not-installed status from API payload
-function getStatus(status, tool) {
-  if (tool?.configType === "guide") return { label: "Guide", variant: "neutral" };
-  if (!status || status.error) return { label: "Unknown", variant: "neutral" };
-  if (!status.installed) return { label: "Not detected locally", variant: "neutral" };
-  if (status.hasMomana) return { label: "Connected", variant: "success" };
-  return { label: "Not configured", variant: "warning" };
-}
+import { getToolStatus } from "../toolStatus";
 
 export default function ToolSummaryCard({ toolId, tool, status, onAdd, onRemove, onGuide, disabled }) {
-  const s = getStatus(status, tool);
+  const s = getToolStatus(status, tool);
   const model = {
     claude: status?.settings?.model || status?.settings?.env?.ANTHROPIC_MODEL,
     codex: toolId === "codex" ? parseCodexProfileModel(status?.config) : undefined,
@@ -58,13 +50,13 @@ export default function ToolSummaryCard({ toolId, tool, status, onAdd, onRemove,
       )}
       <div className="mt-auto flex flex-wrap items-center gap-2">
         {onAdd ? (
-          <Button className="flex-1" disabled={disabled} onClick={onAdd} aria-label={`Configure ${tool.name} before applying`} title="Open configuration before applying">Apply</Button>
+          <Button className="flex-1" variant={s.primary ? "primary" : "secondary"} disabled={disabled} onClick={onAdd} aria-label={`Configure ${tool.name} before applying`} title="Open configuration before applying">Apply</Button>
         ) : (
           <Link
             href={`/dashboard/cli-tools/${toolId}`}
             aria-label={`Configure ${tool.name} before applying`}
             title="Open configuration before applying"
-            className="inline-flex h-8 flex-1 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-on-primary hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary"
+            className={`inline-flex h-8 flex-1 items-center justify-center rounded-md px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary ${s.primary ? "bg-primary text-on-primary hover:bg-primary-hover" : "border border-border bg-surface-3 text-text-main hover:bg-surface-2"}`}
           >
             Apply
           </Link>

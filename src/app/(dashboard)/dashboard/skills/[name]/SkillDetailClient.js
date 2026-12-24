@@ -7,7 +7,7 @@ import { Button, ConfirmModal, Input } from "@/shared/components";
 import { useNotificationStore } from "@/store/notificationStore";
 import { parseFrontmatter } from "@/lib/skills/frontmatter";
 import { renderSkillMarkdown } from "../skillMarkdown";
-import { AgentBadge, LOCK_WARNING, requestSkills, skillEndpoint } from "../skillsClient";
+import { AgentBadge, LOCK_WARNING, requestSkills, skillEndpoint, skillPage } from "../skillsClient";
 import SkillEditorDrawer from "../components/SkillEditorDrawer";
 import SkillsForm from "../components/SkillsForm";
 
@@ -130,11 +130,6 @@ export default function SkillDetailClient({ skill, targets = [] }) {
         )}
       </aside>
       <section aria-label="Skill content" className="min-w-0">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <Link href="/dashboard/skills" className="shrink-0 text-sm text-text-muted hover:text-text-main">← Skills</Link>
-          <h1 className="min-w-0 wrap-anywhere font-heading text-2xl font-semibold">{skill.displayName}</h1>
-          <AgentBadge skill={skill} />
-        </div>
         {skill.description && <p className="mb-4 wrap-anywhere text-sm leading-relaxed text-text-muted">{skill.description}</p>}
         {selection.symlink ? (
           <div className="rounded-xl border border-border bg-surface p-4 text-sm text-text-muted">
@@ -183,6 +178,7 @@ export default function SkillDetailClient({ skill, targets = [] }) {
 
 function SkillRenameForm({ name, busy, run, onClose }) {
   const [value, setValue] = useState(name);
+  const router = useRouter();
 
   async function submit() {
     const trimmed = value.trim();
@@ -190,7 +186,7 @@ function SkillRenameForm({ name, busy, run, onClose }) {
       { success: "Skill renamed" });
     if (result) {
       onClose();
-      router.replace(skillEndpoint(trimmed));
+      router.replace(skillPage(trimmed));
     }
   }
 

@@ -139,7 +139,7 @@ export default function CLIToolsPageClient() {
                   key={toolId}
                   toolId={toolId}
                   tool={CLI_TOOLS[toolId]}
-                  status={toolStatuses[toolId]}
+                  status={toolStatuses[toolId] === null ? { error: true } : toolStatuses[toolId]}
                   disabled={disabled}
                   onAdd={added.includes(toolId) ? undefined : () => handleAdd(toolId)}
                   onGuide={CLI_INSTALL_GUIDES[toolId] ? () => setGuideTool(CLI_TOOLS[toolId]) : undefined}
