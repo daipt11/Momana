@@ -6,7 +6,7 @@ import { AI_PROVIDERS } from "@/shared/constants/providers.js";
 
 const WHITELIST = [
   "gemini", "nvidia", "openrouter", "openai", "anthropic", "deepseek", "xai", "groq",
-  "ollama", "ollama-local", "opencode",
+  "ollama", "ollama-local", "opencode", "claude-code",
   "voyage-ai", "elevenlabs", "edge-tts", "deepgram",
   "brave-search", "exa", "firecrawl", "tavily", "jina-reader",
 ].sort();

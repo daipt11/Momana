@@ -127,5 +127,10 @@
     "tokenUrl": "https://auth.x.ai/oauth2/token",
     "refreshUrl": "https://auth.x.ai/oauth2/token",
     "format": "openai"
+  },
+  "claude-code": {
+    "baseUrl": "claude-code://local",
+    "format": "claude",
+    "forceStream": true
   }
 }

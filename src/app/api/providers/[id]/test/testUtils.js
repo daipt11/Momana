@@ -9,6 +9,7 @@ import {
   refreshProviderCredentials,
   shouldRefreshCredentials,
 } from "open-sse/services/oauthCredentialManager.js";
+import { testClaudeCodeConnection } from "open-sse/executors/claude-code.js";
 
 // OAuth provider test endpoints
 const OAUTH_TEST_CONFIG = {
@@ -291,6 +292,10 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
         const host = resolveOllamaLocalHost(connection);
         const res = await fetch(`${host}/api/tags`);
         return { valid: res.ok, error: res.ok ? null : `Ollama not reachable at ${host}` };
+      }
+      case "claude-code": {
+        const result = await testClaudeCodeConnection();
+        return { valid: result.valid, error: result.valid ? null : result.error };
       }
       case "deepgram": {
         const res = await fetchWithConnectionProxy("https://api.deepgram.com/v1/projects", { headers: { Authorization: `Token ${connection.apiKey}` } }, effectiveProxy);

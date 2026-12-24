@@ -1,10 +1,12 @@
 import { OpenCodeExecutor } from "./opencode.js";
 import { OllamaLocalExecutor } from "./ollama-local.js";
 import { DefaultExecutor } from "./default.js";
+import { ClaudeCodeExecutor } from "./claude-code.js";
 
 const executors = {
   opencode: new OpenCodeExecutor(),
   "ollama-local": new OllamaLocalExecutor(),
+  "claude-code": new ClaudeCodeExecutor(),
 };
 
 const defaultCache = new Map();

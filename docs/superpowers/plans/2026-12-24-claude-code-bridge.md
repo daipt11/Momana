@@ -325,7 +325,7 @@ Route tests, following `tests/unit/compatible-provider-connections.test.js`: cre
 Registry entry:
 
 ```js
-{ id: "claude-code", priority: 45, alias: "cc", category: "apikey", keyless: true,
+{ id: "claude-code", priority: 45, alias: "ccl", category: "apikey", keyless: true,
   display: { name: "Claude Code (local)", icon: "terminal", color: "#D97757", textIcon: "CC", website: "https://code.claude.com",
     notice: { text: "Runs the claude CLI installed on this machine. Sign in with Claude Code on the host first; Momana never sees the login. Personal use only: do not serve other people through a Claude subscription." } },
   transport: { baseUrl: "claude-code://local", format: "claude", forceStream: true },

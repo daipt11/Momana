@@ -19,6 +19,7 @@ import p16 from "./openrouter.js";
 import p17 from "./tavily.js";
 import p18 from "./voyage-ai.js";
 import p19 from "./xai.js";
+import p20 from "./claude-code.js";
 
 export default [
   p0,
@@ -41,4 +42,5 @@ export default [
   p17,
   p18,
   p19,
+  p20,
 ];

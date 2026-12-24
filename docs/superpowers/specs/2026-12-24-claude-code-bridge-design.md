@@ -127,7 +127,7 @@ The executor returns its `Response` only after the first stream event or an erro
 
 ### Registry and dashboard
 
-- `open-sse/providers/registry/claude-code.js`: alias `cc`, name "Claude Code (local)", `category: "apikey"`, `format: "claude"`, `forceStream: true`, `passthroughModels: true`. Models: `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5`, `claude-fable-5-2`. Add missing entries to `capabilities.js` (vision, effort levels), with values checked against Anthropic's model docs.
+- `open-sse/providers/registry/claude-code.js`: alias `ccl`, name "Claude Code (local)", `category: "apikey"`, `format: "claude"`, `forceStream: true`, `passthroughModels: true`. Models: `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5`, `claude-fable-5-2`. Add missing entries to `capabilities.js` (vision, effort levels), with values checked against Anthropic's model docs.
 - **Off by default**: the provider does nothing until a connection is added. It is not marked `noAuth`, which would turn it on for everyone.
 - The connection has no key. Today `ollama-local` gets that through hardcoded checks in the create route, the validate route and `AddApiKeyModal`. Replace those with one registry flag, `keyless: true`, set on both providers.
 - The form shows a notice: sign in with Claude Code on the host; personal use only.

@@ -136,6 +136,7 @@
   "idToAlias": {
     "anthropic": "anthropic",
     "brave-search": "brave",
+    "claude-code": "ccl",
     "deepgram": "deepgram",
     "deepseek": "deepseek",
     "edge-tts": "edge-tts",
@@ -157,6 +158,7 @@
   },
   "modelKeys": [
     "anthropic",
+    "ccl",
     "deepgram",
     "deepseek",
     "edge-tts",
