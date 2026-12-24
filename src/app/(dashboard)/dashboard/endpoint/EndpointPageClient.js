@@ -19,6 +19,9 @@ import StatusAlert from "./components/StatusAlert";
 import Tooltip from "./components/Tooltip";
 import SecurityWarning from "./components/SecurityWarning";
 import KeyAccessControls from "./components/KeyAccessControls";
+import QuickStartCard from "./components/QuickStartCard";
+import { getExposureBlocker } from "./exposure";
+import { useNotificationStore } from "@/store/notificationStore";
 export default function APIPageClient({ machineId }) {
   const [keys, setKeys] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -93,9 +96,8 @@ export default function APIPageClient({ machineId }) {
 
   // Security gate: block remote exposure while dashboard uses default password or login is off.
   const isLoginUnsafe = !requireLogin || !hasPassword;
-  const unsafeReason = !requireLogin
-    ? "Enable \"Require login\" and set a custom password before activating the tunnel."
-    : "Change the default dashboard password before activating the tunnel.";
+  const loginBlocker = getExposureBlocker({ requireLogin, hasPassword, requireApiKey: true });
+  const announcedDefaultKey = useRef(false);
 
   // Auto-scroll install log
   useEffect(() => {
@@ -269,7 +271,13 @@ export default function APIPageClient({ machineId }) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ name: "Default Key" }),
           });
-          if (createRes.ok) existing = await fetchKeys();
+          if (createRes.ok) {
+            if (!announcedDefaultKey.current) {
+              announcedDefaultKey.current = true;
+              useNotificationStore.getState().info('Created an API key named "Default Key"');
+            }
+            existing = await fetchKeys();
+          }
         } catch { /* fall through to empty render */ }
       }
       setKeys(existing);
@@ -620,6 +628,26 @@ export default function APIPageClient({ machineId }) {
     }
   };
 
+  // Every user click that starts Tunnel or Tailscale goes through these two.
+  const requestEnableTunnel = () => {
+    const blocker = getExposureBlocker({ requireLogin, hasPassword, requireApiKey });
+    if (blocker) {
+      setTunnelStatus({ type: "error", message: `Security required: ${blocker}` });
+      return;
+    }
+    setTunnelStatus(null);
+    setShowEnableTunnelModal(true);
+  };
+
+  const requestEnableTailscale = () => {
+    const blocker = getExposureBlocker({ requireLogin, hasPassword, requireApiKey });
+    if (blocker) {
+      setTsStatus({ type: "error", message: `Security required: ${blocker}` });
+      return;
+    }
+    handleOpenTsModal();
+  };
+
   const handleCreateKey = async () => {
     if (!newKeyName.trim()) return;
 
@@ -739,15 +767,11 @@ export default function APIPageClient({ machineId }) {
   ];
   const selectedEndpoint = modes.find(({ id }) => id === endpointMode);
   const online = endpointMode === "local" ? gatewayOnline : !!selectedEndpoint.url;
-  const quickStart = selectedEndpoint.url && [
-    `curl '${selectedEndpoint.url.replaceAll("'", "'\\''")}/chat/completions' \\`,
-    '  -H "Content-Type: application/json" \\',
-    '  -H "Authorization: Bearer YOUR_API_KEY" \\',
-    `  -d '{
-    "model": "YOUR_MODEL",
-    "messages": [{"role":"user","content":"Hello"}]
-  }'`,
-  ].join("\n");
+  // While a service is on or starting it has no URL yet, so offering Enable would be wrong.
+  const enableRequest = {
+    tunnel: !(tunnelEnabled || tunnelLoading || tunnelChecking) && requestEnableTunnel,
+    tailscale: !(tsEnabled || tsLoading || tsConnecting || tunnelChecking) && requestEnableTailscale,
+  }[endpointMode];
 
   return (
     <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -774,6 +798,9 @@ export default function APIPageClient({ machineId }) {
               copyId={selectedEndpoint.copyId}
               copied={copied}
               onCopy={copy}
+              action={enableRequest ? (
+                <Button size="sm" variant="secondary" aria-label={`Enable ${selectedEndpoint.label}`} onClick={enableRequest}>Enable</Button>
+              ) : null}
             />
             <div role="group" aria-label="Endpoint URL to display" className="grid shrink-0 grid-cols-3 gap-1 rounded-lg border border-border bg-field p-1 @min-[31rem]:gap-0">
               {modes.map(({ id, label }) => (
@@ -796,7 +823,7 @@ export default function APIPageClient({ machineId }) {
         {/* Pre-enable security gate banner */}
         {isLoginUnsafe && !tunnelEnabled && !tsEnabled && (
           <SecurityWarning
-            message={unsafeReason}
+            message={loginBlocker}
             action={{ label: "Open settings", href: "/dashboard/profile" }}
           />
         )}
@@ -863,7 +890,7 @@ export default function APIPageClient({ machineId }) {
                 />
               </>
             ) : tunnelStatus?.type === "error" ? (
-              <Button size="sm" variant="secondary" aria-label="Enable Tunnel" onClick={() => setShowEnableTunnelModal(true)}>Enable</Button>
+              <Button size="sm" variant="secondary" aria-label="Enable Tunnel" onClick={requestEnableTunnel}>Enable</Button>
             ) : tunnelChecking ? (
               <>
                 <StatusText>Checking...</StatusText>
@@ -879,17 +906,7 @@ export default function APIPageClient({ machineId }) {
                 size="sm"
                 variant="secondary"
                 aria-label="Enable Tunnel"
-                onClick={() => {
-                  if (isLoginUnsafe) {
-                    setTunnelStatus({ type: "error", message: `Security required: ${unsafeReason}` });
-                    return;
-                  }
-                  if (!requireApiKey) {
-                    setTunnelStatus({ type: "error", message: "Security required: Enable \"Require API key\" before activating the tunnel." });
-                    return;
-                  }
-                  setShowEnableTunnelModal(true);
-                }}
+                onClick={requestEnableTunnel}
               >
                 Enable
               </Button>
@@ -930,19 +947,13 @@ export default function APIPageClient({ machineId }) {
                 />
               </>
             ) : tsStatus?.type === "error" ? (
-              <Button size="sm" variant="secondary" aria-label="Enable Tailscale Funnel" onClick={handleOpenTsModal}>Enable</Button>
+              <Button size="sm" variant="secondary" aria-label="Enable Tailscale Funnel" onClick={requestEnableTailscale}>Enable</Button>
             ) : (
               <Button
                 size="sm"
                 variant="secondary"
                 aria-label="Enable Tailscale Funnel"
-                onClick={() => {
-                  if (isLoginUnsafe) {
-                    setTsStatus({ type: "error", message: `Security required: ${unsafeReason}` });
-                    return;
-                  }
-                  handleOpenTsModal();
-                }}
+                onClick={requestEnableTailscale}
               >
                 Enable
               </Button>
@@ -1097,31 +1108,7 @@ export default function APIPageClient({ machineId }) {
         )}
       </Card>
 
-      <Card padding="none" className="flex min-w-0 flex-col gap-4 p-4 sm:p-6 lg:col-start-2 lg:row-start-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-heading text-xl font-semibold text-text-main">Quick start</h2>
-          <Button
-            size="sm"
-            variant="secondary"
-            icon={copied === "quick_start" ? "check" : "content_copy"}
-            disabled={!quickStart}
-            onClick={() => copy(quickStart, "quick_start")}
-          >
-            {copied === "quick_start" ? "Copied" : "Copy"}
-          </Button>
-        </div>
-        <div className="flex-1 rounded-lg bg-field p-4">
-          {quickStart ? (
-            <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-text-main [overflow-wrap:anywhere]"><code>{quickStart}</code></pre>
-          ) : (
-            <p className="text-sm text-text-muted">Select an available URL for a curl example.</p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
-          <span>OpenAI-compatible schema</span>
-          <code className="text-primary-ink [overflow-wrap:anywhere]">POST /v1/chat/completions</code>
-        </div>
-      </Card>
+      <QuickStartCard url={selectedEndpoint.url} keys={keys} maskKey={maskKey} copied={copied} onCopy={copy} />
       {/* Add Key Modal */}
       <Modal
         isOpen={showAddModal}

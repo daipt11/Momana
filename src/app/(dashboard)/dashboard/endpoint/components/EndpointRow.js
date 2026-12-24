@@ -2,7 +2,7 @@
 
 import PropTypes from "prop-types";
 
-export default function EndpointRow({ label, url, copyId, copied, onCopy }) {
+export default function EndpointRow({ label, url, copyId, copied, onCopy, action }) {
   const isCopied = copied === copyId;
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-field p-2 pl-3">
@@ -28,6 +28,11 @@ export default function EndpointRow({ label, url, copyId, copied, onCopy }) {
             <span className="hidden @min-[31rem]:inline">{isCopied ? "Copied" : "Copy"}</span>
           </button>
         </>
+      ) : action ? (
+        <>
+          <span className="min-w-0 flex-1 py-2 text-sm text-text-muted">{label} is not enabled.</span>
+          {action}
+        </>
       ) : (
         <span className="py-2 text-sm text-text-muted">{label} URL is not available yet.</span>
       )}
@@ -41,4 +46,5 @@ EndpointRow.propTypes = {
   copyId: PropTypes.string.isRequired,
   copied: PropTypes.string,
   onCopy: PropTypes.func.isRequired,
+  action: PropTypes.node,
 };
