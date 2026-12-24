@@ -169,6 +169,12 @@ export function claudeToOpenAIResponse(chunk, state) {
       break;
     }
 
+    // A mid-answer failure: OpenAI clients raise on a data payload with `error`, so no finish_reason.
+    case "error": {
+      results.push({ error: chunk.error }, { done: true });
+      break;
+    }
+
     case "message_stop": {
       if (!state.finishReasonSent) {
         const finishReason = state.finishReason || (state.toolCalls?.size > 0 ? OPENAI_FINISH.TOOL_CALLS : OPENAI_FINISH.STOP);
