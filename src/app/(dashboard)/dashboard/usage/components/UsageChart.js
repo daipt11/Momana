@@ -13,15 +13,9 @@ import {
 } from "recharts";
 import Card from "@/shared/components/Card";
 import SegmentedControl from "@/shared/components/SegmentedControl";
+import { fmtCost, fmtTokens, periodPhrase } from "@/shared/utils/usageFormat";
 import OverviewCards from "./OverviewCards";
 
-const fmtTokens = (n) => {
-  if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
-  return String(n || 0);
-};
-
-const fmtCost = (n) => `$${(n || 0).toFixed(4)}`;
 const fmtRequests = (n) => String(n || 0);
 
 const VIEW_MODES = [
@@ -33,7 +27,7 @@ const VIEW_MODES = [
 const VIEW_CONFIG = {
   tokens:   { dataKey: "tokens",   color: "var(--color-primary-ink)",   formatter: fmtTokens,   label: "Tokens" },
   requests: { dataKey: "requests", color: "var(--color-text-subtle)", formatter: fmtRequests, label: "Requests" },
-  cost:     { dataKey: "cost",     color: "var(--color-primary-ink)",     formatter: fmtCost,     label: "Cost" },
+  cost:     { dataKey: "cost",     color: "var(--color-primary-ink)",     formatter: (n) => fmtCost(n, 4),     label: "Cost" },
 };
 
 export default function UsageChart({ period = "7d", stats }) {
@@ -89,7 +83,7 @@ export default function UsageChart({ period = "7d", stats }) {
             {loading ? "Loading..." : "No usage recorded for this period"}
           </div>
         ) : (
-          <div className="h-48 sm:h-64">
+          <div role="img" aria-label={`${cfg.label.replace(/s$/, "")} usage, ${periodPhrase(period)}`} className="h-48 sm:h-64">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
                 <defs>

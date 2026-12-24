@@ -3,9 +3,8 @@
 import { useState, useEffect, useCallback, useMemo, Fragment } from "react";
 import PropTypes from "prop-types";
 import Card from "@/shared/components/Card";
+import { fmtCost, fmtNumber } from "@/shared/utils/usageFormat";
 
-const fmt = (n) => new Intl.NumberFormat().format(n || 0);
-const fmtCost = (n) => `$${(n || 0).toFixed(2)}`;
 const fmtLatency = (ms) => (!(ms > 0) ? "-" : ms < 1000 ? `${Math.round(ms)}ms` : `${(ms / 1000).toFixed(1)}s`);
 
 function fmtTime(iso) {
@@ -36,16 +35,16 @@ function ValueCells({ item, viewMode, isSummary = false }) {
     return (
       <>
         <td className="px-6 py-3 text-right text-text-muted">
-          {isSummary && item.promptTokens === undefined ? "—" : fmt(item.promptTokens)}
+          {isSummary && item.promptTokens === undefined ? "—" : fmtNumber(item.promptTokens)}
         </td>
         <td className="px-6 py-3 text-right text-text-muted">
-          {item.cachedTokens ? fmt(item.cachedTokens) : "—"}
+          {item.cachedTokens ? fmtNumber(item.cachedTokens) : "—"}
         </td>
         <td className="px-6 py-3 text-right text-text-muted">
-          {isSummary && item.completionTokens === undefined ? "—" : fmt(item.completionTokens)}
+          {isSummary && item.completionTokens === undefined ? "—" : fmtNumber(item.completionTokens)}
         </td>
         <td className="px-6 py-3 text-right font-medium">
-          {fmt(item.totalTokens)}
+          {fmtNumber(item.totalTokens)}
         </td>
       </>
     );
@@ -258,4 +257,4 @@ UsageTable.propTypes = {
 };
 
 // Re-export utilities for use in UsageStats orchestrator
-export { fmt, fmtCost, fmtTime, fmtLatency };
+export { fmtTime, fmtLatency };

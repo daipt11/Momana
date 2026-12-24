@@ -2,10 +2,9 @@
 
 import PropTypes from "prop-types";
 import Link from "next/link";
+import { fmtCost, fmtNumber } from "@/shared/utils/usageFormat";
 
-const fmt = (n) => new Intl.NumberFormat().format(n || 0);
 const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
-const fmtCost = (n) => `$${(n || 0).toFixed(2)}`;
 
 function Sparkline({ values, label }) {
   if (!values || values.length < 2 || values.some((value) => !Number.isFinite(value))) return null;
@@ -37,7 +36,7 @@ export default function OverviewCards({ stats, series }) {
   return (
     <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-5 lg:gap-4">
       {tiles.map(({ label, value, values, recentTrend, cost }, index) => {
-        const exact = cost ? fmtCost(value) : fmt(value);
+        const exact = cost ? fmtCost(value) : fmtNumber(value);
         return (
           <div key={label} className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-3 last:col-span-2 sm:p-4 lg:last:col-span-1">
             <div className="flex flex-wrap items-baseline justify-between gap-x-1 gap-y-0.5">
@@ -52,7 +51,7 @@ export default function OverviewCards({ stats, series }) {
             </div>
             {index === 0 && errors > 0 && (
               <Link href="/dashboard/usage?tab=details" className="text-xs text-danger-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]">
-                {fmt(errors)} {errors === 1 ? "error" : "errors"} in last {fmt(recent.length)} requests
+                {fmtNumber(errors)} {errors === 1 ? "error" : "errors"} in last {fmtNumber(recent.length)} requests
               </Link>
             )}
           </div>

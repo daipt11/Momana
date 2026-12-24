@@ -253,10 +253,10 @@ export default function RequestDetailsTab() {
           <h2 className="font-heading text-xl font-semibold">Request details</h2>
           <span className="text-[13px] text-text-muted tabular-nums">{pagination.totalItems.toLocaleString()} requests</span>
         </div>
-        <div className="overflow-x-auto">
+        <div role="region" aria-label="Request details table" tabIndex={0} className="max-h-[70dvh] overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-ink">
           <table className="w-full min-w-[1000px] text-sm tabular-nums">
-            <thead className="bg-field text-xs uppercase tracking-wide text-text-muted">
-              <tr className="border-b border-border-subtle">
+            <thead className="sticky top-0 z-10 bg-field text-xs uppercase tracking-wide text-text-muted">
+              <tr className="[&>th]:shadow-[inset_0_-1px_0_var(--color-border-subtle)]">
                 <th className="text-left px-3 py-3 font-medium">Timestamp</th>
                 <th className="text-left px-3 py-3 font-medium">Model</th>
                 <th className="text-left px-3 py-3 font-medium">Provider</th>

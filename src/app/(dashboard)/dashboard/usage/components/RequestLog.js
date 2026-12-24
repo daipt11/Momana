@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Card from "@/shared/components/Card";
 import Badge from "@/shared/components/Badge";
+import Toggle from "@/shared/components/Toggle";
 import { getProviderByAlias } from "@/shared/constants/providers";
 import { fmtLatency } from "./UsageTable";
 
@@ -41,18 +42,7 @@ export default function RequestLog({ onViewAll }) {
           {preview && <p className="mt-1 text-sm text-text-muted">Latest gateway requests across all providers and periods</p>}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={autoRefresh}
-            onClick={() => setAutoRefresh(!autoRefresh)}
-            className="flex items-center gap-3 rounded-brand text-[13px] text-text-muted transition-colors hover:text-text-main focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]"
-          >
-            Auto refresh (3s)
-            <span aria-hidden="true" className={`inline-flex h-5 w-9 items-center rounded-full p-0.5 transition-colors ${autoRefresh ? "bg-brand-500" : "bg-surface-3"}`}>
-              <span className={`size-4 rounded-full bg-surface transition-transform motion-reduce:transition-none ${autoRefresh ? "translate-x-4" : ""}`} />
-            </span>
-          </button>
+          <Toggle label="Auto refresh (3s)" checked={autoRefresh} onChange={setAutoRefresh} />
           {preview && (
             <button type="button" onClick={onViewAll} className="rounded-brand px-2 text-sm font-medium text-primary-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)]">
               View all logs

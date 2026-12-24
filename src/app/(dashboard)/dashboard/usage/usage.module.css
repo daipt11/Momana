@@ -23,11 +23,23 @@
   min-height: 32px;
 }
 
+/* The shared Toggle's button is the track: a min-height would stretch it. */
+.content button[role="switch"] {
+  min-height: 0;
+}
+
 @media (max-width: 639px) {
   .content button,
   .content select,
   .content input {
     min-height: 44px;
+  }
+
+  /* Keeps a 44px touch target without stretching the track. */
+  .content button[role="switch"]::after {
+    content: "";
+    position: absolute;
+    inset: -10px 0;
   }
 
   .requestLog thead {

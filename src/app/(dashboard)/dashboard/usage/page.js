@@ -6,16 +6,8 @@ import { CardSkeleton, Select, PageHeader } from "@/shared/components";
 import UsageStats from "@/shared/components/UsageStats";
 import RequestDetailsTab from "./components/RequestDetailsTab";
 import RequestLog from "./components/RequestLog";
+import { PERIODS } from "@/shared/utils/usageFormat";
 import styles from "./usage.module.css";
-
-const PERIODS = [
-  { value: "today", label: "Today" },
-  { value: "24h", label: "24h" },
-  { value: "7d", label: "7D" },
-  { value: "30d", label: "30D" },
-  { value: "60d", label: "60D" },
-  { value: "all", label: "All" },
-];
 
 export default function UsagePage() {
   return (
@@ -58,7 +50,7 @@ function UsageContent() {
             />
           )}
           <nav aria-label="Usage views" className="flex w-full gap-1 rounded-lg border border-border bg-field p-1 sm:w-auto">
-            {[{ value: "overview", label: "Overview" }, { value: "details", label: "Details" }].map((tab) => (
+            {[{ value: "overview", label: "Overview" }, { value: "logs", label: "Logs" }, { value: "details", label: "Details" }].map((tab) => (
               <button
                 key={tab.value}
                 type="button"
@@ -77,8 +69,6 @@ function UsageContent() {
           <Suspense fallback={<CardSkeleton />}>
             <UsageStats
               period={period}
-              setPeriod={setPeriod}
-              hidePeriodSelector
               recentRequests={<RequestLog onViewAll={() => handleTabChange("logs")} />}
             />
           </Suspense>
