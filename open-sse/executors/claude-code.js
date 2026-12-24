@@ -87,7 +87,10 @@ export class ClaudeCodeExecutor extends BaseExecutor {
         clearTimeout(timer);
         signal?.removeEventListener("abort", onAbort);
         if (child) killClaude(child);
-        if (dir) fs.rm(dir, { recursive: true, force: true }, () => {});
+        // Sync, so the prompt is gone from disk even if the process exits right after.
+        try {
+          if (dir) fs.rmSync(dir, { recursive: true, force: true });
+        } catch {}
       };
       const send = (event) => controller.enqueue(encoder.encode(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`));
       const fail = (failure = rateLimit ?? assistantFailure ?? FAILED) => {
