@@ -9,5 +9,6 @@ export default async function SkillDetailPage({ params }) {
   const overview = await getOverview();
   const skill = overview.skills.find((entry) => entry.name === decodeURIComponent(name));
   if (!skill) notFound();
-  return <SkillDetailClient skill={skill} targets={overview.targets} />;
+  // node:sqlite rows have a null prototype, which React cannot pass to a client component.
+  return <SkillDetailClient skill={structuredClone(skill)} targets={structuredClone(overview.targets)} />;
 }

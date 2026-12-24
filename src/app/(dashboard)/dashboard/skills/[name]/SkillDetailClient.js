@@ -130,7 +130,6 @@ export default function SkillDetailClient({ skill, targets = [] }) {
         )}
       </aside>
       <section aria-label="Skill content" className="min-w-0">
-        {skill.description && <p className="mb-4 wrap-anywhere text-sm leading-relaxed text-text-muted">{skill.description}</p>}
         {selection.symlink ? (
           <div className="rounded-xl border border-border bg-surface p-4 text-sm text-text-muted">
             Symlink ({(selection.size ?? 0).toLocaleString()} bytes). Edit the source file to change its contents.
