@@ -5,11 +5,18 @@ import { buildQuickStart } from "@/app/(dashboard)/dashboard/endpoint/quickStart
 
 describe("getExposureBlocker", () => {
   it("blocks exposure until login, password and API key are all in place", () => {
-    const ok = { requireLogin: true, hasPassword: true, requireApiKey: true };
+    const ok = { settingsLoaded: true, requireLogin: true, hasPassword: true, requireApiKey: true };
     expect(getExposureBlocker(ok)).toBeNull();
     expect(getExposureBlocker({ ...ok, requireLogin: false })).toMatch(/login/i);
     expect(getExposureBlocker({ ...ok, hasPassword: false })).toMatch(/password/i);
     expect(getExposureBlocker({ ...ok, requireApiKey: false })).toMatch(/Require API key/);
+  });
+
+  it("blocks until settings were really loaded", () => {
+    const safe = { requireLogin: true, hasPassword: true, requireApiKey: true };
+    expect(getExposureBlocker(safe)).toMatch(/still loading/);
+    expect(getExposureBlocker({ ...safe, settingsLoaded: false })).toMatch(/still loading/);
+    expect(getExposureBlocker({ ...safe, settingsLoaded: false, settingsFailed: true })).toMatch(/could not be loaded/);
   });
 });
 

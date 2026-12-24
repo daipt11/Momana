@@ -13,7 +13,8 @@ export default function QuickStartCard({ url, keys, maskKey, copied, onCopy }) {
   useEffect(() => {
     fetch("/api/combos")
       .then((res) => (res.ok ? res.json() : {}))
-      .then((data) => setModels((data.combos || []).map((combo) => combo.name)))
+      // Media pages keep webSearch/webFetch combos in this list; only LLM ones answer chat.
+      .then((data) => setModels((data.combos || []).filter((c) => !c.kind || c.kind === "llm").map((c) => c.name)))
       .catch(() => {});
   }, []);
 

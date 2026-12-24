@@ -33,6 +33,8 @@ export default function APIPageClient({ machineId }) {
   const [expandedKey, setExpandedKey] = useState(null);
   const [gatewayOnline, setGatewayOnline] = useState(false);
 
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [settingsFailed, setSettingsFailed] = useState(false);
   const [requireApiKey, setRequireApiKey] = useState(false);
   const [requireLogin, setRequireLogin] = useState(true);
   const [hasPassword, setHasPassword] = useState(true);
@@ -95,8 +97,8 @@ export default function APIPageClient({ machineId }) {
   const { copied, copy } = useCopyToClipboard();
 
   // Security gate: block remote exposure while dashboard uses default password or login is off.
-  const isLoginUnsafe = !requireLogin || !hasPassword;
-  const loginBlocker = getExposureBlocker({ requireLogin, hasPassword, requireApiKey: true });
+  const isLoginUnsafe = settingsLoaded && (!requireLogin || !hasPassword);
+  const loginBlocker = getExposureBlocker({ settingsLoaded, requireLogin, hasPassword, requireApiKey: true });
   const announcedDefaultKey = useRef(false);
 
   // Auto-scroll install log
@@ -204,15 +206,18 @@ export default function APIPageClient({ machineId }) {
     try {
       const [settingsData, statusRes] = await Promise.all([
         useSettingsStore.getState().fetchSettings(),
-        fetch("/api/tunnel/status", { cache: "no-store" })
+        fetch("/api/tunnel/status", { cache: "no-store" }).catch(() => null)
       ]);
       if (settingsData) {
         setRequireApiKey(settingsData.requireApiKey || false);
         setRequireLogin(settingsData.requireLogin !== false);
         setHasPassword(settingsData.hasPassword || false);
         setTunnelDashboardAccess(settingsData.tunnelDashboardAccess || false);
+        setSettingsLoaded(true);
+      } else {
+        setSettingsFailed(true);
       }
-      if (statusRes.ok) {
+      if (statusRes?.ok) {
         const data = await statusRes.json();
         setGatewayOnline(true);
         const tEnabled = data.tunnel?.settingsEnabled ?? data.tunnel?.enabled ?? false;
@@ -621,6 +626,12 @@ export default function APIPageClient({ machineId }) {
     setTsStatus(null);
     setTsInstallLog([]);
     const data = await checkTailscaleInstalled();
+    // Settings may have changed during the check.
+    const blocker = currentExposureBlocker();
+    if (blocker) {
+      setTsStatus({ type: "error", message: `Security required: ${blocker}` });
+      return;
+    }
     if (data?.installed && data?.hasCachedPassword) {
       handleConnectTailscale();
     } else {
@@ -628,9 +639,21 @@ export default function APIPageClient({ machineId }) {
     }
   };
 
+  // Reads the store, not render state, so it stays correct after an await.
+  const currentExposureBlocker = () => {
+    const settings = useSettingsStore.getState().settings;
+    return getExposureBlocker({
+      settingsLoaded,
+      settingsFailed,
+      requireLogin: settings?.requireLogin !== false,
+      hasPassword: !!settings?.hasPassword,
+      requireApiKey: !!settings?.requireApiKey,
+    });
+  };
+
   // Every user click that starts Tunnel or Tailscale goes through these two.
   const requestEnableTunnel = () => {
-    const blocker = getExposureBlocker({ requireLogin, hasPassword, requireApiKey });
+    const blocker = currentExposureBlocker();
     if (blocker) {
       setTunnelStatus({ type: "error", message: `Security required: ${blocker}` });
       return;
@@ -640,7 +663,7 @@ export default function APIPageClient({ machineId }) {
   };
 
   const requestEnableTailscale = () => {
-    const blocker = getExposureBlocker({ requireLogin, hasPassword, requireApiKey });
+    const blocker = currentExposureBlocker();
     if (blocker) {
       setTsStatus({ type: "error", message: `Security required: ${blocker}` });
       return;
