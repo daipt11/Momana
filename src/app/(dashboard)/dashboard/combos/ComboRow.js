@@ -446,10 +446,11 @@ export default function ComboEditor({ combo, selected, getCaps, comboByName = {}
                 min={100}
                 step={100}
                 defaultValue={latencyThreshold}
-                onBlur={(event) => {
-                  const ms = Number.parseInt(event.target.value, 10);
-                  if (ms > 0 && ms !== latencyThreshold) onSetStrategy({ latencyThresholdMs: ms });
-                  else event.target.value = latencyThreshold;
+                onBlur={async (event) => {
+                  const input = event.target;
+                  const ms = Number.parseInt(input.value, 10);
+                  const changed = ms > 0 && ms !== latencyThreshold;
+                  if (!changed || !(await onSetStrategy({ latencyThresholdMs: ms }))) input.value = latencyThreshold;
                 }}
                 className={`${fieldLabel} w-40`}
                 inputClassName="h-8 rounded-lg font-mono"

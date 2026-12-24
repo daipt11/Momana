@@ -242,8 +242,11 @@ export default function CombosPage() {
       }
 
       await persistComboStrategies(updated);
+      return true;
     } catch (error) {
       console.log("Error updating combo strategy:", error);
+      useNotificationStore.getState().error("Failed to save combo strategy");
+      return false;
     }
   };
 
@@ -816,7 +819,7 @@ function ComboFormModal({ isOpen, onClose, onSave, activeProviders }) {
     <>
       <Modal
         isOpen={isOpen}
-        onClose={onClose}
+        onClose={() => !saving && onClose()}
         title="Create Combo"
       >
         <div className="flex flex-col gap-3">
@@ -904,7 +907,7 @@ function ComboFormModal({ isOpen, onClose, onSave, activeProviders }) {
 
           {/* Actions */}
           <div className="flex flex-col gap-2 pt-1 sm:flex-row">
-            <Button onClick={onClose} variant="ghost" fullWidth size="sm">
+            <Button onClick={onClose} variant="ghost" fullWidth size="sm" disabled={saving}>
               Cancel
             </Button>
             <Button
