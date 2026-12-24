@@ -457,10 +457,13 @@ Specialized executors:
 - `kiro`
 - `codex`
 - `cursor`
+- `claude-code` (CLI-backed, see below)
 
 Default executor path:
 
 - all other providers (including compatible node providers) use `open-sse/executors/default.js`
+
+CLI-backed executor: `open-sse/executors/claude-code.js` answers a request by running the host's `claude` CLI instead of calling an HTTP API. Momana handles no credential: the CLI uses its own sign-in, and Momana never reads, stores or logs it. Each request is one isolated process (argument array, no shell, its own process group, allowlisted environment, no user settings, slash commands or built-in tools, a private temp dir removed afterwards); client tools are only listed to the CLI through a stub MCP server, so it never runs them. The process group is killed at `message_stop`, on abort or on failure, and at most 4 requests run at once (a fifth gets 429).
 
 ## Format Translation Coverage
 

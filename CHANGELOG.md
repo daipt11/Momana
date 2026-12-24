@@ -1,6 +1,7 @@
 # Unreleased
 
 ## Features
+- **Claude Code (local) provider** (`claude-code`, alias `ccl`): answers requests through the `claude` CLI installed and signed in on the Momana host (2.1.248 or newer), with tools, images, history and reasoning effort; at most 4 requests at once. It is off until you add a connection for it, and is for personal use only — do not serve other people through a Claude subscription
 - **CLI Tools**: each tool's detail page has a "Config directory" field to point Claude Code, Codex, OpenCode, OpenClaw or Hermes at a non-default config dir (stored as `cliToolPaths`, validated as absolute)
 - **CLI Tools**: remove Pi and Grok Build from the dashboard
 - **Skills manager page**: one library, per-agent/project links, install from skills.sh/GitHub, update checks
