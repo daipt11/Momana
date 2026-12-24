@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Card, CardSkeleton, Input, Modal, Toggle, ConfirmModal, PageHeader } from "@/shared/components";
 import { useNotificationStore } from "@/store/notificationStore";
-import { parseProxyList, resolveProxyUrl } from "./proxyLine";
+import { maskProxyUrl, parseProxyList, resolveProxyUrl } from "./proxyLine";
 import RelayDeployModal, { DeploySteps } from "./RelayDeployModal";
 
 const RELAYS = {
@@ -576,7 +576,7 @@ export default function ProxyPoolsPage() {
                     <td className="min-w-32 break-all font-semibold">{pool.name}</td>
                     <td className="text-text-muted"><RelayType type={pool.type} /></td>
                     <td className="min-w-36 max-w-64">
-                      <code title={pool.proxyUrl} className="block max-w-44 truncate rounded-md bg-field px-2 py-1 text-xs text-primary-ink">{pool.proxyUrl}</code>
+                      <code title={maskProxyUrl(pool.proxyUrl)} className="block max-w-44 truncate rounded-md bg-field px-2 py-1 text-xs text-primary-ink">{maskProxyUrl(pool.proxyUrl)}</code>
                       {pool.noProxy ? (
                         <p className="mt-1 break-all text-xs text-text-muted">No proxy: <span className="font-mono">{pool.noProxy}</span></p>
                       ) : null}

@@ -54,3 +54,20 @@ export function resolveProxyUrl(input) {
   if (!parsed) throw new Error("Unsupported format");
   return parsed.proxyUrl;
 }
+
+// What the list may show: never credentials, and never raw text that failed to parse.
+export function maskProxyUrl(value) {
+  const trimmed = (value || "").trim();
+  if (trimmed.includes("://")) {
+    try {
+      const { protocol, host, pathname, search, hash } = new URL(trimmed);
+      // An "@" after the host means an unescaped "/", "?" or "#" split the password.
+      if (host && !`${pathname}${search}${hash}`.includes("@")) {
+        return `${protocol}//${host}${pathname === "/" ? "" : pathname}`;
+      }
+    } catch { /* fall through */ }
+    return "Invalid URL";
+  }
+  const [host, port] = trimmed.split(":");
+  return /^[^\s@/]+$/.test(host) && /^\d{1,5}$/.test(port) ? `${host}:${port}` : "Invalid URL";
+}

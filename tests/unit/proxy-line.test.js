@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseProxyList, resolveProxyUrl } from "@/app/(dashboard)/dashboard/proxy-pools/proxyLine.js";
+import { maskProxyUrl, parseProxyList, resolveProxyUrl } from "@/app/(dashboard)/dashboard/proxy-pools/proxyLine.js";
 
 describe("proxy lines", () => {
   it("reports real line numbers and never echoes credentials", () => {
@@ -18,5 +18,20 @@ describe("proxy lines", () => {
     expect(() => resolveProxyUrl("h:80")).toThrow();
     expect(() => resolveProxyUrl("http://")).toThrow();
     expect(() => resolveProxyUrl("  ")).toThrow();
+  });
+});
+
+describe("maskProxyUrl", () => {
+  it("shows protocol, host, port and path, never credentials", () => {
+    expect(maskProxyUrl("http://user:pw@h:8080")).toBe("http://h:8080");
+    expect(maskProxyUrl("socks5://user:pw@h:1080")).toBe("socks5://h:1080");
+    expect(maskProxyUrl("https://relay.example.com/api/relay?key=s3cret")).toBe("https://relay.example.com/api/relay");
+    expect(maskProxyUrl("h:80:u:pw")).toBe("h:80");
+  });
+
+  it("never echoes what it cannot parse", () => {
+    for (const bad of ["not a url", "user:pw@h:80", "http://h:80:u:pw", "http://user:12/34@h:80", "", undefined]) {
+      expect(maskProxyUrl(bad)).toBe("Invalid URL");
+    }
   });
 });
