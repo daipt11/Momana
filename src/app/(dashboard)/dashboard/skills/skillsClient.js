@@ -1,7 +1,13 @@
+import { Badge } from "@/shared/components";
+
 const SKILLS_API = "/api/skills";
 
 export function skillEndpoint(name) {
   return "/" + encodeURIComponent(name);
+}
+
+export function skillPage(name) {
+  return "/dashboard/skills/" + encodeURIComponent(name);
 }
 
 export async function requestSkills(endpoint = "", { method = "GET", body, signal } = {}) {
@@ -16,6 +22,15 @@ export async function requestSkills(endpoint = "", { method = "GET", body, signa
     throw Object.assign(new Error(data?.error || `Skills request failed (${response.status})`), { code: data?.code });
   }
   return data;
+}
+
+export function AgentBadge({ skill }) {
+  const github = skill.source?.sourceType === "github";
+  return (
+    <Badge variant={github ? "neutral" : "success"} className={`shrink-0 rounded-sm! ${github ? "bg-surface-3!" : ""}`}>
+      {github ? "GitHub" : "Local"}
+    </Badge>
+  );
 }
 
 export function findTargetPreset(presets, target) {

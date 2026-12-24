@@ -88,6 +88,9 @@ export default function DiscoverTab({ skills, busy, run, refresh }) {
   const isInstalled = (skill) => skills ? skills.some(({ source }) =>
     source?.sourceType === "github" && source.repo?.toLowerCase() === repoResultName.toLowerCase() && source.skillPath === skill.skillPath
   ) : skill.installed;
+  // Search hits only carry skills.sh's id (the skill folder name), so match on repo + name.
+  const searchInstalled = (item) => skills?.some((skill) => skill.name === (item.skillId || item.name) &&
+    skill.source?.sourceType === "github" && skill.source.repo?.toLowerCase() === item.repo?.toLowerCase()) ?? false;
 
   return (
     <section aria-label="Discover" className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
@@ -107,11 +110,15 @@ export default function DiscoverTab({ skills, busy, run, refresh }) {
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 text-right">
                   {typeof item.installs === "number" && <span className="text-xs tabular-nums text-text-muted">{numberFormat.format(item.installs)} installs</span>}
-                  <div>
-                    <Button type="button" size="sm" variant="secondary" disabled={disabled || !item.installable}
-                      loading={busy === item.id} aria-label={`Install ${item.name}`} onClick={() => resolveSearch(item)}>Install</Button>
-                    {!item.installable && <p className="mt-1 text-xs text-text-muted">Not on GitHub</p>}
-                  </div>
+                  {searchInstalled(item) ? (
+                    <Badge variant="success">Installed</Badge>
+                  ) : (
+                    <>
+                      <Button type="button" size="sm" variant="secondary" disabled={disabled || !item.installable}
+                        loading={busy === item.id} aria-label={`Install ${item.name}`} onClick={() => resolveSearch(item)}>Install</Button>
+                      {!item.installable && <p className="mt-1 text-xs text-text-muted">Not on GitHub</p>}
+                    </>
+                  )}
                 </div>
               </li>
             ))}

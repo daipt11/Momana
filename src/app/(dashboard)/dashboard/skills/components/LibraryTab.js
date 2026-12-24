@@ -1,24 +1,13 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { Badge, Button, Card, ConfirmModal, Input, SegmentedControl } from "@/shared/components";
+import Link from "next/link";
+import { Badge, Button, Card, Input, SegmentedControl } from "@/shared/components";
 import {
-  AGENT_GLOBAL_HINT, AGENT_LIBRARY_WARNING, agentReadsLibrary, findTargetPreset,
-  LOCK_WARNING, requestSkills, skillEndpoint, sortTargetsGlobalFirst,
+  AGENT_GLOBAL_HINT, AGENT_LIBRARY_WARNING, AgentBadge, agentReadsLibrary, findTargetPreset,
+  requestSkills, skillPage, sortTargetsGlobalFirst,
 } from "../skillsClient";
-import SkillEditorDrawer from "./SkillEditorDrawer";
-import SkillPreview, { SourceBadge } from "./SkillPreview";
 import SkillsForm from "./SkillsForm";
-
-const STATUS = {
-  "up-to-date": ["Up to date", "success"],
-  "update-available": ["Update available", "warning"],
-  modified: ["Modified", "warning"],
-  "modified+update-available": ["Modified + update available", "warning"],
-  "source-missing": ["Source missing", "error"],
-  untracked: ["Untracked", "neutral"],
-  unknown: ["Not checked", "neutral"],
-};
 
 const IMPORT_MODES = [
   { value: "upload", label: "Upload folder" },
@@ -32,24 +21,22 @@ const MATRIX_LEGEND = [
   ["Conflict", "bg-danger"],
 ];
 
-function LibraryForm({ mode, skill, busy, run, onClose, onEdit }) {
+function LibraryForm({ mode, busy, run, onClose }) {
   const folderId = useId();
-  const [name, setName] = useState(skill?.name ?? "");
+  const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [fromPath, setFromPath] = useState("");
   const [upload, setUpload] = useState([]);
   const [importMode, setImportMode] = useState("upload");
   const importing = mode === "import";
-  const renaming = mode === "rename";
   const uploading = importing && importMode === "upload";
   const inferredName = uploading ? upload[0]?.webkitRelativePath.split("/")[0] : "";
-  const title = importing ? "Import a skill" : renaming ? "Rename skill" : "New skill";
-  const submitText = importing ? "Import skill" : renaming ? "Rename" : "Create skill";
+  const title = importing ? "Import a skill" : "New skill";
+  const submitText = importing ? "Import skill" : "Create skill";
 
   async function submit() {
     const trimmedName = name.trim();
     const result = await run(mode, () => {
-      if (renaming) return requestSkills(skillEndpoint(skill.name), { method: "PATCH", body: { to: trimmedName } });
       if (!importing) return requestSkills("", { method: "POST", body: { name: trimmedName, description } });
       if (!uploading) return requestSkills("/import", { method: "POST", body: { fromPath: fromPath.trim(), name: trimmedName || undefined } });
       const body = new FormData();
@@ -59,11 +46,8 @@ function LibraryForm({ mode, skill, busy, run, onClose, onEdit }) {
         body.append("relativePath", file.webkitRelativePath.slice(file.webkitRelativePath.indexOf("/") + 1));
       }
       return requestSkills("/import", { method: "POST", body });
-    }, { success: importing ? "Skill imported" : renaming ? "Skill renamed" : "Skill created" });
-    if (result) {
-      onClose();
-      if (mode === "new") onEdit(result.name);
-    }
+    }, { success: importing ? "Skill imported" : "Skill created" });
+    if (result) onClose();
   }
 
   return (
@@ -90,19 +74,15 @@ function LibraryForm({ mode, skill, busy, run, onClose, onEdit }) {
         placeholder={inferredName || "my-skill"} maxLength={64} required={!importing}
         onChange={(event) => setName(event.target.value)} />
       {mode === "new" && <Input label="Description (optional)" value={description} onChange={(event) => setDescription(event.target.value)} />}
-      {renaming && skill.lockTracked && <p className="text-sm text-warning">{LOCK_WARNING}</p>}
     </SkillsForm>
   );
 }
 
 export default function LibraryTab({ overview, presets, busy, run, dialog, setDialog, onViewTargets, onAdopt }) {
-  const [editor, setEditor] = useState("");
-  const [selectedName, setSelectedName] = useState("");
   const firstRepair = useRef(null);
   const disabled = Boolean(busy);
   const skills = overview?.skills ?? [];
   const targets = sortTargetsGlobalFirst(overview?.targets ?? []);
-  const activeSkill = skills.find(({ name }) => name === selectedName) ?? skills[0];
   const brokenCount = targets.reduce((count, target) => count + target.broken.length, 0);
   const onlyBrokenTarget = brokenCount === 1 && targets.find(({ broken }) => broken.length > 0);
   const repairableSkill = skills.find((skill) => targets.some(({ id }) => skill.links[id] === "broken"));
@@ -114,28 +94,11 @@ export default function LibraryTab({ overview, presets, busy, run, dialog, setDi
   });
   const unmanagedSkills = targets.reduce((count, target) => count + target.unmanaged.filter(({ hasSkill }) => hasSkill).length, 0);
   const otherEntries = targets.some((target) => target.unmanaged.length > 0);
-  const selected = dialog?.skill;
-  const updating = dialog?.mode === "update";
-  const forceUpdate = selected?.status === "modified+update-available";
 
   function toggle(target, skill, on) {
     return run("link", () => requestSkills("/link", { method: "POST", body: { targetId: target.id, name: skill.name, on } }),
       { success: on ? "Skill linked" : "Skill unlinked" });
   }
-
-  async function confirmSkill() {
-    const endpoint = skillEndpoint(selected.name);
-    const result = await run(dialog.mode, () => updating
-      ? requestSkills(endpoint + "/update", { method: "POST", body: { force: forceUpdate } })
-      : requestSkills(endpoint, { method: "DELETE" }),
-    { success: updating ? "Skill updated" : "Skill moved to backups" });
-    if (result) setDialog(null);
-  }
-
-  const linkedTargets = selected
-    ? targets.filter(({ id }) => ["linked", "broken"].includes(selected.links[id]))
-    : [];
-  const [status, statusVariant] = STATUS[activeSkill?.status] ?? STATUS.unknown;
 
   return (
     <section aria-label="Library" className="flex min-w-0 flex-col gap-6">
@@ -167,7 +130,7 @@ export default function LibraryTab({ overview, presets, busy, run, dialog, setDi
           <Button type="button" variant="secondary" size="sm" iconRight="arrow_forward" disabled={disabled} onClick={onViewTargets}>View targets</Button>
         </div>
       )}
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_min(32%,20rem)]">
+      <div className="grid min-w-0 items-start gap-4">
         <Card padding="none" className="min-w-0 p-4 xl:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -206,14 +169,12 @@ export default function LibraryTab({ overview, presets, busy, run, dialog, setDi
                   </td></tr>
                 )}
                 {skills.map((skill) => (
-                  <tr key={skill.name} className={skill === activeSkill ? "bg-primary/10" : "group even:bg-bg/50 hover:bg-surface-2"}>
-                    <th scope="row" className={`sticky left-0 z-10 bg-surface px-2 py-3 text-left font-medium ${skill === activeSkill
-                      ? "bg-linear-to-r from-primary/10 to-primary/10" : "group-even:bg-bg group-hover:bg-surface-2"}`}>
-                      <button type="button" aria-pressed={skill === activeSkill} title={skill.name}
-                        className={`cursor-pointer rounded-sm text-left wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-primary ${skill === activeSkill ? "text-primary-ink" : ""}`}
-                        onClick={() => setSelectedName(skill.name)}>{skill.displayName}</button>
+                  <tr key={skill.name} className="group even:bg-bg/50 hover:bg-surface-2">
+                    <th scope="row" className="sticky left-0 z-10 bg-surface px-2 py-3 text-left font-medium group-even:bg-bg group-hover:bg-surface-2">
+                      <Link href={skillPage(skill.name)} title={skill.name}
+                        className="rounded-sm text-left wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-primary">{skill.displayName}</Link>
                       <span className="mt-1 flex flex-wrap gap-1">
-                        <SourceBadge skill={skill} />
+                        <AgentBadge skill={skill} />
                         {skill.status.endsWith("update-available") && (
                           <Badge variant="warning" className="rounded-sm!">Update available</Badge>
                         )}
@@ -281,51 +242,10 @@ export default function LibraryTab({ overview, presets, busy, run, dialog, setDi
             </p>
           )}
         </Card>
-
-        <SkillPreview key={activeSkill?.name} skill={activeSkill} revision={overview} disabled={disabled}
-          onEdit={() => setEditor(activeSkill.name)}>
-          {activeSkill && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-              <p className="w-full wrap-anywhere text-xs text-text-muted">
-                Linked targets: {targets.filter(({ id }) => activeSkill.links[id] === "linked").map(({ name }) => name).join(", ") || "None"}
-              </p>
-              <div className="min-w-0">
-                {activeSkill.source?.repo && <p className="mb-1 wrap-anywhere font-mono text-xs text-text-muted">{activeSkill.source.repo}</p>}
-                <Badge variant={statusVariant} className="h-auto! rounded-sm! py-0.5">{status}</Badge>
-              </div>
-              <div className="flex flex-wrap">
-                <Button type="button" size="sm" variant="ghost" icon="drive_file_rename_outline" title="Rename" aria-label={`Rename ${activeSkill.name}`}
-                  disabled={disabled} onClick={() => setDialog({ mode: "rename", skill: activeSkill })} />
-                {activeSkill.status.endsWith("update-available") && (
-                  <Button type="button" size="sm" variant="ghost" icon="update" title="Update" aria-label={`Update ${activeSkill.name}`}
-                    disabled={disabled} onClick={() => setDialog({ mode: "update", skill: activeSkill })} />
-                )}
-                <Button type="button" size="sm" variant="ghost" icon="delete" title="Delete" aria-label={`Delete ${activeSkill.name}`}
-                  disabled={disabled} onClick={() => setDialog({ mode: "delete", skill: activeSkill })} />
-              </div>
-            </div>
-          )}
-        </SkillPreview>
       </div>
-      {dialog && ["new", "import", "rename"].includes(dialog.mode) && (
-        <LibraryForm {...dialog} busy={busy} run={run} onClose={() => setDialog(null)} onEdit={setEditor} />
+      {dialog && ["new", "import"].includes(dialog.mode) && (
+        <LibraryForm {...dialog} busy={busy} run={run} onClose={() => setDialog(null)} />
       )}
-      {selected && ["update", "delete"].includes(dialog.mode) && (
-        <ConfirmModal isOpen title={updating ? `Update ${selected.name}?` : `Delete ${selected.name}?`}
-          onClose={() => { if (!busy) setDialog(null); }} onConfirm={confirmSkill}
-          confirmText={updating ? "Update skill" : "Delete skill"} loading={busy === dialog.mode}
-          message={
-            <>
-              <span className="block">{updating
-                ? forceUpdate ? "This skill has local edits. Updating replaces the current folder and saves it to backups." : "The current version will be moved to backups before updating."
-                : "The skill folder will be moved to backups."}</span>
-              {!updating && <span className="mt-3 block break-words">{linkedTargets.length
-                ? `Links will be removed from ${linkedTargets.map(({ name }) => name).join(", ")}.` : "This skill has no target links to remove."}</span>}
-              {selected.lockTracked && <span className="mt-3 block text-warning">{LOCK_WARNING}</span>}
-            </>
-          } />
-      )}
-      {editor && <SkillEditorDrawer name={editor} busy={busy} run={run} onClose={() => setEditor("")} />}
     </section>
   );
 }
