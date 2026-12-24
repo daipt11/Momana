@@ -283,8 +283,8 @@ export default function ComboEditor({ combo, selected, getCaps, comboByName = {}
         if (editing && event.key === "Escape") { event.preventDefault(); cancelEdit(); }
       }}>
         <fieldset disabled={busy} className="grid min-w-0 items-start gap-4 sm:grid-cols-2">
-          <Input label="Name" ref={nameInputRef} value={fields.displayName} onChange={(event) => editField("displayName", event.target.value)} placeholder={combo.name} className={fieldLabel} inputClassName="h-10 rounded-lg font-mono" />
-          <Input label="Alias" required value={fields.name} onChange={(event) => editField("name", event.target.value)} error={aliasError} className={fieldLabel} inputClassName="h-10 rounded-lg font-mono" />
+          <Input label="Display name" ref={nameInputRef} value={fields.displayName} onChange={(event) => editField("displayName", event.target.value)} placeholder={combo.name} className={fieldLabel} inputClassName="h-10 rounded-lg font-mono" />
+          <Input label="Alias" hint="Model name clients send" required value={fields.name} onChange={(event) => editField("name", event.target.value)} error={aliasError} className={fieldLabel} inputClassName="h-10 rounded-lg font-mono" />
           <label className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
             <span className={sectionLabel}>Notes</span>
             <textarea

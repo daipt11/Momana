@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -10,7 +10,8 @@ import { useModelCaps } from "@/shared/hooks/useModelCaps";
 
 import { InlineModelSelect } from "@/shared/components/ModelSelectModal";
 import ComboEditor, { ComboCard } from "./ComboRow";
-import { validateComboAlias } from "./comboRowHelpers";
+import { createCombo, deleteCombo, validateComboAlias } from "./comboRowHelpers";
+import { useNotificationStore } from "@/store/notificationStore";
 
 // Capacity adapter: global fallback pools of models per input-modality capability.
 // A request needing a capability the target model/combo lacks switches straight
@@ -49,6 +50,8 @@ export default function CombosPage() {
   const [combos, setCombos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [deleteCount, setDeleteCount] = useState(0);
+  const filterInputRef = useRef(null);
   const [activeProviders, setActiveProviders] = useState([]);
   const [comboStrategies, setComboStrategies] = useState({});
   const [capacityAdapter, setCapacityAdapter] = useState(EMPTY_CAPACITY_ADAPTER);
@@ -98,6 +101,11 @@ export default function CombosPage() {
       })
     : combos;
 
+  // An effect, so it runs after the closing dialog has given focus back to its opener.
+  useEffect(() => {
+    if (deleteCount) filterInputRef.current?.focus();
+  }, [deleteCount]);
+
   const fetchData = async () => {
     try {
       const [combosRes, providersRes, settingsRes] = await Promise.all([
@@ -141,22 +149,10 @@ export default function CombosPage() {
   };
 
   const handleCreate = async (data) => {
-    try {
-      const res = await fetch("/api/combos", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      if (res.ok) {
-        await fetchData();
-        setShowCreateModal(false);
-      } else {
-        const err = await res.json();
-        alert(err.error || "Failed to create combo");
-      }
-    } catch (error) {
-      console.log("Error creating combo:", error);
-    }
+    const error = await createCombo(data);
+    if (error) return error;
+    await fetchData();
+    setShowCreateModal(false);
   };
 
   const handleUpdate = async (id, data) => {
@@ -198,11 +194,12 @@ export default function CombosPage() {
   };
 
   const persistComboStrategies = async (updated) => {
-    await fetch("/api/settings", {
+    const res = await fetch("/api/settings", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ comboStrategies: updated }),
     });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     setComboStrategies(updated);
   };
 
@@ -213,17 +210,18 @@ export default function CombosPage() {
       message: combo ? `Delete combo "${combo.name}"?` : "Delete this combo?",
       onConfirm: async () => {
         setConfirmState((prev) => prev ? { ...prev, loading: true } : null);
+        const notify = useNotificationStore.getState();
         try {
-          const res = await fetch(`/api/combos/${id}`, { method: "DELETE" });
-          if (res.ok) {
-            if (combo?.name) {
-              await persistComboStrategies(pruneStrategiesForNames([combo.name]));
-            }
-            setCombos((prev) => prev.filter((c) => c.id !== id));
-          }
+          const pruned = await deleteCombo(id, async () => {
+            if (combo?.name) await persistComboStrategies(pruneStrategiesForNames([combo.name]));
+          });
+          if (!pruned) notify.warning("Combo deleted, but its routing strategy could not be removed");
+          setCombos((prev) => prev.filter((c) => c.id !== id));
           setConfirmState(null);
+          setDeleteCount((count) => count + 1);
         } catch (error) {
           console.log("Error deleting combo:", error);
+          notify.error("Failed to delete combo");
           setConfirmState((prev) => prev ? { ...prev, loading: false } : null);
         }
       }
@@ -289,6 +287,7 @@ export default function CombosPage() {
                 search
               </span>
               <input
+                ref={filterInputRef}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -726,6 +725,7 @@ function ComboFormModal({ isOpen, onClose, onSave, activeProviders }) {
   const [showModelSelect, setShowModelSelect] = useState(false);
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState("");
+  const [submitError, setSubmitError] = useState("");
   const [modelAliases, setModelAliases] = useState({});
 
   const sensors = useSensors(
@@ -806,7 +806,9 @@ function ComboFormModal({ isOpen, onClose, onSave, activeProviders }) {
   const handleSave = async () => {
     if (!validateName(name)) return;
     setSaving(true);
-    await onSave({ name: name.trim(), models, displayName: displayName.trim(), notes });
+    setSubmitError("");
+    const error = await onSave({ name: name.trim(), models, displayName: displayName.trim(), notes });
+    if (error) setSubmitError(error);
     setSaving(false);
   };
 
@@ -822,6 +824,7 @@ function ComboFormModal({ isOpen, onClose, onSave, activeProviders }) {
           <div>
             <Input
               label="Alias"
+              hint="Model name clients send"
               value={name}
               onChange={handleNameChange}
               placeholder="my-combo"
@@ -832,7 +835,7 @@ function ComboFormModal({ isOpen, onClose, onSave, activeProviders }) {
             </p>
           </div>
 
-          <Input label="Name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="Optional display name" />
+          <Input label="Display name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="Optional display name" />
           <label className="text-sm font-medium">Notes
             <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} placeholder="Optional notes" className="mt-1 w-full rounded-lg border border-border bg-surface p-2 text-sm" />
           </label>
@@ -896,6 +899,8 @@ function ComboFormModal({ isOpen, onClose, onSave, activeProviders }) {
               />
             )}
           </div>
+
+          {submitError && <p role="alert" className="text-xs text-danger-ink">{submitError}</p>}
 
           {/* Actions */}
           <div className="flex flex-col gap-2 pt-1 sm:flex-row">
