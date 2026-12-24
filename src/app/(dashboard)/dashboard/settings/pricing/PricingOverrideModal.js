@@ -57,7 +57,7 @@ export default function PricingOverrideModal({ row, overrides, providerName, onC
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (saving) return;
-    const name = model.trim();
+    const name = row ? row.model : model.trim();
     const parsed = parseDraft(draft);
     const nextErrors = { ...parsed.errors };
     if (!provider) nextErrors.provider = "Required";

@@ -83,7 +83,7 @@ export default function UsageChart({ period = "7d", stats }) {
             {loading ? "Loading..." : "No usage recorded for this period"}
           </div>
         ) : (
-          <div role="img" aria-label={`${cfg.label.replace(/s$/, "")} usage, ${periodPhrase(period)}`} className="h-48 sm:h-64">
+          <div role="group" aria-label={`${cfg.label.replace(/s$/, "")} usage, ${periodPhrase(period)}`} className="h-48 sm:h-64">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
                 <defs>

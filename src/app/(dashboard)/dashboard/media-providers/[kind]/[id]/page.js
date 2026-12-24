@@ -235,7 +235,7 @@ export default function MediaProviderDetailPage() {
       )}
       <ConfirmModal
         isOpen={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
+        onClose={() => !deleting && setConfirmDelete(false)}
         onConfirm={handleDeleteCustom}
         title="Delete Custom Embedding node"
         message="Delete this Custom Embedding node?"

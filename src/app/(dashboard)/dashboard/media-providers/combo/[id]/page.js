@@ -425,7 +425,7 @@ export default function ComboDetailPage() {
 
       <ConfirmModal
         isOpen={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
+        onClose={() => !deleting && setConfirmDelete(false)}
         onConfirm={handleDelete}
         title="Delete combo"
         message={`Delete combo "${combo.name}"?`}

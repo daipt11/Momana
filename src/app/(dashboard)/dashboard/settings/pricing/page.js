@@ -59,12 +59,19 @@ export default function PricingPage() {
     setRemoving(false);
   };
 
-  const confirmRemove = ({ provider, model }) => setConfirmState({
-    title: "Remove override",
-    message: `Remove the override for ${model} (${providerName(provider)})?`,
-    confirmText: "Remove",
-    onConfirm: () => remove(`?${new URLSearchParams({ provider, model })}`),
-  });
+  const confirmRemove = ({ provider, model }) => {
+    // The API reads an empty model or provider as a wider reset.
+    if (!provider || !model) {
+      notify.error("This override has no provider or model name, so it cannot be removed on its own");
+      return;
+    }
+    setConfirmState({
+      title: "Remove override",
+      message: `Remove the override for ${model} (${providerName(provider)})?`,
+      confirmText: "Remove",
+      onConfirm: () => remove(`?${new URLSearchParams({ provider, model })}`),
+    });
+  };
 
   const confirmRemoveAll = () => setConfirmState({
     title: "Remove all overrides",
@@ -128,8 +135,8 @@ export default function PricingPage() {
                     ))}
                     <td>
                       <div className="flex justify-end gap-1">
-                        <Button size="sm" variant="ghost" icon="edit" aria-label={`Edit ${row.model}`} onClick={() => setEditing({ row })}>Edit</Button>
-                        <Button size="sm" variant="ghost" icon="delete" aria-label={`Remove ${row.model}`} onClick={() => confirmRemove(row)}>Remove</Button>
+                        <Button size="sm" variant="ghost" icon="edit" aria-label={`Edit ${row.model} (${providerName(row.provider)})`} onClick={() => setEditing({ row })}>Edit</Button>
+                        <Button size="sm" variant="ghost" icon="delete" aria-label={`Remove ${row.model} (${providerName(row.provider)})`} onClick={() => confirmRemove(row)}>Remove</Button>
                       </div>
                     </td>
                   </tr>
