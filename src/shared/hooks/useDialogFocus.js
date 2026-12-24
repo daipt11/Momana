@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 // Shared so nested dialogs that unmount in one commit cannot leave the page locked.
-let openDialogs = 0;
+const openDialogs = [];
 let overflowBeforeDialogs = "";
 
 function getFocusableElements(dialog) {
@@ -17,19 +17,29 @@ function getFocusableElements(dialog) {
 export function useDialogFocus(isOpen, onClose) {
   const dialogRef = useRef(null);
   const openerRef = useRef(null);
+  const keyDownRef = useRef(null);
 
   useEffect(() => {
     if (!isOpen) return;
     const opener = openerRef.current || document.activeElement;
     openerRef.current = opener;
-    if (openDialogs++ === 0) overflowBeforeDialogs = document.body.style.overflow;
+    if (openDialogs.length === 0) overflowBeforeDialogs = document.body.style.overflow;
     const dialog = dialogRef.current;
+    openDialogs.push(dialog);
+    // Focus drops to body when the focused control is disabled or removed, out of reach of the panel's onKeyDown.
+    // Capture phase, so page-level Escape listeners added earlier already see the event as handled.
+    const handleBodyKeyDown = (event) => {
+      if (event.target === document.body && openDialogs.at(-1) === dialog) keyDownRef.current(event);
+    };
+    document.addEventListener("keydown", handleBodyKeyDown, true);
     document.body.style.overflow = "hidden";
     if (!dialog.contains(document.activeElement)) {
       (getFocusableElements(dialog)[0] || dialog).focus();
     }
     return () => {
-      if (--openDialogs === 0) document.body.style.overflow = overflowBeforeDialogs;
+      document.removeEventListener("keydown", handleBodyKeyDown, true);
+      openDialogs.splice(openDialogs.indexOf(dialog), 1);
+      if (openDialogs.length === 0) document.body.style.overflow = overflowBeforeDialogs;
       openerRef.current = null;
       if (opener?.isConnected) opener.focus();
     };
@@ -50,15 +60,19 @@ export function useDialogFocus(isOpen, onClose) {
       if (!first) {
         event.preventDefault();
         dialog.focus();
-      } else if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+      } else if (event.shiftKey && [first, dialog, document.body].includes(document.activeElement)) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || document.activeElement === dialog)) {
+      } else if (!event.shiftKey && [last, dialog, document.body].includes(document.activeElement)) {
         event.preventDefault();
         first.focus();
       }
     }
   };
+
+  useEffect(() => {
+    keyDownRef.current = handleKeyDown;
+  });
 
   const handleFocusCapture = (event) => {
     // React autofocus runs before effects, so retain the element it came from.
