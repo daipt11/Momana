@@ -23,6 +23,7 @@ import TopupModal from "./TopupModal";
 import EditCompatibleNodeModal from "./EditCompatibleNodeModal";
 
 import CustomConfigCard from "./CustomConfigCard";
+import { markProviderViewed } from "../recentProviders";
 
 const ONE_BY_ONE_DELAY_MS = 1000;
 
@@ -243,6 +244,8 @@ export default function ProviderDetailPage() {
       console.log("Error fetching custom models:", error);
     }
   }, []);
+
+  useEffect(() => markProviderViewed(providerId), [providerId]);
 
   // Fetch free models from Kilo API for kilocode provider
   useEffect(() => {

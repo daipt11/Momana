@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import PropTypes from "prop-types";
 import {
   Card,
@@ -11,24 +12,19 @@ import {
   Button,
   Toggle,
 } from "@/shared/components";
+import ProviderIcon from "@/shared/components/ProviderIcon";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
-import { AI_PROVIDERS, FREE_PROVIDERS, MEDIA_PROVIDER_KINDS, isCustomEmbeddingProvider } from "@/shared/constants/providers";
+import { AI_PROVIDERS, MEDIA_PROVIDER_KINDS, isCustomEmbeddingProvider } from "@/shared/constants/providers";
 import { getAddedModelIds } from "./addedModelCount";
 import { getAddedProviders, getMediaHref, getServiceKinds } from "./addedProviders";
+import { getLastViewed, markProviderViewed, sortByRecent } from "./recentProviders";
 import { getErrorCode, getRelativeTime } from "@/shared/utils";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useHeaderSearchStore } from "@/store/headerSearchStore";
 import AddProviderModal from "./components/AddProviderModal";
-import ProviderSummaryCard, { getProviderAuthModes, PROVIDER_AUTH_LABELS } from "./components/ProviderSummaryCard";
+import { getProviderAuthModes, PROVIDER_AUTH_LABELS } from "./components/ProviderSummaryCard";
 
 const SERVICE_KINDS = [{ id: "llm", label: "Chat" }, ...MEDIA_PROVIDER_KINDS];
-const FILTERS = [
-  ["all", "All"],
-  ["oauth", PROVIDER_AUTH_LABELS.oauth],
-  ["apikey", PROVIDER_AUTH_LABELS.apikey],
-  ["free", "Free"],
-  ["errors", "Errors"],
-];
 
 function getStatusDisplay(connected, error, errorCode, allDisabled, noAuth) {
   if (allDisabled) {
@@ -118,11 +114,11 @@ export default function ProvidersPage() {
   const [connections, setConnections] = useState([]);
   const [providerNodes, setProviderNodes] = useState([]);
   const [modelData, setModelData] = useState({});
+  const [lastViewed, setLastViewed] = useState({});
   const [loading, setLoading] = useState(true);
   const [showAddProvider, setShowAddProvider] = useState(false);
   const [testingMode, setTestingMode] = useState(null);
   const [testResults, setTestResults] = useState(null);
-  const [filter, setFilter] = useState("all");
   const notify = useNotificationStore();
   const searchQuery = useHeaderSearchStore((s) => s.query);
   const setSearchQuery = useHeaderSearchStore((s) => s.setQuery);
@@ -144,6 +140,7 @@ export default function ProvidersPage() {
           fetch("/api/models/alias", { cache: "no-store" }),
           fetch("/api/models/disabled", { cache: "no-store" }),
         ]);
+        setLastViewed(getLastViewed());
         const connectionsData = await connectionsRes.json();
         const nodesData = await nodesRes.json();
         if (connectionsRes.ok)
@@ -222,6 +219,7 @@ export default function ProvidersPage() {
   };
 
   const handleToggleProvider = async (providerId, newActive) => {
+    markProviderViewed(providerId);
     const matches = (c) => c.provider === providerId;
     const providerConns = connections.filter(matches);
     setConnections((prev) =>
@@ -265,7 +263,7 @@ export default function ProvidersPage() {
 
   const addedProviders = getAddedProviders(AI_PROVIDERS, connections, providerNodes);
   const query = searchQuery.trim().toLowerCase();
-  const providerEntries = addedProviders.map((provider) => {
+  const providerEntries = sortByRecent(addedProviders, connections, lastViewed).map(({ provider, recentAt, wasViewed }) => {
     const kinds = provider.type === "custom-embedding" || isCustomEmbeddingProvider(provider.id)
       ? ["embedding"]
       : getServiceKinds(provider);
@@ -274,16 +272,10 @@ export default function ProvidersPage() {
       label,
       href: id === "llm" ? `/dashboard/providers/${provider.id}` : getMediaHref(id, provider.id),
     }));
-    return { provider, services, stats: getProviderStats(provider.id, services) };
+    return { provider, services, recentAt, wasViewed, stats: getProviderStats(provider.id, services) };
   });
-  const visibleProviders = providerEntries.filter(({ provider, stats }) => {
-    if (query && ![provider.name, provider.id, provider.alias, provider.prefix]
-      .some((value) => value?.toLowerCase().includes(query))) return false;
-    if (filter === "all") return true;
-    if (filter === "errors") return stats.error > 0 && !stats.allDisabled;
-    if (filter === "free") return !!(FREE_PROVIDERS[provider.id] || provider.hasFree);
-    return getProviderAuthModes(provider).includes(filter);
-  });
+  const visibleProviders = providerEntries.filter(({ provider }) => !query ||
+    [provider.name, provider.id, provider.alias, provider.prefix].some((value) => value?.toLowerCase().includes(query)));
 
   const allStats = visibleProviders.map(({ stats }) => stats);
   const totalAccounts = allStats.reduce((sum, s) => sum + s.total, 0);
@@ -319,34 +311,16 @@ export default function ProvidersPage() {
         }
       />
       <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <Input
-            type="search"
-            icon="search"
-            aria-label="Search providers"
-            placeholder="Search providers"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            className="w-full sm:w-72"
-            inputClassName="h-9 rounded-lg"
-          />
-          <div role="group" aria-label="Filter providers" className="flex flex-wrap items-center gap-2">
-            {FILTERS.map(([value, label]) => (
-              <Button
-                key={value}
-                type="button"
-                size="sm"
-                variant={filter === value ? "primary" : "secondary"}
-                className="rounded-full"
-                aria-pressed={filter === value}
-                onClick={() => setFilter(value)}
-              >
-                {value === "errors" && <span aria-hidden="true" className="size-1.5 rounded-full bg-danger" />}
-                {label}
-              </Button>
-            ))}
-          </div>
-        </div>
+        <Input
+          type="search"
+          icon="search"
+          aria-label="Search providers"
+          placeholder="Search providers"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          className="w-full sm:w-72"
+          inputClassName="h-9 rounded-lg"
+        />
         <div role="status" className="-mt-3 flex flex-wrap items-center gap-2 font-mono text-xs text-text-muted">
           <span className="font-medium text-text-main tabular-nums">
             {visibleProviders.length} provider{visibleProviders.length === 1 ? "" : "s"}
@@ -379,21 +353,23 @@ export default function ProvidersPage() {
           </div>
         ) : visibleProviders.length === 0 ? (
           <div className="rounded-xl border border-border bg-surface p-8 text-center">
-            <p className="text-sm text-text-muted">No providers match your search and filters.</p>
+            <p className="text-sm text-text-muted">No providers match your search.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {visibleProviders.map(({ provider, services, stats }) => (
-              <ProviderCard
+          <ul aria-label="Providers, most recently viewed or edited first" className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+            {visibleProviders.map(({ provider, services, recentAt, wasViewed, stats }) => (
+              <ProviderRow
                 key={provider.id}
                 providerId={provider.id}
                 provider={provider}
                 services={services}
                 stats={stats}
+                recentAt={recentAt}
+                wasViewed={wasViewed}
                 onToggle={active => handleToggleProvider(provider.id, active)}
               />
             ))}
-          </div>
+          </ul>
         )}
         {testResults && (
           <Card padding="none" className="min-w-0">
@@ -419,45 +395,91 @@ export default function ProvidersPage() {
   );
 }
 
-function ProviderCard({ providerId, provider, services, stats, onToggle }) {
+function ProviderRow({ providerId, provider, services, stats, recentAt, wasViewed, onToggle }) {
   const { connected, error, errorCode, errorTime, allDisabled, total, modelCount } = stats;
+  const name = provider.name || providerId;
+  const href = services[0]?.href || `/dashboard/providers/${providerId}`;
+  const markViewed = () => markProviderViewed(providerId);
   const iconSrc = provider.type === "anthropic-compatible" ? "/providers/anthropic-m.png"
     : provider.type === "openai-compatible" ? (provider.apiType === "responses" ? "/providers/oai-r.png" : "/providers/oai-cc.png")
     : getProviderIconSrc(providerId);
   return (
-    <ProviderSummaryCard
-      provider={provider}
-      href={services[0]?.href || `/dashboard/providers/${providerId}`}
-      services={services}
-      iconSrc={iconSrc}
-      total={total}
-      modelCount={modelCount}
-      hasError={error > 0 && !allDisabled}
-      statusTone={!allDisabled && (connected > 0 || provider.noAuth) ? "success" : "neutral"}
-      status={
-        <>
+    <li className="relative flex min-w-0 items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-3" aria-hidden="true">
+        <ProviderIcon
+          src={iconSrc}
+          alt=""
+          size={24}
+          className="rounded-md object-contain"
+          fallbackText={provider.textIcon || providerId.slice(0, 2).toUpperCase()}
+          fallbackColor={provider.color}
+        />
+      </div>
+      <div className="grid min-w-0 flex-1 grid-cols-1 gap-x-4 gap-y-1.5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,2.6fr)_10rem_minmax(0,1fr)_7rem] lg:items-center">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <h2 className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">
+            <Link
+              href={href}
+              onClick={markViewed}
+              className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary-ink"
+            >
+              {name}
+            </Link>
+          </h2>
+          {getProviderAuthModes(provider).map((mode) => (
+            <Badge key={mode} variant={mode === "oauth" ? "primary" : "neutral"} className="rounded">
+              {PROVIDER_AUTH_LABELS[mode] || mode}
+            </Badge>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {services.map((service) => service.href !== href ? (
+            <Link
+              key={service.id}
+              href={service.href}
+              onClick={markViewed}
+              aria-label={`${name}: ${service.label}`}
+              className="relative z-10 rounded-full border border-border px-2 py-0.5 text-xs text-text-muted hover:border-primary hover:text-text-main focus-visible:outline-none focus-visible:shadow-focus"
+            >
+              {service.label}
+            </Link>
+          ) : (
+            <Badge key={service.id}>{service.label}</Badge>
+          ))}
+        </div>
+        <div className="font-mono text-xs text-text-muted">
+          {total} account{total === 1 ? "" : "s"} · {modelCount === 0 ? "No models" : `${modelCount} model${modelCount === 1 ? "" : "s"}`}
+        </div>
+        <div className="flex flex-wrap items-center gap-1 text-xs">
           {getStatusDisplay(connected, error, errorCode, allDisabled, provider.noAuth)}
           {errorTime && <span className="text-text-muted">{errorTime}</span>}
-        </>
-      }
-      toggle={total > 0 && (
-        <Toggle
-          size="sm"
-          className="gap-0"
-          checked={!allDisabled}
-          onChange={onToggle}
-          label={<span className="sr-only">{allDisabled ? "Enable" : "Disable"} {provider.name || providerId}</span>}
-        />
-      )}
-    />
+        </div>
+        <div className="text-xs text-text-muted lg:text-right">
+          {recentAt && `${wasViewed ? "Viewed" : "Added"} ${getRelativeTime(recentAt)}`}
+        </div>
+      </div>
+      <div className="relative z-10 flex w-10 shrink-0 justify-end">
+        {total > 0 && (
+          <Toggle
+            size="sm"
+            className="gap-0"
+            checked={!allDisabled}
+            onChange={onToggle}
+            label={<span className="sr-only">{allDisabled ? "Enable" : "Disable"} {name}</span>}
+          />
+        )}
+      </div>
+    </li>
   );
 }
 
-ProviderCard.propTypes = {
+ProviderRow.propTypes = {
   providerId: PropTypes.string.isRequired,
   provider: PropTypes.object.isRequired,
   services: PropTypes.array.isRequired,
   stats: PropTypes.object.isRequired,
+  recentAt: PropTypes.string.isRequired,
+  wasViewed: PropTypes.bool.isRequired,
   onToggle: PropTypes.func.isRequired,
 };
 
