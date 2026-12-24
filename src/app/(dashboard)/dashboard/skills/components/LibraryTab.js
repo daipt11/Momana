@@ -98,15 +98,11 @@ function LibraryForm({ mode, skill, busy, run, onClose, onEdit }) {
 export default function LibraryTab({ overview, presets, busy, run, dialog, setDialog, onViewTargets, onAdopt }) {
   const [editor, setEditor] = useState("");
   const [selectedName, setSelectedName] = useState("");
-  const [search, setSearch] = useState("");
   const firstRepair = useRef(null);
   const disabled = Boolean(busy);
   const skills = overview?.skills ?? [];
   const targets = sortTargetsGlobalFirst(overview?.targets ?? []);
   const activeSkill = skills.find(({ name }) => name === selectedName) ?? skills[0];
-  const term = search.trim().toLowerCase();
-  const matchingSkills = skills.filter(({ name, displayName }) =>
-    name.toLowerCase().includes(term) || displayName.toLowerCase().includes(term));
   const brokenCount = targets.reduce((count, target) => count + target.broken.length, 0);
   const onlyBrokenTarget = brokenCount === 1 && targets.find(({ broken }) => broken.length > 0);
   const repairableSkill = skills.find((skill) => targets.some(({ id }) => skill.links[id] === "broken"));
@@ -171,39 +167,7 @@ export default function LibraryTab({ overview, presets, busy, run, dialog, setDi
           <Button type="button" variant="secondary" size="sm" iconRight="arrow_forward" disabled={disabled} onClick={onViewTargets}>View targets</Button>
         </div>
       )}
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[min(24%,15rem)_minmax(0,1fr)_min(32%,20rem)]">
-        <div className="flex min-w-0 flex-col gap-2">
-          <Input type="search" icon="search" aria-label="Search skills" placeholder="Search skills"
-            inputClassName="h-9! bg-surface!" value={search} onChange={(event) => setSearch(event.target.value)} />
-          {matchingSkills.length > 0 ? (
-            <ul aria-label="Library skills" className="flex max-h-64 flex-col gap-1 overflow-y-auto p-0.5 lg:max-h-[65vh]">
-              {matchingSkills.map((skill) => {
-                const active = skill === activeSkill;
-                return (
-                  <li key={skill.name}>
-                    <button type="button" aria-pressed={active} title={skill.name} onClick={() => setSelectedName(skill.name)}
-                      className={`flex w-full cursor-pointer flex-col gap-1 rounded-xl border p-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary ${active
-                        ? "border-primary/30 bg-primary/15" : "border-border-subtle bg-sidebar hover:bg-surface-2"}`}>
-                      <span className="flex w-full items-center justify-between gap-2">
-                        <span className={`min-w-0 truncate text-sm font-medium ${active ? "text-primary-ink" : "text-text-main"}`}>
-                          {skill.displayName}
-                        </span>
-                        {active && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary-ink" />}
-                      </span>
-                      <span className="flex flex-wrap gap-1">
-                        <SourceBadge skill={skill} />
-                        {skill.status.endsWith("update-available") && (
-                          <Badge variant="warning" className="rounded-sm!">Update available</Badge>
-                        )}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : term && skills.length > 0 && <p role="status" className="p-2 text-sm text-text-muted">No matching skills.</p>}
-        </div>
-
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_min(32%,20rem)]">
         <Card padding="none" className="min-w-0 p-4 xl:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -218,12 +182,12 @@ export default function LibraryTab({ overview, presets, busy, run, dialog, setDi
               ))}
             </ul>
           </div>
-          <div className="max-w-full overflow-x-auto rounded-lg [scroll-padding-inline-start:7rem] focus-visible:outline-2 focus-visible:outline-primary" tabIndex={0}
+          <div className="max-w-full overflow-x-auto rounded-lg [scroll-padding-inline-start:9rem] sm:[scroll-padding-inline-start:13rem] focus-visible:outline-2 focus-visible:outline-primary" tabIndex={0}
             role="region" aria-labelledby="skill-links-heading">
             <table className="w-full text-sm">
               <thead className="bg-surface-2 text-xs">
                 <tr>
-                  <th scope="col" className="sticky left-0 z-10 w-24 min-w-24 bg-surface-2 px-2 py-3 text-left font-semibold uppercase tracking-wide text-text-muted">Skill</th>
+                  <th scope="col" className="sticky left-0 z-10 w-32 min-w-32 bg-surface-2 sm:w-48 sm:min-w-48 px-2 py-3 text-left font-semibold uppercase tracking-wide text-text-muted">Skill</th>
                   {targets.map((target) => (
                     <th key={target.id} scope="col" className="min-w-12 px-1 py-3 font-medium">
                       <span className="block wrap-anywhere">{target.name}</span>
@@ -248,6 +212,12 @@ export default function LibraryTab({ overview, presets, busy, run, dialog, setDi
                       <button type="button" aria-pressed={skill === activeSkill} title={skill.name}
                         className={`cursor-pointer rounded-sm text-left wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-primary ${skill === activeSkill ? "text-primary-ink" : ""}`}
                         onClick={() => setSelectedName(skill.name)}>{skill.displayName}</button>
+                      <span className="mt-1 flex flex-wrap gap-1">
+                        <SourceBadge skill={skill} />
+                        {skill.status.endsWith("update-available") && (
+                          <Badge variant="warning" className="rounded-sm!">Update available</Badge>
+                        )}
+                      </span>
                     </th>
                     {targets.map((target) => {
                       const state = skill.links[target.id];
