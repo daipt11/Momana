@@ -10,6 +10,9 @@
 - **Dashboard**: collapsible sidebar (228px ↔ 60px icon rail), persisted in localStorage and applied before first paint
 - **Dashboard**: restyle every page — provider rows with worded status, account and model counts; usage by provider shows display names instead of node ids; combos show the fallback chain inline with a collapsible strategy reference; endpoint and API keys as aligned rows
 - **Providers**: the Providers page is a list instead of cards, most recently viewed or edited provider first (history kept per browser); drop the auth/free/errors filter buttons; search and totals share one row above the list, and the duplicate search box in the top bar is gone
+- **Pricing**: the page is part of the dashboard (System → Pricing) and manages price overrides: add, edit, remove one or all, with blank kept apart from 0
+- **Endpoint & Key**: quick start uses a real API key and combo; the key stays masked on screen and only Copy carries the full value
+- **Usage**: Logs tab in the page navigation
 
 ## Fixes
 - **Providers**: the provider list counts the models the user added (enabled catalog models + custom models), not the whole built-in catalog — Gemini with one added model showed "28 models"
@@ -17,6 +20,13 @@
 - **Dashboard**: copy buttons sit right next to the value they copy; endpoint and settings cards use the full sheet width
 - **Dashboard**: icon size classes were ignored because the Material Symbols rule sat outside a Tailwind layer; move global rules into `@layer base`
 - **Dashboard**: accessibility — inputs/selects associate their labels and errors, modals trap focus, close on Escape and restore focus, decorative icons are hidden from screen readers, emoji glyphs replaced with icons
+- **Endpoint & Key** (security): enabling Tunnel or Tailscale always requires login, a changed password and Require API key, read fresh at the click; Tailscale skipped the API key check, and a second click skipped all checks. "Stop connecting" now really stops the Tailscale retries. The check is in the dashboard only, `/api/tunnel/*` does not enforce it
+- **Proxy Pools** (security): the list no longer shows proxy usernames and passwords; import errors are listed in the dialog; one relay deploy dialog instead of four
+- **Skills**: the New skill form crashed on the first typed letter, renaming crashed after saving, and the skill page failed to render with the `node:sqlite` driver
+- **Dashboard**: replace every native alert/confirm with toasts and dialogs; toasts no longer cover the top bar; Escape, focus and screen reader support for drawers and the mobile navigation
+- **Providers, Combo**: a failed provider toggle, combo create, delete or strategy change is reported and rolled back instead of failing silently
+- **Console Log**: new lines no longer pull the reader back to the bottom; add "Jump to latest"
+- **Translator**: detection waits for typing to pause and never applies an outdated answer; failed saves are reported
 
 # v0.5.112 (2026-10-28)
 
