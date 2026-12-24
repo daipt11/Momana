@@ -123,6 +123,11 @@ const getPageInfo = (pathname) => {
       title: "Proxy Pools",
       breadcrumbs: [],
     };
+  if (pathname.includes("/settings/pricing"))
+    return {
+      title: "Pricing",
+      breadcrumbs: [],
+    };
   if (pathname.includes("/skills"))
     return {
       title: "Skills",
