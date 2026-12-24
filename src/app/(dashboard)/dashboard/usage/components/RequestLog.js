@@ -11,6 +11,7 @@ export default function RequestLog({ onViewAll }) {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const [nodeNames, setNodeNames] = useState({});
 
   const fetchLogs = useCallback(async () => {
     try {
@@ -24,6 +25,14 @@ export default function RequestLog({ onViewAll }) {
   }, []);
 
   useEffect(() => { queueMicrotask(fetchLogs); }, [fetchLogs]);
+
+  // Custom providers are logged by node id; their names live in provider-nodes
+  useEffect(() => {
+    fetch("/api/provider-nodes")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setNodeNames(Object.fromEntries((data?.nodes || []).map((n) => [n.id.toLowerCase(), n.name]))))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!autoRefresh) return;
@@ -87,7 +96,7 @@ export default function RequestLog({ onViewAll }) {
                   const label = preview ? (success ? "OK" : parts[6])
                     : success ? "Success" : failed ? "Failed" : pending ? "Pending" : parts[6];
                   const providerId = parts[2].toLowerCase();
-                  const provider = getProviderByAlias(providerId)?.name;
+                  const provider = nodeNames[providerId] || getProviderByAlias(providerId)?.name;
                   return (
                     <tr key={index} className="transition-colors hover:bg-surface-2">
                       <td className="py-3 pr-4 text-[13px] text-text-muted" title={preview ? parts[0] : undefined}>{preview ? parts[0].split(" ").at(-1) : parts[0]}</td>
