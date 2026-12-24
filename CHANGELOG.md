@@ -9,7 +9,7 @@
 - **Dashboard**: redesign the dashboard as "Momana" — framed-sheet shell (tinted sidebar + top bar, content on a bordered sheet, no resting shadows), IBM Plex Sans/Mono, teal accent replacing the orange brand, light and dark tokens with text contrast >= 4.5:1
 - **Dashboard**: collapsible sidebar (228px ↔ 60px icon rail), persisted in localStorage and applied before first paint
 - **Dashboard**: restyle every page — provider rows with worded status, account and model counts; usage by provider shows display names instead of node ids; combos show the fallback chain inline with a collapsible strategy reference; endpoint and API keys as aligned rows
-- **Providers**: the Providers page is a list instead of cards, most recently viewed or edited provider first (history kept per browser); drop the auth/free/errors filter buttons
+- **Providers**: the Providers page is a list instead of cards, most recently viewed or edited provider first (history kept per browser); drop the auth/free/errors filter buttons; search and totals share one row above the list, and the duplicate search box in the top bar is gone
 
 ## Fixes
 - **Providers**: the provider list counts the models the user added (enabled catalog models + custom models), not the whole built-in catalog — Gemini with one added model showed "28 models"

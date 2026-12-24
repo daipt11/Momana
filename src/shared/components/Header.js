@@ -6,7 +6,6 @@ import Link from "next/link";
 import PropTypes from "prop-types";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import ThemeToggle from "@/shared/components/ThemeToggle";
-import { useHeaderSearchStore } from "@/store/headerSearchStore";
 import { OAUTH_PROVIDERS, APIKEY_PROVIDERS } from "@/shared/constants/config";
 import { MEDIA_PROVIDER_KINDS, AI_PROVIDERS } from "@/shared/constants/providers";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
@@ -164,7 +163,7 @@ export default function Header({ onMenuClick, showMenuButton = true, sidebarColl
   }, []);
 
   return (
-    <header className="z-20 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-bg px-4 max-sm:has-[input]:h-auto max-sm:has-[input]:flex-wrap max-sm:has-[input]:py-4 sm:gap-3 sm:px-6">
+    <header className="z-20 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-bg px-4 sm:gap-3 sm:px-6">
       {onSidebarToggle && (
         <button
           type="button"
@@ -218,7 +217,6 @@ export default function Header({ onMenuClick, showMenuButton = true, sidebarColl
         )}
       </nav>
 
-      <HeaderSearch />
       <LanguageSwitcher compact />
       <ThemeToggle />
       <details
@@ -251,40 +249,6 @@ export default function Header({ onMenuClick, showMenuButton = true, sidebarColl
         </div>
       </details>
     </header>
-  );
-}
-
-function HeaderSearch() {
-  const visible = useHeaderSearchStore((s) => s.visible);
-  const query = useHeaderSearchStore((s) => s.query);
-  const placeholder = useHeaderSearchStore((s) => s.placeholder);
-  const setQuery = useHeaderSearchStore((s) => s.setQuery);
-
-  if (!visible) return null;
-
-  return (
-    <div className="relative w-full shrink-0 max-sm:order-last sm:w-36 lg:w-[220px]">
-      <span aria-hidden="true" className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-text-muted !text-[16px] pointer-events-none">
-        search
-      </span>
-      <input
-        type="text"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={placeholder}
-        className="w-full h-8 pl-7 pr-7 rounded-md border border-control-border bg-field text-sm placeholder:text-text-subtle focus:outline-none focus:shadow-focus transition-colors"
-      />
-      {query && (
-        <button
-          type="button"
-          onClick={() => setQuery("")}
-          className="absolute right-1 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-0.5 rounded-brand focus-visible:outline-none focus-visible:shadow-focus"
-          aria-label="Clear search"
-        >
-          <span aria-hidden="true" className="material-symbols-outlined !text-[16px]">close</span>
-        </button>
-      )}
-    </div>
   );
 }
 

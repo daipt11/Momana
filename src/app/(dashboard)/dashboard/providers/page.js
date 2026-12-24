@@ -20,7 +20,6 @@ import { getAddedProviders, getMediaHref, getServiceKinds } from "./addedProvide
 import { getLastViewed, markProviderViewed, sortByRecent } from "./recentProviders";
 import { getErrorCode, getRelativeTime } from "@/shared/utils";
 import { useNotificationStore } from "@/store/notificationStore";
-import { useHeaderSearchStore } from "@/store/headerSearchStore";
 import AddProviderModal from "./components/AddProviderModal";
 import { getProviderAuthModes, PROVIDER_AUTH_LABELS } from "./components/ProviderSummaryCard";
 
@@ -120,15 +119,7 @@ export default function ProvidersPage() {
   const [testingMode, setTestingMode] = useState(null);
   const [testResults, setTestResults] = useState(null);
   const notify = useNotificationStore();
-  const searchQuery = useHeaderSearchStore((s) => s.query);
-  const setSearchQuery = useHeaderSearchStore((s) => s.setQuery);
-  const registerSearch = useHeaderSearchStore((s) => s.register);
-  const unregisterSearch = useHeaderSearchStore((s) => s.unregister);
-
-  useEffect(() => {
-    registerSearch("Search providers...");
-    return () => unregisterSearch();
-  }, [registerSearch, unregisterSearch]);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     const fetchData = async () => {
@@ -293,11 +284,6 @@ export default function ProvidersPage() {
 
   return (
     <div className="min-w-0">
-      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-text-muted">
-        <span className="font-medium uppercase tracking-wider text-primary-ink">Upstream gateway</span>
-        <span aria-hidden="true">·</span>
-        <span className="font-mono">{addedProviders.length} configured</span>
-      </div>
       <PageHeader
         title="Providers"
         subtitle="Connect upstream accounts via OAuth or API key"
@@ -310,41 +296,43 @@ export default function ProvidersPage() {
           </>
         }
       />
-      <div className="flex flex-col gap-6">
-        <Input
-          type="search"
-          icon="search"
-          aria-label="Search providers"
-          placeholder="Search providers"
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
-          className="w-full sm:w-72"
-          inputClassName="h-9 rounded-lg"
-        />
-        <div role="status" className="-mt-3 flex flex-wrap items-center gap-2 font-mono text-xs text-text-muted">
-          <span className="font-medium text-text-main tabular-nums">
-            {visibleProviders.length} provider{visibleProviders.length === 1 ? "" : "s"}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="tabular-nums">
-            {totalAccounts} account{totalAccounts === 1 ? "" : "s"}
-          </span>
-          {connectedProviders > 0 && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="text-success-ink tabular-nums">
-                {connectedProviders} connected
-              </span>
-            </>
-          )}
-          {providersWithError > 0 && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="text-danger-ink font-medium tabular-nums">
-                {providersWithError} with error{providersWithError === 1 ? "" : "s"}
-              </span>
-            </>
-          )}
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Input
+            type="search"
+            icon="search"
+            aria-label="Search providers"
+            placeholder="Search providers"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            className="w-full sm:w-72"
+            inputClassName="h-9 rounded-lg"
+          />
+          <div role="status" className="flex flex-wrap items-center gap-2 font-mono text-xs text-text-muted">
+            <span className="font-medium text-text-main tabular-nums">
+              {visibleProviders.length} provider{visibleProviders.length === 1 ? "" : "s"}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="tabular-nums">
+              {totalAccounts} account{totalAccounts === 1 ? "" : "s"}
+            </span>
+            {connectedProviders > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="text-success-ink tabular-nums">
+                  {connectedProviders} connected
+                </span>
+              </>
+            )}
+            {providersWithError > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="text-danger-ink font-medium tabular-nums">
+                  {providersWithError} with error{providersWithError === 1 ? "" : "s"}
+                </span>
+              </>
+            )}
+          </div>
         </div>
         {addedProviders.length === 0 ? (
           <div className="rounded-xl border border-border bg-surface p-8 text-center">
