@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useId } from "react";
+import { useDialogFocus } from "@/shared/hooks/useDialogFocus";
 import { cn } from "@/shared/utils/cn";
 
 export default function Drawer({
@@ -11,6 +12,8 @@ export default function Drawer({
   width = "md",
   className
 }) {
+  const { dialogRef, handleKeyDown, handleFocusCapture } = useDialogFocus(isOpen, onClose);
+  const titleId = useId();
   const widths = {
     sm: "w-[400px]",
     md: "w-[500px]",
@@ -18,23 +21,6 @@ export default function Drawer({
     xl: "w-[800px]",
     full: "w-full",
   };
-
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => { document.body.style.overflow = ""; };
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleEscape = (e) => {
-      if (e.key === "Escape" && isOpen) onClose();
-    };
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
-  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -48,19 +34,29 @@ export default function Drawer({
       />
 
       {/* Drawer panel */}
-      <div className={cn(
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        aria-label={title ? undefined : "Dialog"}
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
+        onFocusCapture={handleFocusCapture}
+        className={cn(
         "absolute right-0 top-0 h-full max-w-full bg-surface flex flex-col sm:rounded-l-xl",
         "shadow-[var(--shadow-elevated)]",
         "slide-in-right",
         "border-l border-border",
         widths[width] || widths.md,
         className
-      )}>
+      )}
+      >
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-border flex-shrink-0">
           <div className="flex items-center gap-3">
             {title && (
-              <h2 className="font-heading text-xl font-semibold text-text-main leading-snug">{title}</h2>
+              <h2 id={titleId} className="font-heading text-xl font-semibold text-text-main leading-snug">{title}</h2>
             )}
           </div>
           <button

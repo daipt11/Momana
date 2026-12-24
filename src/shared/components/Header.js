@@ -9,6 +9,7 @@ import ThemeToggle from "@/shared/components/ThemeToggle";
 import { OAUTH_PROVIDERS, APIKEY_PROVIDERS } from "@/shared/constants/config";
 import { MEDIA_PROVIDER_KINDS, AI_PROVIDERS } from "@/shared/constants/providers";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
+import { CLI_TOOLS } from "@/shared/constants/cliTools";
 import Badge from "./Badge";
 import LanguageSwitcher from "./LanguageSwitcher";
 
@@ -61,6 +62,15 @@ const getPageInfo = (pathname) => {
         ],
       };
     }
+  }
+
+  const cliToolId = pathname.match(/\/cli-tools\/([^/]+)$/)?.[1];
+  if (cliToolId && Object.hasOwn(CLI_TOOLS, cliToolId)) {
+    const { name } = CLI_TOOLS[cliToolId];
+    return {
+      title: name,
+      breadcrumbs: [{ label: "CLI Tools", href: "/dashboard/cli-tools" }, { label: name }],
+    };
   }
 
   if (pathname.includes("/providers") && !pathname.includes("/media-providers"))
@@ -160,7 +170,7 @@ export default function Header({ onMenuClick, showMenuButton = true, sidebarColl
         if (!controller.signal.aborted) setGatewayOnline(false);
       });
     return () => controller.abort();
-  }, []);
+  }, [pathname]);
 
   return (
     <header className="z-20 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-bg px-4 sm:gap-3 sm:px-6">
@@ -220,6 +230,7 @@ export default function Header({ onMenuClick, showMenuButton = true, sidebarColl
       <LanguageSwitcher compact />
       <ThemeToggle />
       <details
+        key={pathname}
         className="relative shrink-0"
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;

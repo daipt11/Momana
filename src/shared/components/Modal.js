@@ -1,17 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useId } from "react";
+import { useDialogFocus } from "@/shared/hooks/useDialogFocus";
 import { cn } from "@/shared/utils/cn";
 import Button from "./Button";
 import Tooltip from "./Tooltip";
-
-function getFocusableElements(dialog) {
-  return [...dialog.querySelectorAll(
-    'a[href], button, input, select, textarea, [tabindex], summary, [contenteditable="true"]'
-  )].filter((element) => element.tabIndex >= 0 && !element.matches(":disabled") &&
-    !element.closest("[inert]") && element.getClientRects().length > 0 &&
-    getComputedStyle(element).visibility !== "hidden");
-}
 
 export default function Modal({
   isOpen,
@@ -24,8 +17,7 @@ export default function Modal({
   showTrafficLights = true,
   className,
 }) {
-  const dialogRef = useRef(null);
-  const openerRef = useRef(null);
+  const { dialogRef, handleKeyDown, handleFocusCapture } = useDialogFocus(isOpen, onClose);
   const titleId = useId();
   const sizes = {
     sm: "max-w-sm",
@@ -33,47 +25,6 @@ export default function Modal({
     lg: "max-w-lg",
     xl: "max-w-xl",
     full: "max-w-4xl",
-  };
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const opener = openerRef.current || document.activeElement;
-    openerRef.current = opener;
-    const previousOverflow = document.body.style.overflow;
-    const dialog = dialogRef.current;
-    document.body.style.overflow = "hidden";
-    if (!dialog.contains(document.activeElement)) {
-      (getFocusableElements(dialog)[0] || dialog).focus();
-    }
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      openerRef.current = null;
-      if (opener?.isConnected) opener.focus();
-    };
-  }, [isOpen]);
-
-  const handleKeyDown = (event) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-    } else if (event.key === "Tab") {
-      event.stopPropagation();
-      const dialog = dialogRef.current;
-      const focusable = getFocusableElements(dialog);
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (!first) {
-        event.preventDefault();
-        dialog.focus();
-      } else if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || document.activeElement === dialog)) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
   };
 
   if (!isOpen) return null;
@@ -96,12 +47,7 @@ export default function Modal({
         aria-label={title ? undefined : "Dialog"}
         tabIndex={-1}
         onKeyDown={handleKeyDown}
-        onFocusCapture={(event) => {
-          // React autofocus runs before effects, so retain the element it came from.
-          if (!openerRef.current && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
-            openerRef.current = event.relatedTarget;
-          }
-        }}
+        onFocusCapture={handleFocusCapture}
         className={cn(
           "relative w-full bg-surface",
           "border border-border",
@@ -191,7 +137,7 @@ export function ConfirmModal({
         </>
       }
     >
-      <p className="text-text-muted">{message}</p>
+      <p className="whitespace-pre-line text-text-muted">{message}</p>
     </Modal>
   );
 }
