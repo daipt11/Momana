@@ -47,7 +47,7 @@ mv momana-lite.new momana-lite
 systemctl --user enable --now momana 2>/dev/null || true
 if healthy; then echo "OK: $(cat momana-lite/DEPLOYED_COMMIT) is running"; exit 0; fi
 
-journalctl --user -u momana -n 30 --no-pager >&2 || true
+journalctl --user-unit momana -n 30 --no-pager >&2 || true
 systemctl --user stop momana || true
 [ -d momana-lite.prev ] || { echo "First deploy did not come up" >&2; exit 1; }
 rm -rf momana-lite.failed; mv momana-lite momana-lite.failed; mv momana-lite.prev momana-lite

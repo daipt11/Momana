@@ -26,7 +26,7 @@ tailscale serve --bg --https=20129 http://127.0.0.1:20128
 
 The gateway listens on loopback only; other machines reach it through Tailscale and always need an API key.
 
-- Logs: `journalctl --user -u momana -f`
+- Logs: `journalctl --user-unit momana -f`
 - Data: `~/.momana/db/data.sqlite`; the copy from before the last deploy is in `~/momana-db.prev`
 
 ## Forgot password
