@@ -130,18 +130,9 @@ const fmtK = (n) => {
 };
 
 function getRouterModelStatus(routerModel, activeProviders) {
-  const effectiveModel = (typeof routerModel === "string" && routerModel.trim())
-    ? routerModel.trim()
-    : "oc/jev-1.13-free";
-  const slashIdx = effectiveModel.indexOf("/");
-  const prefix = slashIdx !== -1 ? effectiveModel.slice(0, slashIdx) : effectiveModel;
-  const providerId = resolveProviderId(prefix);
-  const providerDef = AI_PROVIDERS[providerId];
-  const isNoAuth = !!providerDef?.noAuth;
-
-  if (isNoAuth) {
-    return { ready: true, label: "Ready (Free)", providerId };
-  }
+  const model = typeof routerModel === "string" ? routerModel.trim() : "";
+  if (!model) return { ready: false, label: "Not set, models run in order" };
+  const providerId = resolveProviderId(model.split("/")[0]);
 
   const isConnected = (activeProviders || []).some((c) => c.provider === providerId && c.isActive !== false);
   if (isConnected) {
@@ -387,10 +378,7 @@ export default function ComboEditor({ combo, selected, getCaps, comboByName = {}
                   {routerModel ? (
                     <code className="font-mono">{routerModel}</code>
                   ) : (
-                    <>
-                      <span>Auto: </span>
-                      <code className="font-mono">oc/jev-1.13-free</code>
-                    </>
+                    <span>Pick a model</span>
                   )}
                 </span>
               </button>
@@ -400,9 +388,9 @@ export default function ComboEditor({ combo, selected, getCaps, comboByName = {}
                 <span className="inline-flex items-center gap-1">
                   <Badge variant="error" size="md" dot>{routerStatus.label}</Badge>
                   <Link
-                    href={`/dashboard/media-providers/systemone/${routerStatus.providerId}`}
+                    href={AI_PROVIDERS[routerStatus.providerId] ? `/dashboard/providers/${routerStatus.providerId}` : "/dashboard/providers"}
                     className="text-xs text-text-main hover:underline font-medium"
-                    title="Configure in Media Providers"
+                    title="Configure in Providers"
                   >
                     Configure
                   </Link>

@@ -38,10 +38,9 @@ describe("provider test-models route kind routing", () => {
     mocks.getApiKeys.mockResolvedValue([{ key: "sk-internal", isActive: true }]);
     mocks.getConsistentMachineId.mockResolvedValue("cli-token");
     global.fetch = vi.fn((url) => {
-      if (String(url).includes("/api/v1/images/generations")) {
+      if (String(url).includes("/api/v1/embeddings")) {
         return Promise.resolve(new Response(JSON.stringify({
-          created: 1,
-          data: [{ b64_json: "abc" }],
+          data: [{ embedding: [0.1] }],
         }), {
           status: 200,
           headers: { "Content-Type": "application/json" },
@@ -60,7 +59,7 @@ describe("provider test-models route kind routing", () => {
     global.fetch = originalFetch;
   });
 
-  it("routes openai image models to /api/v1/images/generations", async () => {
+  it("routes openai embedding models to /api/v1/embeddings", async () => {
     const { POST } = await import("../../src/app/api/providers/[id]/test-models/route.js");
 
     const req = new Request("http://localhost/api/providers/conn-hf/test-models", {
@@ -72,9 +71,9 @@ describe("provider test-models route kind routing", () => {
     const body = await res.json();
 
     expect(body.provider).toBe("openai");
-    expect(body.results.some((r) => r.modelId === "gpt-image-1" && r.ok)).toBe(true);
+    expect(body.results.some((r) => r.modelId === "text-embedding-3-small" && r.ok)).toBe(true);
     expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining("/api/v1/images/generations"),
+      expect.stringContaining("/api/v1/embeddings"),
       expect.objectContaining({
         method: "POST",
       })

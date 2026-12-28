@@ -3,7 +3,6 @@ import { getProviderCredentials } from "../services/auth.js";
 import { checkAndRefreshToken } from "../services/tokenRefresh.js";
 import { handleSystemoneCore } from "open-sse/handlers/systemoneCore.js";
 import {
-  DEFAULT_SYSTEMONE_ROUTER_MODEL,
   DEFAULT_SYSTEMONE_TIMEOUT_MS,
   extractPromptState,
   buildChoiceCriteria,
@@ -21,7 +20,7 @@ import {
  * @param {object} opts
  * @param {object} opts.body - Client request body
  * @param {string[]} opts.models - Combo model candidate array
- * @param {string} [opts.routerModel] - System One router model (defaults to oc/jev-1.13-free)
+ * @param {string} [opts.routerModel] - System One router model; without one the router is skipped
  * @param {object} [opts.log] - Logger
  * @param {number} [opts.timeoutMs=DEFAULT_SYSTEMONE_TIMEOUT_MS] - Hard ceiling for router evaluation
  * @returns {Promise<{ choice: string, confidence: number|null, probabilities: Record<string, number>|null } | null>}
@@ -29,15 +28,17 @@ import {
 export async function resolveSmartChoice({
   body,
   models,
-  routerModel = DEFAULT_SYSTEMONE_ROUTER_MODEL,
+  routerModel,
   log,
   timeoutMs = DEFAULT_SYSTEMONE_TIMEOUT_MS,
 }) {
   if (!Array.isArray(models) || models.length <= 1) return null;
 
-  const targetModel = (typeof routerModel === "string" && routerModel.trim())
-    ? routerModel.trim()
-    : DEFAULT_SYSTEMONE_ROUTER_MODEL;
+  const targetModel = typeof routerModel === "string" ? routerModel.trim() : "";
+  if (!targetModel) {
+    log?.warn?.("COMBO", "smart-router: no router model configured");
+    return null;
+  }
 
   const state = extractPromptState(body);
   if (!state) {

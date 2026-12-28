@@ -3,16 +3,18 @@ import { PROVIDERS, PROVIDER_OAUTH } from "../../config/providers.js";
 
 import { dedupRefresh } from "./dedup.js";
 
-let _xaiServiceSingleton = null;
+// Login is API-key only; this refreshes OAuth connections already stored in the database.
 export async function refreshXaiToken(refreshToken, log) {
   if (!refreshToken) return null;
   return dedupRefresh("xai", refreshToken, async () => {
     try {
-      if (!_xaiServiceSingleton) {
-        const mod = await import("../../../src/lib/oauth/services/xai.js");
-        _xaiServiceSingleton = new mod.XaiService();
-      }
-      const tokens = await _xaiServiceSingleton.refreshAccessToken(refreshToken);
+      const res = await fetch(PROVIDERS.xai.refreshUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+        body: new URLSearchParams({ grant_type: "refresh_token", client_id: PROVIDERS.xai.clientId, refresh_token: refreshToken }),
+      });
+      if (!res.ok) throw new Error(`xAI token refresh failed: ${await res.text()}`);
+      const tokens = await res.json();
       return {
         accessToken: tokens.access_token,
         refreshToken: tokens.refresh_token || refreshToken,

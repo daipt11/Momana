@@ -152,10 +152,10 @@ describe("peer header trust", () => {
     expect(response.status).toBe(401);
   });
 
-  it("blocks spoofed local-only routes that would otherwise spawn processes", async () => {
+  it("blocks spoofed local-only routes", async () => {
     mocks.getSettings.mockResolvedValue({ requireLogin: false });
 
-    const response = await proxy(request("/api/mcp/filesystem/sse", {
+    const response = await proxy(request("/api/auth/reset-password", {
       host: "172.18.192.1:20140",
       "x-9r-real-ip": "127.0.0.1",
     }));

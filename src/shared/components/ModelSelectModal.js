@@ -634,7 +634,7 @@ export default function ModelSelectModal({
             type="text"
             placeholder={
               allowProviderWildcard
-                ? "Search models (e.g. claude -haiku, oc/*, /regex/)..."
+                ? "Search models (e.g. claude -haiku, openai/*, /regex/)..."
                 : "Search models (e.g. claude -haiku, !embed, /regex/)..."
             }
             value={searchQuery}

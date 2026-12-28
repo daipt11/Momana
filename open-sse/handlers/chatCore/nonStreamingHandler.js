@@ -9,7 +9,7 @@ import { HTTP_STATUS } from "../../config/runtimeConfig.js";
 import { parseSSEToOpenAIResponse } from "./sseToJsonHandler.js";
 import { buildRequestDetail, extractRequestConfig, extractUsageFromResponse, saveUsageStats, formatDoneLine } from "./requestDetail.js";
 import {  saveRequestDetail } from "@/lib/usageDb.js";
-import { restoreToolNames } from "../../utils/opencodeFingerprint.js";
+import { restoreToolNames } from "../../translator/concerns/toolCall.js";
 import { ROLE, RESPONSES_ITEM } from "../../translator/schema/index.js";
 
 /**

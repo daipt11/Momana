@@ -6,15 +6,8 @@ import { setDashboardAuthCookie } from "@/lib/auth/dashboardSession";
 import { checkLock, recordFail, recordSuccess, getClientIp } from "@/lib/auth/loginLimiter";
 import { isLocalRequest } from "@/dashboardGuard";
 
-const RESET_HINT = "Forgot password? Reset to default via Momana CLI → Settings → Reset Password to Default.";
+const RESET_HINT = "Forgot password? Reset it on the server, see \"Forgot password\" in README.md.";
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
-
-function isTunnelRequest(request, settings) {
-  const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
-  const tunnelHost = settings.tunnelUrl ? new URL(settings.tunnelUrl).hostname.toLowerCase() : "";
-  const tailscaleHost = settings.tailscaleUrl ? new URL(settings.tailscaleUrl).hostname.toLowerCase() : "";
-  return (tunnelHost && host === tunnelHost) || (tailscaleHost && host === tailscaleHost);
-}
 
 export async function POST(request) {
   try {
@@ -29,11 +22,6 @@ export async function POST(request) {
 
     const { password } = await request.json();
     const settings = await getSettings();
-
-    // Block login via tunnel/tailscale if dashboard access is disabled
-    if (isTunnelRequest(request, settings) && settings.tunnelDashboardAccess !== true) {
-      return NextResponse.json({ error: "Dashboard access via tunnel is disabled" }, { status: 403 });
-    }
 
     // Default password is '123456' if not set
     const storedHash = settings.password;

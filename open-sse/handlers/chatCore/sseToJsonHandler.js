@@ -1,5 +1,5 @@
 import { convertResponsesStreamToJson } from "../../transformer/streamToJsonConverter.js";
-import { restoreToolNames } from "../../utils/opencodeFingerprint.js";
+import { restoreToolNames } from "../../translator/concerns/toolCall.js";
 import { createErrorResult } from "../../utils/error.js";
 import { HTTP_STATUS } from "../../config/runtimeConfig.js";
 import { FORMATS } from "../../translator/formats.js";

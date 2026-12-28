@@ -2,9 +2,6 @@ import { createErrorResult, parseUpstreamError, formatProviderError } from "../u
 import { HTTP_STATUS, FETCH_CONNECT_TIMEOUT_MS } from "../config/runtimeConfig.js";
 import { PROVIDER_MEDIA } from "../providers/index.js";
 import { getModelUpstreamId } from "../config/providerModels.js";
-import { generateSessionId } from "../executors/opencode.js";
-
-const OPENCODE_PROVIDERS = new Set(["opencode", "opencode-zen"]);
 
 /**
  * Resolve the System One URL. A saved host override is joined with the registry
@@ -69,14 +66,11 @@ export async function handleSystemoneCore({
     return createErrorResult(HTTP_STATUS.BAD_REQUEST, "Missing required field: questions");
   }
 
-  // noAuth free lanes carry accessToken "public" from the credential stub.
   const token = credentials?.apiKey || credentials?.accessToken;
   const headers = {
     "Content-Type": "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(cfg.headers || {}),
-    // Zen lanes expect the official client session header; other providers don't need it.
-    ...(OPENCODE_PROVIDERS.has(provider) ? { "x-opencode-session": generateSessionId() } : {}),
   };
   // Cloudflare validates the body model as a short selector (e.g. "clef-flash"), not the full id.
   const requestBody = { ...body, model: getModelUpstreamId(provider, model) || model };

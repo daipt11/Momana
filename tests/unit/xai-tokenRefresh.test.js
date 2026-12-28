@@ -28,19 +28,10 @@ describe("xai/token-refresh wrapper", () => {
   });
 
   it("refreshTokenByProvider returns expiresIn for refreshed xai tokens", async () => {
-    vi.resetModules();
-    vi.doMock("../../src/lib/oauth/services/xai.js", () => ({
-      XaiService: class {
-        async refreshAccessToken(refreshToken) {
-          return {
-            access_token: "new-access",
-            refresh_token: `${refreshToken}-rotated`,
-            expires_in: 900,
-            id_token: "id-token",
-          };
-        }
-      },
+    const fetchMock = vi.fn(async () => Response.json({
+      access_token: "new-access", refresh_token: "old-refresh-rotated", expires_in: 900, id_token: "id-token",
     }));
+    vi.stubGlobal("fetch", fetchMock);
 
     const mod = await import("../../open-sse/services/tokenRefresh.js");
     const out = await mod.refreshTokenByProvider(
@@ -57,7 +48,9 @@ describe("xai/token-refresh wrapper", () => {
     });
     expect(out).not.toHaveProperty("expiresAt");
 
-    vi.doUnmock("../../src/lib/oauth/services/xai.js");
-    vi.resetModules();
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://auth.x.ai/oauth2/token");
+    expect(Object.fromEntries(init.body)).toMatchObject({ grant_type: "refresh_token", refresh_token: "old-refresh" });
+    vi.unstubAllGlobals();
   });
 });

@@ -141,7 +141,7 @@ export default function UsageStats({ period, recentRequests }) {
   const hasLoadedStats = useRef(false);
 
   // Fetch connected providers once, deduplicate by provider type
-  // Always include noAuth free providers (e.g. opencode) regardless of connections
+  // Always include noAuth free providers regardless of connections
   useEffect(() => {
     Promise.all([
       fetch("/api/providers").then((r) => r.ok ? r.json() : null),

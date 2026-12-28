@@ -26,12 +26,9 @@ export async function isInternalModelTest(request) {
 // Public API paths — no auth required (LLM API has its own key auth inside handler).
 const PUBLIC_API_PATHS = [
   "/api/health",
-  "/api/init",
-  "/api/locale",
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/status",
-  "/api/version",
   "/api/settings/require-login",
 ];
 
@@ -41,16 +38,8 @@ const PUBLIC_PREFIXES = ["/v1", "/v1beta", "/api/v1", "/api/v1beta", "/codex", "
 
 // Always require JWT token regardless of requireLogin setting
 const ALWAYS_PROTECTED = [
-  "/api/shutdown",
   "/api/settings/database",
-  "/api/version/shutdown",
-  "/api/oauth/cursor/auto-import",
-  "/api/oauth/kiro/auto-import",
-  "/api/oauth/zed/auto-import",
-  "/api/oauth/minimax-code/lease",
-  "/api/oauth/minimax-code-global/lease",
   "/api/provider-keys",
-  "/api/skills",
 ];
 
 // Require auth, but allow through if requireLogin is disabled
@@ -59,36 +48,14 @@ const PROTECTED_API_PATHS = [
   "/api/keys",
   "/api/providers",
   "/api/provider-nodes",
-  "/api/proxy-pools",
   "/api/combos",
   "/api/models",
   "/api/usage",
-  "/api/oauth",
-  "/api/cloud",
-  "/api/media-providers",
   "/api/pricing",
-  "/api/tags",
-  "/api/cli-tools",
-  "/api/mcp",
-  "/api/translator",
-  "/api/tunnel",
 ];
 
-// Routes that spawn child processes or read host secrets — restrict to localhost.
+// Routes that must only be reachable from the host itself.
 const LOCAL_ONLY_PATHS = [
-  "/api/cli-tools/cowork-settings",
-  "/api/mcp/",
-  "/api/tunnel/tailscale-install",
-  "/api/tunnel/tailscale-enable",
-  "/api/tunnel/tailscale-disable",
-  "/api/tunnel/tailscale-check",
-  "/api/tunnel/enable",
-  "/api/tunnel/disable",
-  "/api/oauth/cursor/auto-import",
-  "/api/oauth/kiro/auto-import",
-  "/api/oauth/zed/auto-import",
-  "/api/oauth/minimax-code/lease",
-  "/api/oauth/minimax-code-global/lease",
   "/api/auth/reset-password",
 ];
 
@@ -196,7 +163,6 @@ function isPublicApi(pathname) {
   return PUBLIC_API_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-// Shared with src/proxy.js — the mimo login branch must respect dashboard auth.
 export { isAuthenticated };
 
 export const __test__ = {
@@ -210,7 +176,7 @@ export const __test__ = {
 export async function proxy(request) {
   const { pathname } = request.nextUrl;
 
-  // Local-only gate for spawn-capable / host-secret routes.
+  // Local-only gate.
   if (LOCAL_ONLY_PATHS.some((p) => pathname.startsWith(p))) {
     if (!(await canAccessLocalOnlyRoute(request))) {
       return NextResponse.json({ error: "Local only: CLI token required" }, { status: 403 });
@@ -219,8 +185,7 @@ export async function proxy(request) {
 
   // Always protected - require valid JWT or local CLI token (machineId-based)
   if (ALWAYS_PROTECTED.some((p) => pathname.startsWith(p))) {
-    const requiresSession = pathname.startsWith("/api/skills");
-    if ((!requiresSession && await hasValidCliToken(request)) || await hasValidToken(request))
+    if (await hasValidCliToken(request) || await hasValidToken(request))
       return NextResponse.next();
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -241,26 +206,12 @@ export async function proxy(request) {
   // Protect all dashboard routes
   if (pathname.startsWith("/dashboard")) {
     let requireLogin = true;
-    let tunnelDashboardAccess = true;
 
     try {
       const settings = await loadSettings();
-      if (settings) {
-        requireLogin = settings.requireLogin !== false;
-        tunnelDashboardAccess = settings.tunnelDashboardAccess === true;
-
-        // Block tunnel/tailscale access if disabled (redirect to login)
-        if (!tunnelDashboardAccess) {
-          const host = (request.headers.get("host") || "").split(":")[0].toLowerCase();
-          const tunnelHost = settings.tunnelUrl ? new URL(settings.tunnelUrl).hostname.toLowerCase() : "";
-          const tailscaleHost = settings.tailscaleUrl ? new URL(settings.tailscaleUrl).hostname.toLowerCase() : "";
-          if ((tunnelHost && host === tunnelHost) || (tailscaleHost && host === tailscaleHost)) {
-            return NextResponse.redirect(new URL("/login", request.url));
-          }
-        }
-      }
+      if (settings) requireLogin = settings.requireLogin !== false;
     } catch {
-      // On error, keep defaults (require login, block tunnel)
+      // On error, keep the default (require login)
     }
 
     // If login not required, allow through

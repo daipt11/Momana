@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef, useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
 import { useNotificationStore } from "@/store/notificationStore";
 import Sidebar from "../Sidebar";
 import Header from "../Header";
@@ -43,7 +42,6 @@ function getToastStyle(type) {
 export default function DashboardLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const sidebarCollapsed = useSyncExternalStore(subscribeSidebar, getSidebarCollapsed, () => false);
-  const pathname = usePathname();
   const mobileSidebarRef = useRef(null);
   const notifications = useNotificationStore((state) => state.notifications);
   const removeNotification = useNotificationStore((state) => state.removeNotification);
@@ -155,8 +153,8 @@ export default function DashboardLayout({ children }) {
       {/* Main content */}
       <main className="relative isolate flex flex-col flex-1 h-full min-w-0 min-h-0">
         <Header onMenuClick={() => setSidebarOpen(true)} sidebarCollapsed={sidebarCollapsed} onSidebarToggle={toggleSidebar} />
-        <div id="main-content" tabIndex={-1} className={`flex-1 min-h-0 bg-bg p-4 sm:p-6 custom-scrollbar ${pathname === "/dashboard/basic-chat" ? "flex flex-col overflow-hidden" : "overflow-y-auto"}`}>
-          <div className={`${pathname === "/dashboard/basic-chat" ? "flex-1 min-h-0 w-full h-full flex flex-col" : "w-full"}`}>{children}</div>
+        <div id="main-content" tabIndex={-1} className="flex-1 min-h-0 bg-bg p-4 sm:p-6 custom-scrollbar overflow-y-auto">
+          <div className="w-full">{children}</div>
         </div>
       </main>
     </div>

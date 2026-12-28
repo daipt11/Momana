@@ -14,8 +14,8 @@ describe("provider display split (E1)", () => {
     expect(anthropic.id).toBe("anthropic");
     expect(anthropic.alias).toBe("anthropic");
     // transport-heavy provider keeps its config
-    expect(AI_PROVIDERS.gemini.serviceKinds).toContain("tts");
-    expect(AI_PROVIDERS.gemini.ttsConfig).toBeTruthy();
+    expect(AI_PROVIDERS.gemini.serviceKinds).toContain("embedding");
+    expect(AI_PROVIDERS.gemini.embeddingConfig).toBeTruthy();
   });
 
   it("display fields source from providersDisplay.js", async () => {
@@ -29,7 +29,7 @@ describe("provider display split (E1)", () => {
   it("helpers still work after split", async () => {
     const m = await import("../../src/shared/constants/providers.js");
     expect(m.ALIAS_TO_ID.anthropic).toBe("anthropic");
-    expect(m.getProvidersByKind("tts").length).toBeGreaterThan(0);
+    expect(m.getProvidersByKind("embedding").length).toBeGreaterThan(0);
   });
 
 });

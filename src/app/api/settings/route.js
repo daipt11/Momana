@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { normalizeCliToolPaths } from "@/lib/cliToolPaths";
 import { getSettings, updateSettings } from "@/lib/localDb";
 import { resetComboRotation } from "open-sse/services/combo.js";
 import bcrypt from "bcryptjs";
@@ -17,7 +16,7 @@ const REMOVED_SETTING_KEYS = new Set([
   "fallbackStrategy", "stickyRoundRobinLimit", "comboStrategy", "comboStickyRoundRobinLimit",
   "authMode", "ssoType", "outboundNoProxy", "dnsToolEnabled", "quotaVisibility",
 ]);
-const REMOVED_SETTING_PREFIX = /^(rtk|headroom|caveman|ponytail|customPrompt|pxpipe|oidc|saml|outboundProxy|mitm)/;
+const REMOVED_SETTING_PREFIX = /^(rtk|headroom|caveman|ponytail|customPrompt|pxpipe|oidc|saml|outboundProxy|mitm|tunnel|tailscale|cliTool|skills)/;
 
 export async function GET() {
   try {
@@ -25,12 +24,10 @@ export async function GET() {
     const { password, ...safeSettings } = settings;
 
     const enableRequestLogs = process.env.ENABLE_REQUEST_LOGS === "true";
-    const enableTranslator = process.env.ENABLE_TRANSLATOR === "true";
 
     return NextResponse.json({
       ...safeSettings,
       enableRequestLogs,
-      enableTranslator,
       hasPassword: !!password
     }, { headers: SETTINGS_RESPONSE_HEADERS });
   } catch (error) {
@@ -48,14 +45,6 @@ export async function PATCH(request) {
 
     for (const key of Object.keys(body)) {
       if (REMOVED_SETTING_KEYS.has(key) || REMOVED_SETTING_PREFIX.test(key)) delete body[key];
-    }
-
-    if (Object.prototype.hasOwnProperty.call(body, "cliToolPaths")) {
-      try {
-        body.cliToolPaths = normalizeCliToolPaths(body.cliToolPaths);
-      } catch (error) {
-        return NextResponse.json({ error: error.message }, { status: 400 });
-      }
     }
 
     // If updating password, hash it

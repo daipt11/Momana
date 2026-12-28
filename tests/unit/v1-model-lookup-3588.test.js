@@ -46,14 +46,14 @@ describe("GET /v1/models/{id}", () => {
   });
 
   it("keeps capability-list routes unchanged", async () => {
-    const imageModel = { id: "image/gpt-image-1", object: "model", owned_by: "image" };
-    mocks.buildModelsList.mockResolvedValue([imageModel]);
+    const embeddingModel = { id: "openai/text-embedding-3-small", object: "model", owned_by: "openai" };
+    mocks.buildModelsList.mockResolvedValue([embeddingModel]);
 
-    const response = await GET(new Request("https://router.test/v1/models/image"), params(["image"]));
+    const response = await GET(new Request("https://router.test/v1/models/embedding"), params(["embedding"]));
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ object: "list", data: [imageModel] });
-    expect(mocks.buildModelsList).toHaveBeenCalledWith(["image"]);
+    expect(await response.json()).toEqual({ object: "list", data: [embeddingModel] });
+    expect(mocks.buildModelsList).toHaveBeenCalledWith(["embedding"]);
   });
 
   it("returns an OpenAI-style model_not_found response for an unknown model", async () => {

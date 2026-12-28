@@ -37,6 +37,7 @@ export async function GET() {
     
     for (const [provider, providerModels] of Object.entries(PROVIDER_MODELS)) {
       for (const model of providerModels) {
+        if (model.kind === "systemone") continue; // no public endpoint
         addModel({
           name: `models/${provider}/${model.id}`,
           displayName: model.name || model.id,

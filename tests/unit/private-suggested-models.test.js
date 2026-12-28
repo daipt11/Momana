@@ -12,7 +12,6 @@ function request(url, type = "openrouter-free") {
 
 it.each([
   ["openrouter-free", "https://openrouter.ai/api/v1/models"],
-  ["opencode-free", "https://opencode.ai/zen/v1/models"],
 ])("allows the %s dashboard catalog at %s", async (type, url) => {
   const response = await GET(request(url, type));
   expect(response.status).toBe(200);

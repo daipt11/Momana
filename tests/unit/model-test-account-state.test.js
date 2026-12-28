@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/localDb", () => ({
   getProviderConnections: vi.fn(), updateProviderConnection: vi.fn(),
-  getSettings: vi.fn(), getProxyPools: vi.fn(), validateApiKey: vi.fn(),
+  getSettings: vi.fn(), validateApiKey: vi.fn(),
 }));
-vi.mock("@/lib/network/connectionProxy", () => ({ resolveConnectionProxyConfig: async () => ({}), pickProxyPoolId: vi.fn() }));
 import { getProviderConnections, updateProviderConnection, getSettings } from "@/lib/localDb";
 import { getProviderCredentials, markAccountUnavailable, clearAccountError } from "../../src/sse/services/auth.js";
 const connection = { id: "test-account", provider: "openai", apiKey: "fake-key", lastError: "old error", testStatus: "unavailable" };

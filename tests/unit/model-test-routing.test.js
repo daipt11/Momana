@@ -44,34 +44,6 @@ describe("model test route kind routing", () => {
     global.fetch = originalFetch;
   });
 
-  it("routes image model tests to /api/v1/images/generations", async () => {
-    const { POST } = await import("../../src/app/api/models/test/route.js");
-
-    const req = new Request("http://localhost/api/models/test", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "hf/black-forest-labs/FLUX.1-schnell",
-        kind: "image",
-      }),
-    });
-
-    const res = await POST(req);
-    const body = await res.json();
-
-    expect(body.ok).toBe(true);
-    expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining("/api/v1/images/generations"),
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify({
-          model: "hf/black-forest-labs/FLUX.1-schnell",
-          prompt: "test",
-        }),
-      })
-    );
-  });
-
   it("routes embedding model tests to /api/v1/embeddings", async () => {
     global.fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({
       data: [{ embedding: [0.1, 0.2] }],
@@ -131,38 +103,6 @@ describe("model test route kind routing", () => {
 
     expect(body.ok).toBe(false);
     expect(body.error).toBe("Provider returned no embedding data");
-  });
-
-  it("routes stt model tests to /api/v1/audio/transcriptions", async () => {
-    global.fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({
-      text: "test",
-    }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    }));
-
-    const { POST } = await import("../../src/app/api/models/test/route.js");
-
-    const req = new Request("http://localhost/api/models/test", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "hf/openai/whisper-small",
-        kind: "stt",
-      }),
-    });
-
-    const res = await POST(req);
-    const body = await res.json();
-
-    expect(body.ok).toBe(true);
-    expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining("/api/v1/audio/transcriptions"),
-      expect.objectContaining({
-        method: "POST",
-        body: expect.any(FormData),
-      })
-    );
   });
 
   it("returns formatted HTTP errors for non-2xx embedding responses", async () => {

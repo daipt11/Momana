@@ -232,13 +232,6 @@ export const MODEL_CAPABILITIES = {
  * Provider-specific capability overrides. Keyed by provider alias/id.
  */
 export const PROVIDER_CAPABILITIES = {
-  // The CLI takes effort, not a thinking budget, so Haiku must not fall to the global budget pattern.
-  "claude-code": {
-    "claude-opus-5-6":   { vision: true, reasoning: true, thinkingFormat: "claude-adaptive", thinkingCanDisable: false, contextWindow: 1000000, maxOutput: 128000 },
-    "claude-sonnet-5-6": { vision: true, reasoning: true, thinkingFormat: "claude-adaptive", thinkingCanDisable: false, contextWindow: 1000000, maxOutput: 128000 },
-    "claude-haiku-5-5":  { vision: true, reasoning: true, thinkingFormat: "claude-adaptive", contextWindow: 1000000, maxOutput: 128000 },
-    "claude-fable-5-2":  { vision: true, reasoning: true, thinkingFormat: "claude-adaptive", thinkingCanDisable: false, contextWindow: 1000000, maxOutput: 128000 },
-  },
   // NVIDIA NIM is OpenAI-compatible → rejects MiniMax/GLM native `thinking` field.
   // Force openai reasoning_effort format for its reasoning models. #issue
   "nvidia": {
@@ -257,27 +250,6 @@ export const PROVIDER_CAPABILITIES = {
   // budget shape the global *claude*haiku* pattern sends comes back 400 "thinking.type.enabled"
   // is not supported for this model (live probe). Limits are stated because this override
   // short-circuits the catalog overlay; they match the synced catalog's github entry.
-
-  // OpenCode Free (oc) — the free lane's MiMo route is OpenRouter-backed and takes
-  // the plain OpenAI reasoning_effort enum verbatim (live probe on
-  // oc/mimo-v2.6-flash-free: none|minimal|low|medium|high|xhigh|max all 200, any
-  // other value 400 "Invalid option"; "none" really drops thinking — empty
-  // reasoning_content and reasoning_tokens 0). The global *mimo*v2.6* pattern
-  // describes Xiaomi's own API (DeepSeek-shaped `thinking` object, always on),
-  // which this lane ignores: `thinking.type:disabled` still streamed reasoning.
-  // Limits repeat the family pattern deliberately: the synced catalog carries no
-  // `opencode` limit delta for this id, so 1M/131k is what the lane already
-  // published before this override — but the override short-circuits the catalog
-  // overlay, so models.dev's free-lane listing (200000/32000) has to be applied
-  // here if a probe ever pins the lane's real window (a 200k `max_tokens` is
-  // accepted, so the 32k figure is not enforced at request validation).
-  // deepseek-v4.1-flash-free: the backend rejects requests above ~330k prompt
-  // tokens (issue #5097). Cap the published context window at 330000 so clients
-  // (VS Code Copilot etc.) compact correctly instead of hard-failing mid-session.
-  "opencode": {
-    "mimo-v2.6-flash-free": { vision: true, audioInput: true, videoInput: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: true, contextWindow: 1048576, maxOutput: 131072 },
-    "deepseek-v4.1-flash-free": { vision: true, reasoning: true, thinkingFormat: "deepseek", contextWindow: 330000, maxOutput: 128000 },
-  },
 
   // CodeBuddy.cn — authoritative per-model metadata from the gateway's model
   // config (contextWindow=maxInputTokens, maxOutput=maxOutputTokens, vision=

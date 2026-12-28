@@ -7,42 +7,11 @@ import PropTypes from "prop-types";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import ThemeToggle from "@/shared/components/ThemeToggle";
 import { OAUTH_PROVIDERS, APIKEY_PROVIDERS } from "@/shared/constants/config";
-import { MEDIA_PROVIDER_KINDS, AI_PROVIDERS } from "@/shared/constants/providers";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
-import { CLI_TOOLS } from "@/shared/constants/cliTools";
 import Badge from "./Badge";
-import LanguageSwitcher from "./LanguageSwitcher";
 
 const getPageInfo = (pathname) => {
   if (!pathname) return { title: "", breadcrumbs: [] };
-
-  // Media provider detail: /dashboard/media-providers/[kind]/[id]
-  const mediaDetailMatch = pathname.match(/\/media-providers\/([^/]+)\/([^/]+)$/);
-  if (mediaDetailMatch) {
-    const kindId = mediaDetailMatch[1];
-    const providerId = mediaDetailMatch[2];
-    const kindConfig = MEDIA_PROVIDER_KINDS.find((k) => k.id === kindId);
-    const provider = AI_PROVIDERS[providerId];
-    return {
-      title: provider?.name || providerId,
-      breadcrumbs: [
-        { label: "Media Providers", href: "/dashboard/providers" },
-        { label: kindConfig?.label || kindId, href: `/dashboard/media-providers/${kindId}` },
-        { label: provider?.name || providerId, image: getProviderIconSrc(providerId) },
-      ],
-    };
-  }
-
-  // Media provider kind: /dashboard/media-providers/[kind]
-  const mediaKindMatch = pathname.match(/\/media-providers\/([^/]+)$/);
-  if (mediaKindMatch) {
-    const kindId = mediaKindMatch[1];
-    const kindConfig = MEDIA_PROVIDER_KINDS.find((k) => k.id === kindId);
-    return {
-      title: kindConfig?.label || kindId,
-      breadcrumbs: [],
-    };
-  }
 
   // Provider detail page: /dashboard/providers/[id]
   const providerMatch = pathname.match(/\/providers\/([^/]+)$/);
@@ -64,16 +33,7 @@ const getPageInfo = (pathname) => {
     }
   }
 
-  const cliToolId = pathname.match(/\/cli-tools\/([^/]+)$/)?.[1];
-  if (cliToolId && Object.hasOwn(CLI_TOOLS, cliToolId)) {
-    const { name } = CLI_TOOLS[cliToolId];
-    return {
-      title: name,
-      breadcrumbs: [{ label: "CLI Tools", href: "/dashboard/cli-tools" }, { label: name }],
-    };
-  }
-
-  if (pathname.includes("/providers") && !pathname.includes("/media-providers"))
+  if (pathname.includes("/providers"))
     return {
       title: "Providers",
       breadcrumbs: [],
@@ -88,49 +48,9 @@ const getPageInfo = (pathname) => {
       title: "Usage & Analytics",
       breadcrumbs: [],
     };
-  if (pathname.includes("/auth-files"))
-    return {
-      title: "Auth Files",
-      breadcrumbs: [],
-    };
-  if (pathname.includes("/quota"))
-    return {
-      title: "Quota Tracker",
-      breadcrumbs: [],
-    };
-  if (pathname.includes("/mitm"))
-    return {
-      title: "MITM Proxy",
-      breadcrumbs: [],
-    };
-  if (pathname.includes("/token-saver"))
-    return {
-      title: "Token Saver",
-      breadcrumbs: [],
-    };
-  if (pathname.includes("/basic-chat"))
-    return {
-      title: "Basic Chat",
-      breadcrumbs: [],
-    };
-  if (pathname.includes("/cli-tools"))
-    return {
-      title: "CLI Tools",
-      breadcrumbs: [],
-    };
-  if (pathname.includes("/proxy-pools"))
-    return {
-      title: "Proxy Pools",
-      breadcrumbs: [],
-    };
   if (pathname.includes("/settings/pricing"))
     return {
       title: "Pricing",
-      breadcrumbs: [],
-    };
-  if (pathname.includes("/skills"))
-    return {
-      title: "Skills",
       breadcrumbs: [],
     };
   if (pathname.includes("/endpoint"))
@@ -141,16 +61,6 @@ const getPageInfo = (pathname) => {
   if (pathname.includes("/profile"))
     return {
       title: "Settings",
-      breadcrumbs: [],
-    };
-  if (pathname.includes("/translator"))
-    return {
-      title: "Translator",
-      breadcrumbs: [],
-    };
-  if (pathname.includes("/console-log"))
-    return {
-      title: "Console Log",
       breadcrumbs: [],
     };
   if (pathname === "/dashboard")
@@ -232,7 +142,6 @@ export default function Header({ onMenuClick, showMenuButton = true, sidebarColl
         )}
       </nav>
 
-      <LanguageSwitcher compact />
       <ThemeToggle />
       <details
         key={pathname}

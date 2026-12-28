@@ -2,12 +2,7 @@ import REGISTRY from "../providers/registry/index.js";
 // PROVIDER_MODELS now built from providers/registry (transport + models co-located)
 import { PROVIDER_MODELS } from "../providers/index.js";
 import { modelQuotaFamily, modelStrip, modelTargetFormat, modelSupportedFormats } from "../providers/models/schema.js";
-import { isMuseSparkModel, opencodeFamilyFormats } from "../providers/models/helpers.js";
-import { FORMATS } from "../translator/formats.js";
 export { PROVIDER_MODELS };
-
-// OpenCode providers sharing the endpoint-family fallback for unknown model ids
-const isOpenCodeAlias = (aliasOrId) => !aliasOrId || ["oc", "opencode"].includes(aliasOrId);
 
 // Helper functions
 export function getProviderModels(aliasOrId) {
@@ -45,28 +40,20 @@ export function findModelName(aliasOrId, modelId) {
 }
 
 export function getModelTargetFormat(aliasOrId, modelId) {
-  if (isOpenCodeAlias(aliasOrId) && isMuseSparkModel(modelId)) {
-    return FORMATS.OPENAI_RESPONSES;
-  }
   const models = PROVIDER_MODELS[aliasOrId];
   if (!models) return null;
   const found = findModel(models, modelId, aliasOrId);
   if (found) return modelTargetFormat(found);
-  // Family fallback keeps modelsFetcher/passthrough ids on their endpoint lane
-  if (isOpenCodeAlias(aliasOrId)) return opencodeFamilyFormats(modelId)?.targetFormat || null;
   return null;
 }
 
 // Declared upstream formats for a model (registry `supportedFormats`). Drives the
 // per-model guard on the sourceFormat-matched transport; null when undeclared.
-// Unknown OpenCode ids fall back to the family regex (chat lane by default) so
-// auto-fetched models never wrongly use the sourceFormat-matched transport.
 export function getModelSupportedFormats(aliasOrId, modelId) {
   const models = PROVIDER_MODELS[aliasOrId];
   if (!models) return null;
   const found = findModel(models, modelId, aliasOrId);
   if (found) return modelSupportedFormats(found);
-  if (isOpenCodeAlias(aliasOrId)) return opencodeFamilyFormats(modelId)?.supportedFormats || [FORMATS.OPENAI];
   return null;
 }
 
@@ -131,9 +118,8 @@ export const OAUTH_ALIASES = Object.fromEntries(
 );
 
 // Derived from REGISTRY — no need to maintain manually. REGISTRY (not PROVIDERS):
-// media-only entries (elevenlabs, cartesia, inworld, ...) declare no transport, so
-// keying off PROVIDERS dropped their alias and made their registry `models`
-// unreachable — the exact same map PROVIDER_MODELS is keyed by
+// an entry without a transport would otherwise lose its alias and make its
+// registry `models` unreachable — the exact same map PROVIDER_MODELS is keyed by
 // (`entry.alias || entry.id` in providers/index.js).
 export const PROVIDER_ID_TO_ALIAS = Object.fromEntries(
   REGISTRY.map(r => [r.id, r.alias || r.id])

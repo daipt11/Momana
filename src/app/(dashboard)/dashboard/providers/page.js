@@ -14,17 +14,15 @@ import {
 } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
-import { AI_PROVIDERS, MEDIA_PROVIDER_KINDS, isCustomEmbeddingProvider } from "@/shared/constants/providers";
+import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { getAddedModelIds } from "./addedModelCount";
-import { getAddedProviders, getMediaHref, getServiceKinds } from "./addedProviders";
+import { getAddedProviders, getKindLabels } from "./addedProviders";
 import { getLastViewed, markProviderViewed, sortByRecent } from "./recentProviders";
 import { getErrorCode, getRelativeTime } from "@/shared/utils";
 import { useNotificationStore } from "@/store/notificationStore";
 import { restoreFailed } from "./toggleConnections";
 import AddProviderModal from "./components/AddProviderModal";
 import { getProviderAuthModes, PROVIDER_AUTH_LABELS } from "./components/ProviderSummaryCard";
-
-const SERVICE_KINDS = [{ id: "llm", label: "Chat" }, ...MEDIA_PROVIDER_KINDS];
 
 function getStatusDisplay(connected, error, errorCode, allDisabled, noAuth) {
   if (allDisabled) {
@@ -262,14 +260,7 @@ export default function ProvidersPage() {
   const addedProviders = getAddedProviders(AI_PROVIDERS, connections, providerNodes);
   const query = searchQuery.trim().toLowerCase();
   const providerEntries = sortByRecent(addedProviders, connections, lastViewed).map(({ provider, recentAt, wasViewed }) => {
-    const kinds = provider.type === "custom-embedding" || isCustomEmbeddingProvider(provider.id)
-      ? ["embedding"]
-      : getServiceKinds(provider);
-    const services = SERVICE_KINDS.filter(({ id }) => kinds.includes(id)).map(({ id, label }) => ({
-      id,
-      label,
-      href: id === "llm" ? `/dashboard/providers/${provider.id}` : getMediaHref(id, provider.id),
-    }));
+    const services = getKindLabels(provider);
     return { provider, services, recentAt, wasViewed, stats: getProviderStats(provider.id, services) };
   });
   const visibleProviders = providerEntries.filter(({ provider }) => !query ||
@@ -293,7 +284,7 @@ export default function ProvidersPage() {
     <div className="min-w-0">
       <PageHeader
         title="Providers"
-        subtitle="Connect upstream accounts via OAuth or API key"
+        subtitle="Connect upstream accounts with an API key"
         actions={
           <>
             <Button variant="secondary" icon="speed" disabled={!!testingMode || connections.length === 0} onClick={() => handleBatchTest("all")}>
@@ -393,7 +384,7 @@ export default function ProvidersPage() {
 function ProviderRow({ providerId, provider, services, stats, recentAt, wasViewed, onToggle }) {
   const { connected, error, errorCode, errorTime, allDisabled, total, modelCount } = stats;
   const name = provider.name || providerId;
-  const href = services[0]?.href || `/dashboard/providers/${providerId}`;
+  const href = `/dashboard/providers/${providerId}`;
   const markViewed = () => markProviderViewed(providerId);
   const iconSrc = provider.type === "anthropic-compatible" ? "/providers/anthropic-m.png"
     : provider.type === "openai-compatible" ? (provider.apiType === "responses" ? "/providers/oai-r.png" : "/providers/oai-cc.png")
@@ -428,19 +419,7 @@ function ProviderRow({ providerId, provider, services, stats, recentAt, wasViewe
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          {services.map((service) => service.href !== href ? (
-            <Link
-              key={service.id}
-              href={service.href}
-              onClick={markViewed}
-              aria-label={`${name}: ${service.label}`}
-              className="relative z-10 rounded-full border border-border px-2 py-0.5 text-xs text-text-muted hover:border-primary hover:text-text-main focus-visible:outline-none focus-visible:shadow-focus"
-            >
-              {service.label}
-            </Link>
-          ) : (
-            <Badge key={service.id}>{service.label}</Badge>
-          ))}
+          {services.map((service) => <Badge key={service.id}>{service.label}</Badge>)}
         </div>
         <div className="font-mono text-xs text-text-muted">
           {total} account{total === 1 ? "" : "s"} · {modelCount === 0 ? "No models" : `${modelCount} model${modelCount === 1 ? "" : "s"}`}

@@ -14,7 +14,6 @@ import { DEFAULT_RETRY_CONFIG, FETCH_CONNECT_TIMEOUT_MS } from "../config/runtim
  * @property {string}  [authType]     "apikey"|"oauth" auth hint.
  * @property {string[]}[authModes]    Allowed auth modes when provider supports both.
  * @property {boolean} [hasOAuth]     Provider exposes an OAuth flow.
- * @property {boolean} [noAuth]       Provider needs no credentials (local/free).
  * @property {boolean} [keyless]      A connection is required, but it has no API key.
  * @property {Object}  [display]      UI: {name,icon,color,textIcon,website,notice,deprecated,deprecationNotice,kindNotice,mediaPriority}.
  * @property {Object}  [transport]    Runtime HTTP config (see TransportConfig below). Builds PROVIDERS[id].
@@ -34,16 +33,8 @@ import { DEFAULT_RETRY_CONFIG, FETCH_CONNECT_TIMEOUT_MS } from "../config/runtim
  *   callbackPath, fixedPort, codeChallengeMethod, extraParams, refresh:{encoding,scope}, refreshLeadMs,
  *   userInfoUrl }.
  *
- * MediaConfig: { serviceKinds:[...], ttsConfig, sttConfig, embeddingConfig, imageConfig,
- *   searchViaChat:{defaultModel,pricingUrl}, hiddenKinds } — each *Config: {baseUrl,authType,authHeader,
- *   format,defaultModel,models:[{id,name,dimensions?}]}.
- *
- * imageConfig.modelMap (optional): maps a client-facing model id to a provider-resolved id when
- *   those differ — e.g. the HuggingFace Inference Providers router, where a Hub id like
- *   `black-forest-labs/FLUX.1-schnell` is addressed as `fal-ai/fal-ai/flux/schnell`. A value is
- *   either the provider path, or `{path, task}` when the request shape differs per task
- *   (HuggingFace uses task:"image-to-image" to move the prompt under `parameters.prompt`).
- *   Ignored by providers whose model ids are sent verbatim.
+ * MediaConfig: { serviceKinds:[...], embeddingConfig, hiddenKinds } — embeddingConfig:
+ *   {baseUrl,authType,authHeader,format,defaultModel,models:[{id,name,dimensions?}]}.
  */
 
 // Shared transport defaults — provider only overrides fields that differ.

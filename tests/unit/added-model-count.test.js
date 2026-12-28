@@ -34,11 +34,11 @@ describe("added provider model count", () => {
   });
 
   it("uses the storage alias for passthrough models", () => {
-    const disabled = { oc: getModelsByProviderId("opencode").map((m) => m.id) };
-    expect(getAddedModelCount({ providerId: "opencode", disabled })).toBe(0);
+    const disabled = { openrouter: getModelsByProviderId("openrouter").map((m) => m.id) };
+    expect(getAddedModelCount({ providerId: "openrouter", disabled })).toBe(0);
     expect(getAddedModelCount({
-      providerId: "opencode", disabled,
-      customModels: [{ providerAlias: "oc", id: "local-model", type: "llm" }],
+      providerId: "openrouter", disabled,
+      customModels: [{ providerAlias: "openrouter", id: "local-model", type: "llm" }],
     })).toBe(1);
   });
 

@@ -2,28 +2,12 @@
 
 import { useState, useEffect, useRef } from "react";
 import { Card, Button, Toggle, Input, PageHeader } from "@/shared/components";
-import Modal, { ConfirmModal } from "@/shared/components/Modal";
-import LanguageSwitcher from "@/shared/components/LanguageSwitcher";
+import Modal from "@/shared/components/Modal";
 import { useTheme } from "@/shared/hooks/useTheme";
 import { cn } from "@/shared/utils/cn";
 import { APP_CONFIG } from "@/shared/constants/config";
-import { LOCALE_COOKIE, LOCALE_NAMES, normalizeLocale } from "@/i18n/config";
-
-function getLocaleFromCookie() {
-  if (typeof document === "undefined") return "en";
-  const cookie = document.cookie
-    .split(";")
-    .find((c) => c.trim().startsWith(`${LOCALE_COOKIE}=`));
-  const value = cookie ? decodeURIComponent(cookie.split("=")[1]) : "en";
-  return normalizeLocale(value);
-}
-
 export default function ProfilePage() {
   const { theme, setTheme } = useTheme();
-  const [locale, setLocale] = useState(() => getLocaleFromCookie());
-  const [langOpen, setLangOpen] = useState(false);
-  const [shutdownOpen, setShutdownOpen] = useState(false);
-  const [isShuttingDown, setIsShuttingDown] = useState(false);
   const [settings, setSettings] = useState({});
   const [loading, setLoading] = useState(true);
   const [passwords, setPasswords] = useState({ current: "", new: "", confirm: "" });
@@ -211,17 +195,6 @@ export default function ProfilePage() {
 
   const observabilityEnabled = settings.enableObservability === true;
 
-  const handleShutdown = async () => {
-    setIsShuttingDown(true);
-    try {
-      await fetch("/api/version/shutdown", { method: "POST" });
-    } catch (e) {
-      // Expected to fail as server shuts down; ignore error
-    }
-    setIsShuttingDown(false);
-    setShutdownOpen(false);
-  };
-
   const handleLogout = async () => {
     try {
       const res = await fetch("/api/auth/logout", { method: "POST" });
@@ -237,12 +210,12 @@ export default function ProfilePage() {
     <div className="w-full min-w-0">
       <PageHeader title="Settings" subtitle="Manage appearance, data, and dashboard security." />
       <div className="flex flex-col gap-6">
-        {/* Appearance & Language */}
+        {/* Appearance */}
         <section className="flex flex-col gap-4">
           <div>
-            <h2 className="font-heading text-xl font-semibold text-text-main">Appearance &amp; Language</h2>
+            <h2 className="font-heading text-xl font-semibold text-text-main">Appearance</h2>
             <p className="max-w-prose text-xs text-text-muted mt-0.5">
-              Customize how the dashboard looks and which language it uses.
+              Customize how the dashboard looks.
             </p>
           </div>
 
@@ -272,25 +245,6 @@ export default function ProfilePage() {
                   </button>
                 ))}
               </div>
-            </div>
-
-            <div className="flex flex-col gap-3 pt-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-text-main">Display language</p>
-                <p className="max-w-prose text-xs text-text-muted mt-0.5">Interface language for navigation and labels.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setLangOpen(true)}
-                className="inline-flex h-8 items-center justify-between gap-2 rounded-[6px] border border-border bg-surface-2 px-3 text-xs font-medium text-text-main hover:border-brand-500/50 hover:bg-surface-3 transition-colors cursor-pointer sm:w-auto"
-                data-i18n-skip="true"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[16px] text-text-muted">translate</span>
-                  <span>{LOCALE_NAMES[locale] || locale.toUpperCase()}</span>
-                </span>
-                <span className="material-symbols-outlined text-[16px] text-text-muted">expand_more</span>
-              </button>
             </div>
           </div>
         </section>
@@ -442,9 +396,9 @@ export default function ProfilePage() {
         {/* Instance & Session Controls */}
         <section className="flex flex-col gap-4">
           <div>
-            <h2 className="font-heading text-xl font-semibold text-text-main">Session &amp; Process</h2>
+            <h2 className="font-heading text-xl font-semibold text-text-main">Session</h2>
             <p className="max-w-prose text-xs text-text-muted mt-0.5">
-              Sign out of this browser or stop the local proxy server.
+              Sign out of this browser.
             </p>
           </div>
 
@@ -464,22 +418,6 @@ export default function ProfilePage() {
                 Logout
               </Button>
             </div>
-
-            <div className="flex flex-col gap-3 pt-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-text-main">Stop Proxy Server</p>
-                <p className="max-w-prose text-xs text-text-muted mt-0.5">Gracefully terminate the running Momana process.</p>
-              </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                icon="power_settings_new"
-                onClick={() => setShutdownOpen(true)}
-                className="w-full sm:w-auto shrink-0 text-danger hover:bg-danger/10 hover:text-danger"
-              >
-                Shutdown
-              </Button>
-            </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-text-muted">
@@ -488,26 +426,6 @@ export default function ProfilePage() {
           </div>
         </section>
       </div>
-
-      <LanguageSwitcher
-        hideTrigger
-        isOpen={langOpen}
-        onClose={(next) => {
-          setLangOpen(false);
-          setLocale(next);
-        }}
-      />
-      <ConfirmModal
-        isOpen={shutdownOpen}
-        onClose={() => setShutdownOpen(false)}
-        onConfirm={handleShutdown}
-        title="Close Proxy"
-        message="Are you sure you want to close the proxy server?"
-        confirmText="Close"
-        cancelText="Cancel"
-        variant="danger"
-        loading={isShuttingDown}
-      />
 
       <Modal
         isOpen={dbAuth.open}

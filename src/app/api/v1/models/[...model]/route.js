@@ -1,14 +1,10 @@
 import { buildModelsList } from "../route.js";
 import { getKeyAccessContext, filterModelsListForKey } from "@/sse/services/keyAccess.js";
 
-// URL slug → service kind(s). `web` covers both webSearch and webFetch.
+// URL slug → service kind(s).
 const KIND_SLUG_MAP = {
-  "image": ["image"],
-  "tts": ["tts"],
-  "stt": ["stt"],
   "embedding": ["embedding"],
   "image-to-text": ["imageToText"],
-  "web": ["webSearch", "webFetch"],
 };
 
 const LLM_KIND = "llm";
@@ -36,7 +32,7 @@ function json(data, options = {}) {
 /**
  * GET /v1/models/{kind} - OpenAI-compatible models list filtered by capability.
  * GET /v1/models/{provider}/{model} - OpenAI-compatible single model lookup.
- * Supported kinds: image, tts, stt, embedding, image-to-text, web.
+ * Supported kinds: embedding, image-to-text.
  */
 export async function GET(request, { params }) {
   try {

@@ -22,7 +22,8 @@ export async function POST(request, { params }) {
     const isCompatible = isOpenAICompatibleProvider(providerId) || isAnthropicCompatibleProvider(providerId);
     const alias = PROVIDER_ID_TO_ALIAS[providerId] || providerId;
 
-    let models = getProviderModels(alias);
+    // Decision (systemone) models have no public endpoint to test through.
+    let models = getProviderModels(alias).filter((m) => m.kind !== "systemone");
 
     const baseUrl = `http://127.0.0.1:${process.env.PORT || APP_PORT}`;
 

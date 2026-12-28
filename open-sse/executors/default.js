@@ -252,20 +252,20 @@ export class DefaultExecutor extends BaseExecutor {
 
   // Generic OAuth refresh for the common {grant_type, refresh_token, client_id[, ...]} shape.
   // grant = REFRESH_GRANTS[provider]; client creds resolved from PROVIDERS or this.config.
-  refreshFromGrant(credentials, proxyOptions) {
+  refreshFromGrant(credentials) {
     const grant = REFRESH_GRANTS[this.provider];
     const params = { grant_type: "refresh_token", refresh_token: credentials.refreshToken, ...grant.params(this) };
     return grant.encoding === "json"
-      ? this.refreshWithJSON(grant.url(), params, proxyOptions)
-      : this.refreshWithForm(grant.url(), params, proxyOptions);
+      ? this.refreshWithJSON(grant.url(), params)
+      : this.refreshWithForm(grant.url(), params);
   }
 
-  async refreshCredentials(credentials, log, proxyOptions = null) {
+  async refreshCredentials(credentials, log) {
     if (!credentials.refreshToken) return null;
 
     const refreshers = {
 
-      gemini: () => this.refreshFromGrant(credentials, proxyOptions),
+      gemini: () => this.refreshFromGrant(credentials),
 
     };
 
@@ -282,23 +282,23 @@ export class DefaultExecutor extends BaseExecutor {
     }
   }
 
-  async refreshWithJSON(url, body, proxyOptions = null) {
+  async refreshWithJSON(url, body) {
     const response = await proxyAwareFetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify(body)
-    }, proxyOptions);
+    });
     if (!response.ok) return null;
     const tokens = await response.json();
     return { accessToken: tokens.access_token, refreshToken: tokens.refresh_token || body.refresh_token, expiresIn: tokens.expires_in };
   }
 
-  async refreshWithForm(url, params, proxyOptions = null) {
+  async refreshWithForm(url, params) {
     const response = await proxyAwareFetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" },
       body: new URLSearchParams(params)
-    }, proxyOptions);
+    });
     if (!response.ok) return null;
     const tokens = await response.json();
     return { accessToken: tokens.access_token, refreshToken: tokens.refresh_token || params.refresh_token, expiresIn: tokens.expires_in };

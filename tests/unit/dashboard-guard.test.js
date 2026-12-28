@@ -171,7 +171,7 @@ describe("dashboard guard public LLM API access", () => {
   it("allows remote public LLM API with valid x-api-key", async () => {
     mocks.validateApiKey.mockResolvedValue(true);
 
-    const response = await proxy(request("/v1/web/fetch", {
+    const response = await proxy(request("/v1/embeddings", {
       host: "router.example.com",
       "x-api-key": "sk-valid",
     }));
@@ -227,7 +227,7 @@ describe("dashboard guard local-only access", () => {
   });
 
   it("rejects local-only route from non-loopback host without CLI token", async () => {
-    const response = await proxy(request("/api/mcp/filesystem/sse", {
+    const response = await proxy(request("/api/auth/reset-password", {
       host: "router.example.com",
     }));
 
@@ -236,7 +236,7 @@ describe("dashboard guard local-only access", () => {
   });
 
   it("rejects local-only route on loopback when requireLogin=true and no JWT", async () => {
-    const response = await proxy(localRequest("/api/mcp/filesystem/sse", {
+    const response = await proxy(localRequest("/api/auth/reset-password", {
       host: "localhost:20128",
       origin: "http://localhost:20128",
     }));
@@ -248,7 +248,7 @@ describe("dashboard guard local-only access", () => {
   it("allows local-only route on loopback when requireLogin=false", async () => {
     mocks.getSettings.mockResolvedValue({ requireLogin: false });
 
-    const response = await proxy(localRequest("/api/mcp/filesystem/sse", {
+    const response = await proxy(localRequest("/api/auth/reset-password", {
       host: "localhost:20128",
       origin: "http://localhost:20128",
     }));
@@ -256,10 +256,10 @@ describe("dashboard guard local-only access", () => {
     expect(response).toBe(mocks.nextResponse);
   });
 
-  it("rejects local-only route from tunnel host even when requireLogin=false", async () => {
+  it("rejects local-only route from a remote host even when requireLogin=false", async () => {
     mocks.getSettings.mockResolvedValue({ requireLogin: false });
 
-    const response = await proxy(request("/api/mcp/filesystem/sse", {
+    const response = await proxy(request("/api/auth/reset-password", {
       host: "router.example.com",
     }));
 
@@ -269,7 +269,7 @@ describe("dashboard guard local-only access", () => {
   it("rejects local-only route when Origin is non-loopback (CSRF block)", async () => {
     mocks.getSettings.mockResolvedValue({ requireLogin: false });
 
-    const response = await proxy(localRequest("/api/mcp/filesystem/sse", {
+    const response = await proxy(localRequest("/api/auth/reset-password", {
       host: "localhost:20128",
       origin: "http://evil.example.com",
     }));
@@ -278,7 +278,7 @@ describe("dashboard guard local-only access", () => {
   });
 
   it("allows local-only route with valid CLI token", async () => {
-    const response = await proxy(request("/api/mcp/filesystem/sse", {
+    const response = await proxy(request("/api/auth/reset-password", {
       host: "router.example.com",
       "x-9r-cli-token": "cli-token",
     }));
@@ -304,32 +304,5 @@ describe("dashboard guard helpers", () => {
     });
 
     expect(__test__.extractApiKey(apiRequest)).toBe("header-key");
-  });
-});
-
-describe("dashboard guard Skills API access", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.getSettings.mockResolvedValue({ requireLogin: false });
-    mocks.verifyDashboardAuthToken.mockResolvedValue(false);
-  });
-
-  it("requires a session even when dashboard login is optional", async () => {
-    const response = await proxy(request("/api/skills", { host: "router.example.com" }));
-    expect(response.status).toBe(401);
-  });
-
-  it("requires a dashboard session even when a CLI token was supplied", async () => {
-    mocks.getConsistentMachineId.mockResolvedValue("cli-token");
-    const response = await proxy(request("/api/skills/settings", { "x-9r-cli-token": "cli-token" }));
-    expect(response.status).toBe(401);
-  });
-
-  it("allows a logged-in remote session to use a Skills sub-route", async () => {
-    mocks.verifyDashboardAuthToken.mockResolvedValue(true);
-    const remote = request("/api/skills/settings", { host: "router.example.com" });
-    remote.cookies.get.mockReturnValue({ value: "session-fixture" });
-    await expect(proxy(remote)).resolves.toBe(mocks.nextResponse);
-    expect(mocks.verifyDashboardAuthToken).toHaveBeenCalledWith("session-fixture");
   });
 });

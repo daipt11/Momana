@@ -4,8 +4,6 @@ import { FILTERS } from "./filters.js";
 // Hosts from the dashboard's registry modelsFetcher URLs, scoped to each filter.
 const ALLOWED_HOSTS = {
   "openrouter-free": ["openrouter.ai"],
-  "opencode-free": ["opencode.ai"],
-
 };
 
 export const dynamic = "force-dynamic";

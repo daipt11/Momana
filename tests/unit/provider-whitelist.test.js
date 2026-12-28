@@ -6,9 +6,7 @@ import { AI_PROVIDERS } from "@/shared/constants/providers.js";
 
 const WHITELIST = [
   "gemini", "nvidia", "openrouter", "openai", "anthropic", "deepseek", "xai", "groq",
-  "ollama", "ollama-local", "opencode", "claude-code",
-  "voyage-ai", "elevenlabs", "edge-tts", "deepgram",
-  "brave-search", "exa", "firecrawl", "tavily", "jina-reader",
+  "ollama", "ollama-local", "voyage-ai",
 ].sort();
 
 describe("provider whitelist", () => {
@@ -26,7 +24,7 @@ describe("provider whitelist", () => {
       expect(PROVIDERS[id].baseUrl || PROVIDERS[id].transports, id).toBeTruthy();
     }
     expect(PROVIDER_MEDIA.gemini.serviceKinds).toContain("embedding");
-    expect(PROVIDER_MEDIA.nvidia.serviceKinds).toContain("tts");
+    expect(PROVIDER_MEDIA.nvidia.serviceKinds).toContain("embedding");
     expect(PROVIDER_MEDIA.openrouter.serviceKinds).toContain("embedding");
   });
 });

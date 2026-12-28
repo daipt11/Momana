@@ -9,12 +9,6 @@ export const APP_CONFIG = {
   version: pkg.version,
 };
 
-// GitHub configuration
-export const GITHUB_CONFIG = {
-  changelogUrl: "https://raw.githubusercontent.com/decolua/9router/refs/heads/master/CHANGELOG.md",
-  donateUrl: "https://9router.com/api/donate",
-};
-
 // Theme configuration
 export const THEME_CONFIG = {
   storageKey: "theme",
@@ -35,11 +29,6 @@ export const API_ENDPOINTS = {
   providers: "/api/providers",
   payments: "/api/payments",
   auth: "/api/auth",
-};
-
-export const CONSOLE_LOG_CONFIG = {
-  maxLines: 200,
-  pollIntervalMs: 1000,
 };
 
 // Client-side store TTL: how long fetched data stays fresh before re-fetching

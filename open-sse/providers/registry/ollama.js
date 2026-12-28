@@ -35,20 +35,11 @@ export default {
     { id: "clef-flash", name: "Clef Flash", kind: "systemone" },
     { id: "clef:cloud", name: "Clef (Cloud)", kind: "systemone" },
   ],
-  serviceKinds: ["llm", "webFetch", "systemone"],
+  serviceKinds: ["llm", "systemone"],
   systemoneConfig: {
     baseUrl: "https://ollama.com/v1/systemone",
     authType: "apikey",
     authHeader: "bearer",
-  },
-  fetchConfig: {
-    baseUrl: "https://ollama.com/api/web_fetch",
-    method: "POST",
-    authType: "apikey",
-    authHeader: "bearer",
-    formats: ["markdown"],
-    maxCharacters: 200000,
-    timeoutMs: 30000,
   },
   features: {
     usage: true,

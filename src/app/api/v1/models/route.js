@@ -2,7 +2,6 @@ import { PROVIDER_MODELS, PROVIDER_ID_TO_ALIAS, getModelKind } from "@/shared/co
 import {
   ALIAS_TO_ID,
   AI_PROVIDERS,
-  FREE_PROVIDERS,
   getProviderAlias,
   isAnthropicCompatibleProvider,
   isOpenAICompatibleProvider,
@@ -54,13 +53,11 @@ const LLM_KIND = "llm";
 
 // Map per-model `type` field (in PROVIDER_MODELS) to service kind.
 // Models without `type` are treated as LLM.
+// systemone is listed here so decision models stay out of the LLM list (no public endpoint).
 const MODEL_TYPE_TO_KIND = {
-  image: "image",
-  tts: "tts",
   embedding: "embedding",
-  stt: "stt",
   imageToText: "imageToText",
-  video: "video",
+  systemone: "systemone",
 };
 
 function modelKind(model) {
@@ -74,7 +71,7 @@ function modelKind(model) {
 function inferKindFromUnknownModelId(modelId) {
   const lower = String(modelId).toLowerCase();
   if (/embed/.test(lower)) return "embedding";
-  if (/tts|speech|audio|voice/.test(lower)) return "tts";
+  if (/tts|speech|audio|voice|whisper|transcribe/.test(lower)) return "tts";
   if (/image|imagen|dall-?e|flux|sdxl|sd-|stable-diffusion/.test(lower)) return "image";
   return LLM_KIND;
 }
@@ -196,7 +193,7 @@ function comboSeatLimits(combo, combosByName, visiting = new Set()) {
 
 /**
  * Build OpenAI-format models list filtered by service kinds.
- * @param {string[]} kindFilter - List of service kinds to include (e.g. ["llm"], ["webSearch","webFetch"]).
+ * @param {string[]} kindFilter - List of service kinds to include (e.g. ["llm"], ["embedding"]).
  */
 export async function buildModelsList(kindFilter, options = {}) {
   // When this header is present, the /v1/models request came from another
@@ -247,17 +244,6 @@ export async function buildModelsList(kindFilter, options = {}) {
     }
   }
 
-  // Include no-auth free providers (e.g. opencode) so their models are exposed in /v1/models
-  for (const [id, provider] of Object.entries(FREE_PROVIDERS || {})) {
-    if (provider?.noAuth && !activeConnectionByProvider.has(id)) {
-      activeConnectionByProvider.set(id, {
-        id: "noauth",
-        provider: id,
-        isActive: true,
-      });
-    }
-  }
-
   const models = [];
   const combosByName = new Map(
     combos.filter((c) => typeof c?.name === "string").map((c) => [c.name, c]),
@@ -266,7 +252,7 @@ export async function buildModelsList(kindFilter, options = {}) {
   // Lookup map so aggregateComboCapabilities can recursively resolve nested combos
   const comboByName = Object.fromEntries(combos.map((c) => [c.name, c.models]));
 
-  // Combos first (filtered by kind). Web combos expose `kind` so AI knows search vs fetch.
+  // Combos first (filtered by kind).
   for (const combo of combos) {
     if (!comboMatchesKinds(combo, kindFilter)) continue;
     const entry = {
@@ -274,19 +260,15 @@ export async function buildModelsList(kindFilter, options = {}) {
       object: "model",
       owned_by: "combo",
     };
-    if (combo.kind === "webSearch" || combo.kind === "webFetch") {
-      entry.kind = combo.kind;
-    } else {
-      const comboCaps = aggregateComboCapabilities(combo.models, comboByName, comboSeatCapabilities);
-      if (comboCaps) entry.capabilities = comboCaps;
-      // Any seat can serve the request, so the only window a combo can promise is
-      // its smallest. Combo entries were the only models on this endpoint that
-      // published no limits at all, which leaves a client to guess from the name —
-      // and it guesses high (see the snake_case note on the per-provider path).
-      const { contextWindow, maxOutput } = comboSeatLimits(combo, combosByName);
-      if (Number.isFinite(contextWindow)) entry.context_length = contextWindow;
-      if (Number.isFinite(maxOutput)) entry.max_completion_tokens = maxOutput;
-    }
+    const comboCaps = aggregateComboCapabilities(combo.models, comboByName, comboSeatCapabilities);
+    if (comboCaps) entry.capabilities = comboCaps;
+    // Any seat can serve the request, so the only window a combo can promise is
+    // its smallest. Combo entries were the only models on this endpoint that
+    // published no limits at all, which leaves a client to guess from the name —
+    // and it guesses high (see the snake_case note on the per-provider path).
+    const { contextWindow, maxOutput } = comboSeatLimits(combo, combosByName);
+    if (Number.isFinite(contextWindow)) entry.context_length = contextWindow;
+    if (Number.isFinite(maxOutput)) entry.max_completion_tokens = maxOutput;
     models.push(entry);
   }
 
@@ -490,25 +472,6 @@ export async function buildModelsList(kindFilter, options = {}) {
         }
         models.push(model);
       }
-
-      // Web search/fetch — provider IS the model, expose as {alias}/search and/or {alias}/fetch with explicit kind
-      const providerInfo = AI_PROVIDERS[providerId];
-      if (kindFilter.includes("webSearch") && providerInfo?.searchConfig) {
-        models.push({
-          id: `${outputAlias}/search`,
-          object: "model",
-          kind: "webSearch",
-          owned_by: outputAlias,
-        });
-      }
-      if (kindFilter.includes("webFetch") && providerInfo?.fetchConfig) {
-        models.push({
-          id: `${outputAlias}/fetch`,
-          object: "model",
-          kind: "webFetch",
-          owned_by: outputAlias,
-        });
-      }
     }
   }
 
@@ -538,7 +501,7 @@ export async function OPTIONS() {
 
 /**
  * GET /v1/models - OpenAI compatible models list (LLM/chat models only by default).
- * For other capabilities use /v1/models/{kind} (image, tts, stt, embedding, image-to-text, web).
+ * For other capabilities use /v1/models/{kind} (embedding, image-to-text).
  */
 export async function GET(request) {
   try {

@@ -4,14 +4,11 @@
  * DeepSeek V4 thinking mode rejects follow-up requests whose assistant
  * messages omit `reasoning_content` ("The `reasoning_content` in the thinking
  * mode must be passed back to the API."). OpenAI-format clients strip it, so
- * the injector echoes a placeholder back. These tests lock that behavior and
- * guard that the OpenCode executor (which routes deepseek-v4-flash-free)
- * actually runs the injector.
+ * the injector echoes a placeholder back. These tests lock that behavior.
  */
 
 import { describe, it, expect } from "vitest";
 import { injectReasoningContent } from "../../open-sse/utils/reasoningContentInjector.js";
-import { OpenCodeExecutor } from "../../open-sse/executors/opencode.js";
 
 const assistantWithToolCall = {
   role: "assistant",
@@ -26,7 +23,7 @@ function bodyWith(messages) {
 describe("injectReasoningContent — DeepSeek thinking round-trip", () => {
   it("injects reasoning_content on a deepseek- assistant message that lacks it", () => {
     const out = injectReasoningContent({
-      provider: "opencode",
+      provider: "openrouter",
       model: "deepseek-v4-flash-free",
       body: bodyWith([{ role: "user", content: "hi" }, assistantWithToolCall]),
     });
@@ -38,7 +35,7 @@ describe("injectReasoningContent — DeepSeek thinking round-trip", () => {
   it("preserves an existing reasoning_content instead of overwriting it", () => {
     const original = "model's real chain of thought";
     const out = injectReasoningContent({
-      provider: "opencode",
+      provider: "openrouter",
       model: "deepseek-v4-flash-free",
       body: bodyWith([{ ...assistantWithToolCall, reasoning_content: original }]),
     });
@@ -81,17 +78,5 @@ describe("injectReasoningContent — DeepSeek thinking round-trip", () => {
     expect(out.model).toBe("deepseek-v4-pro");
     expect(out.extra_body.thinking.type).toBe("disabled");
     expect(out.reasoning_effort).toBeUndefined();
-  });
-});
-
-describe("OpenCodeExecutor — issue #1543 regression", () => {
-  it("runs the injector so deepseek-v4-flash-free round-trips reasoning_content", () => {
-    const executor = new OpenCodeExecutor();
-    const out = executor.transformRequest(
-      "deepseek-v4-flash-free",
-      bodyWith([{ role: "user", content: "hi" }, assistantWithToolCall]),
-    );
-    const assistant = out.messages.find((m) => m.role === "assistant");
-    expect(assistant.reasoning_content).toBeDefined();
   });
 });

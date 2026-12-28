@@ -63,39 +63,3 @@ describe("AUDIT-002: API key masking", () => {
     expect(source).not.toContain("${r.apiKey}|${r.model}|${r.provider");
   });
 });
-
-// ============================================================
-// AUDIT-018 (#1972): XSS escaping in OAuth callback
-// ============================================================
-describe("AUDIT-018: XSS escaping in OAuth callback", () => {
-  it("source should contain escapeHtml function", () => {
-    const source = fs.readFileSync(
-      path.resolve(REPO_ROOT, "src/lib/oauth/utils/server.js"),
-      "utf-8"
-    );
-    expect(source).toContain("function escapeHtml");
-  });
-
-  it("should escape ampersand, angle brackets, and quotes", () => {
-    const source = fs.readFileSync(
-      path.resolve(REPO_ROOT, "src/lib/oauth/utils/server.js"),
-      "utf-8"
-    );
-    expect(source).toContain("&amp;");
-    expect(source).toContain("&lt;");
-    expect(source).toContain("&gt;");
-    expect(source).toContain("&quot;");
-    expect(source).toContain("&#39;");
-  });
-
-  it("should use safeMessage in rendered HTML, not raw message", () => {
-    const source = fs.readFileSync(
-      path.resolve(REPO_ROOT, "src/lib/oauth/utils/server.js"),
-      "utf-8"
-    );
-    expect(source).toContain("safeMessage");
-    expect(source).toContain("${safeMessage}");
-    // Should NOT use raw message in HTML body
-    expect(source).not.toContain("<p>${message}</p>");
-  });
-});

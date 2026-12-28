@@ -21,7 +21,6 @@ const CAPACITY_ADAPTER_CAPS = [
   // pdf, videoInput temporarily hidden: no translator support yet for those blocks.
   { key: "audioInput", label: "Audio", icon: "graphic_eq", desc: "audio input" },
 ];
-const DEFAULT_FALLBACK_MODEL = "oc/mimo-v2.6-flash-free";
 const EMPTY_CAP_ENTRY = { enabled: true, roundRobin: false, models: [] };
 const EMPTY_CAPACITY_ADAPTER = {
   vision: { ...EMPTY_CAP_ENTRY },
@@ -29,18 +28,17 @@ const EMPTY_CAPACITY_ADAPTER = {
   audioInput: { ...EMPTY_CAP_ENTRY },
   videoInput: { ...EMPTY_CAP_ENTRY },
 };
-const upgradeLegacyModel = (m) => (m === "oc/mimo-v2.5-free" ? DEFAULT_FALLBACK_MODEL : m);
 
 // Backward-compat: legacy stored form was an array of {model, enabled}.
 function normalizeCapEntry(entry) {
   if (Array.isArray(entry)) {
-    return { enabled: true, roundRobin: false, models: entry.map((e) => upgradeLegacyModel(e?.model || e)).filter(Boolean) };
+    return { enabled: true, roundRobin: false, models: entry.map((e) => e?.model || e).filter(Boolean) };
   }
   if (entry && typeof entry === "object") {
     return {
       enabled: entry.enabled !== false,
       roundRobin: !!entry.roundRobin,
-      models: Array.isArray(entry.models) ? entry.models.map(upgradeLegacyModel).filter(Boolean) : [],
+      models: Array.isArray(entry.models) ? entry.models.filter(Boolean) : [],
     };
   }
   return { ...EMPTY_CAP_ENTRY };
@@ -452,12 +450,12 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
   const handleDeselect = (model) => {
     const value = model?.value || model?.name || model;
     const next = models.filter((m) => m !== value);
-    patch({ models: next.length === 0 ? [DEFAULT_FALLBACK_MODEL] : next });
+    patch({ models: next });
   };
 
   const handleRemove = (index) => {
     const next = models.filter((_, i) => i !== index);
-    patch({ models: next.length === 0 ? [DEFAULT_FALLBACK_MODEL] : next });
+    patch({ models: next });
   };
 
   const handleMove = (index, delta) => {
@@ -483,7 +481,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
           <span className="text-xs text-text-muted">({cap.desc})</span>
           {models.length === 0 && (
             <span className="text-xs text-text-muted">
-              · Default fallback: <code className="font-mono text-text-main">{DEFAULT_FALLBACK_MODEL}</code>
+              · No model picked, this pool is not used
             </span>
           )}
         </div>
@@ -534,11 +532,6 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="truncate font-mono">{model}</span>
                       <CapacityBadges caps={getCaps?.(model)} />
-                      {model === DEFAULT_FALLBACK_MODEL && (
-                        <Badge variant="success">
-                          free default
-                        </Badge>
-                      )}
                     </div>
                   </td>
                   <td className="px-3 py-1.5 text-center">

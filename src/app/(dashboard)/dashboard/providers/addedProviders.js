@@ -1,7 +1,9 @@
-import { MEDIA_PROVIDER_KINDS } from '@/shared/constants/providers';
+// Only the kinds this gateway serves.
+const KINDS = [{ id: 'llm', label: 'Chat' }, { id: 'embedding', label: 'Embedding' }];
 
 export function getServiceKinds(provider) {
-  return provider.type ? ['llm'] : provider.serviceKinds ?? ['llm'];
+  if (provider.type) return provider.type === 'custom-embedding' ? ['embedding'] : ['llm'];
+  return KINDS.map(k => k.id).filter(id => (provider.serviceKinds ?? ['llm']).includes(id));
 }
 
 export function getAddedProviders(catalog, connections, nodes) {
@@ -11,23 +13,18 @@ export function getAddedProviders(catalog, connections, nodes) {
 
 export function getCatalogGroups(catalog, connections) {
   const added = new Set(connections.map(c => c.provider));
-  const available = Object.values(catalog).filter(p => !p.hidden && !added.has(p.id));
-  return [{ id: 'llm', label: 'Chat' }, ...MEDIA_PROVIDER_KINDS].map(kind => ({
-    ...kind,
-    providers: available.filter(p => getServiceKinds(p).includes(kind.id)),
-  })).filter(group => group.providers.length > 0);
-}
-
-export function getMediaHref(kind, providerId) {
-  return kind === 'webSearch' || kind === 'webFetch'
-    ? '/dashboard/media-providers/web'
-    : `/dashboard/media-providers/${kind}/${providerId}`;
+  return groupByKind(Object.values(catalog).filter(p => !p.hidden && !added.has(p.id)));
 }
 
 // One section per service kind; a provider serving several kinds shows in each.
 export function groupByKind(providers) {
-  return [{ id: 'llm', label: 'Chat' }, ...MEDIA_PROVIDER_KINDS].map(kind => ({
+  return KINDS.map(kind => ({
     ...kind,
     providers: providers.filter(p => getServiceKinds(p).includes(kind.id)),
   })).filter(group => group.providers.length > 0);
+}
+
+export function getKindLabels(provider) {
+  const kinds = getServiceKinds(provider);
+  return KINDS.filter(k => kinds.includes(k.id));
 }

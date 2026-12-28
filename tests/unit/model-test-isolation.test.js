@@ -5,7 +5,7 @@ import { pingModelByKind } from "../../src/app/api/models/test/ping.js";
 import { isInternalModelTest } from "../../src/dashboardGuard.js";
 afterEach(() => vi.unstubAllGlobals());
 describe("internal model tests", () => {
-  it.each(["llm", "embedding", "image", "stt", "systemone"])("marks %s probes and preserves long errors", async (kind) => {
+  it.each(["llm", "embedding"])("marks %s probes and preserves long errors", async (kind) => {
     const detail = "x".repeat(1000);
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: { message: detail } }), { status: 400 }));
     vi.stubGlobal("fetch", fetchMock);

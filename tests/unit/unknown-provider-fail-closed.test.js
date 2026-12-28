@@ -5,7 +5,6 @@ import { proxyAwareFetch } from "../../open-sse/utils/proxyFetch.js";
 import { getExecutor, DefaultExecutor } from "../../open-sse/executors/index.js";
 import { handleChatCore } from "../../open-sse/handlers/chatCore.js";
 import { handleEmbeddingsCore } from "../../open-sse/handlers/embeddingsCore.js";
-import { handleImageGenerationCore } from "../../open-sse/handlers/imageGenerationCore.js";
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
 it.each(["kiro", "claude", "codex", "together", "github", "constructor", "toString"])("rejects %s before building a URL or sending credentials", (provider) => {
   const fetch = vi.fn(async () => Response.json({}));
@@ -25,7 +24,7 @@ it.each([
 ])("preserves %s endpoint", (provider, url) => {
   expect(getExecutor(provider).buildUrl("test", false, 0, { providerSpecificData: { baseUrl: "https://node.example/v1" } })).toBe(url);
 });
-it.each([["chat", handleChatCore], ["embeddings", handleEmbeddingsCore], ["image", handleImageGenerationCore]])("returns a normal per-model error from %s without dispatch", async (_name, handler) => {
+it.each([["chat", handleChatCore], ["embeddings", handleEmbeddingsCore]])("returns a normal per-model error from %s without dispatch", async (_name, handler) => {
   const fetch = vi.fn(async () => Response.json({}));
   vi.stubGlobal("fetch", fetch);
   const result = await handler({ body: { messages: [{ role: "user", content: "hello" }], input: "hello", prompt: "hello" }, modelInfo: { provider: "codex", model: "test" }, credentials: { apiKey: "test-credential" } });

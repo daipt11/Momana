@@ -1,21 +1,14 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
 import { getStatusVariant as getConnectionStatusVariant } from "@/shared/utils/connectionStatus";
 import PropTypes from "prop-types";
 import { Badge, Toggle, Tooltip } from "@/shared/components";
 import CooldownTimer from "./CooldownTimer";
 
-export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, onMoveUp, onMoveDown, onToggleActive, onUpdateProxy, onEdit, onDelete, onTopup, oneByOneStatus = null, autoPing = null }) {
-  const [showProxyDropdown, setShowProxyDropdown] = useState(false);
-  const [updatingProxy, setUpdatingProxy] = useState(false);
+export default function ConnectionRow({ connection, isFirst, isLast, onMoveUp, onMoveDown, onToggleActive, onEdit, onDelete, onTopup, oneByOneStatus = null, autoPing = null }) {
   const [copiedKey, setCopiedKey] = useState(false);
   const copyKeyTimeoutRef = useRef(null);
-  const proxyDropdownRef = useRef(null);
-  const proxyBtnRef = useRef(null);
-  const [proxyDropdownStyle, setProxyDropdownStyle] = useState(null);
-
   useEffect(() => {
     return () => {
       if (copyKeyTimeoutRef.current) {
@@ -51,18 +44,6 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
     }
   };
 
-  const proxyPoolMap = new Map((proxyPools || []).map((pool) => [pool.id, pool]));
-  const boundProxyPoolId = connection.providerSpecificData?.proxyPoolId || null;
-  const boundProxyPool = boundProxyPoolId ? proxyPoolMap.get(boundProxyPoolId) : null;
-  const hasLegacyProxy = connection.providerSpecificData?.connectionProxyEnabled === true && !!connection.providerSpecificData?.connectionProxyUrl;
-  const hasAnyProxy = !!boundProxyPoolId || hasLegacyProxy;
-  const proxyDisplayText = boundProxyPool
-    ? `Pool: ${boundProxyPool.name}`
-    : boundProxyPoolId
-      ? `Pool: ${boundProxyPoolId} (inactive/missing)`
-      : hasLegacyProxy
-        ? `Legacy: ${connection.providerSpecificData?.connectionProxyUrl}`
-        : "";
   const autoPingTooltip = (() => {
     if (!autoPing) return "";
     const activeModes = [];
@@ -74,87 +55,11 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
     return "Auto-starts a new window on quota reset or fixed schedule. Click to configure.";
   })();
 
-  let maskedProxyUrl = "";
-  if (boundProxyPool?.proxyUrl || connection.providerSpecificData?.connectionProxyUrl) {
-    const rawProxyUrl = boundProxyPool?.proxyUrl || connection.providerSpecificData?.connectionProxyUrl;
-    try {
-      const parsed = new URL(rawProxyUrl);
-      maskedProxyUrl = `${parsed.protocol}//${parsed.hostname}${parsed.port ? `:${parsed.port}` : ""}`;
-    } catch {
-      maskedProxyUrl = rawProxyUrl;
-    }
-  }
-
-  const noProxyText = boundProxyPool?.noProxy || connection.providerSpecificData?.connectionNoProxy || "";
-
-  let proxyBadgeVariant = "default";
-  if (boundProxyPool?.isActive === true) {
-    proxyBadgeVariant = "success";
-  } else if (boundProxyPoolId || hasLegacyProxy) {
-    proxyBadgeVariant = "error";
-  }
-
-  // Render via portal + fixed positioning so ancestor overflow (scrollable
-  // connections list) can't clip the dropdown
-  const toggleProxyDropdown = () => {
-    if (showProxyDropdown) {
-      setShowProxyDropdown(false);
-      return;
-    }
-    const rect = proxyBtnRef.current?.getBoundingClientRect();
-    if (!rect) {
-      setShowProxyDropdown(true);
-      return;
-    }
-    const estimatedHeight = ((proxyPools?.length || 0) + 1) * 34 + 8;
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const flipUp = spaceBelow < estimatedHeight && rect.top > spaceBelow;
-    setProxyDropdownStyle({
-      position: "fixed",
-      right: window.innerWidth - rect.right,
-      ...(flipUp
-        ? { bottom: window.innerHeight - rect.top + 4, maxHeight: Math.max(rect.top - 8, 120) }
-        : { top: rect.bottom + 4, maxHeight: Math.max(spaceBelow - 8, 120) }),
-    });
-    setShowProxyDropdown(true);
-  };
-
-  // Close dropdown when clicking outside, scrolling, or resizing
-  useEffect(() => {
-    if (!showProxyDropdown) return;
-    const handleClick = (e) => {
-      if (
-        proxyDropdownRef.current?.contains(e.target) ||
-        proxyBtnRef.current?.contains(e.target)
-      ) return;
-      setShowProxyDropdown(false);
-    };
-    const close = () => setShowProxyDropdown(false);
-    document.addEventListener("mousedown", handleClick);
-    window.addEventListener("resize", close);
-    document.addEventListener("scroll", close, true);
-    return () => {
-      document.removeEventListener("mousedown", handleClick);
-      window.removeEventListener("resize", close);
-      document.removeEventListener("scroll", close, true);
-    };
-  }, [showProxyDropdown]);
-
-  const handleSelectProxy = async (poolId) => {
-    setUpdatingProxy(true);
-    try {
-      await onUpdateProxy(poolId === "__none__" ? null : poolId);
-    } finally {
-      setUpdatingProxy(false);
-      setShowProxyDropdown(false);
-    }
-  };
-
-  const rowAuthType = connection.authType || (isOAuth ? "oauth" : "apikey");
+  const rowAuthType = connection.authType || "apikey";
   const isOAuthConnection = rowAuthType === "oauth";
   const isCookieConnection = rowAuthType === "cookie";
   const isLeaseConnection = rowAuthType === "mcode-lease";
-  const showApiKeyPreview = (connection.authType === "apikey" || (!connection.authType && !isOAuth)) && !!connection.apiKeyPreview;
+  const showApiKeyPreview = rowAuthType === "apikey" && !!connection.apiKeyPreview;
   const authIcon = isLeaseConnection ? "desktop_windows" : isCookieConnection ? "cookie" : isOAuthConnection ? "lock" : "key";
   const authLabel = isLeaseConnection ? "Desktop Lease" : isOAuthConnection ? "OAuth" : isCookieConnection ? "Cookie" : "API Key";
   const displayName = connection.name?.trim()
@@ -299,13 +204,8 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
           {secondaryDisplayName && (
             <p className="text-xs text-text-muted truncate mt-0.5">{secondaryDisplayName}</p>
           )}
-          {(hasAnyProxy || (isCooldown && connection.isActive !== false) || (connection.lastError && connection.isActive !== false) || !!connection.globalPriority) && (
+          {((isCooldown && connection.isActive !== false) || (connection.lastError && connection.isActive !== false) || !!connection.globalPriority) && (
             <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2">
-              {hasAnyProxy && (
-                <Badge className="text-xs" variant={proxyBadgeVariant} size="md">
-                  Proxy
-                </Badge>
-              )}
               {isCooldown && connection.isActive !== false && <CooldownTimer until={modelLockUntil} />}
               {connection.lastError && connection.isActive !== false && (
                 <span className="max-w-full truncate text-xs text-danger-ink sm:max-w-[360px]" title={connection.lastError}>
@@ -317,72 +217,10 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
               )}
             </div>
           )}
-          {hasAnyProxy && (
-            <div className="mt-1 flex items-center gap-2 flex-wrap">
-              <span className="max-w-full truncate text-xs text-text-muted sm:max-w-[420px]" title={proxyDisplayText}>
-                {proxyDisplayText}
-              </span>
-              {maskedProxyUrl && (
-                <code className="max-w-full truncate rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-text-muted sm:max-w-[260px]">
-                  {maskedProxyUrl}
-                </code>
-              )}
-              {noProxyText && (
-                <span className="max-w-full truncate text-xs text-text-muted sm:max-w-[320px]" title={noProxyText}>
-                  no_proxy: {noProxyText}
-                </span>
-              )}
-            </div>
-          )}
         </div>
       </div>
       <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
         <div className="flex flex-wrap items-center gap-1">
-          {/* Proxy button with inline dropdown */}
-          {(proxyPools || []).length > 0 && (
-            <div>
-              <button
-                type="button"
-                ref={proxyBtnRef}
-                onClick={toggleProxyDropdown}
-                aria-label="Configure proxy"
-                title="Proxy"
-                className={`inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs transition-colors hover:bg-surface-3 ${hasAnyProxy ? "text-primary-ink font-medium" : "text-text-muted hover:text-text-main"}`}
-                disabled={updatingProxy}
-              >
-                <span className="material-symbols-outlined text-[16px]">
-                  {updatingProxy ? "progress_activity" : "lan"}
-                </span>
-                <span>Proxy</span>
-              </button>
-              {showProxyDropdown && createPortal(
-                <div
-                  ref={proxyDropdownRef}
-                  style={proxyDropdownStyle}
-                  className="z-50 max-w-[78vw] min-w-[160px] overflow-y-auto rounded-lg border border-border bg-surface py-1"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleSelectProxy("__none__")}
-                    className={`w-full text-left px-3 py-1.5 text-sm hover:bg-surface-2 ${!boundProxyPoolId ? "text-primary-ink font-medium" : "text-text-main"}`}
-                  >
-                    None
-                  </button>
-                  {(proxyPools || []).map((pool) => (
-                    <button
-                      type="button"
-                      key={pool.id}
-                      onClick={() => handleSelectProxy(pool.id)}
-                      className={`w-full text-left px-3 py-1.5 text-sm hover:bg-surface-2 ${boundProxyPoolId === pool.id ? "text-primary-ink font-medium" : "text-text-main"}`}
-                    >
-                      {pool.name}
-                    </button>
-                  ))}
-                </div>,
-                document.body
-              )}
-            </div>
-          )}
           {autoPing && (
             <Tooltip text={autoPingTooltip}>
               <button
@@ -452,20 +290,11 @@ ConnectionRow.propTypes = {
     authType: PropTypes.string,
     apiKeyPreview: PropTypes.string,
   }).isRequired,
-  proxyPools: PropTypes.arrayOf(PropTypes.shape({
-    id: PropTypes.string,
-    name: PropTypes.string,
-    proxyUrl: PropTypes.string,
-    noProxy: PropTypes.string,
-    isActive: PropTypes.bool,
-  })),
-  isOAuth: PropTypes.bool.isRequired,
   isFirst: PropTypes.bool.isRequired,
   isLast: PropTypes.bool.isRequired,
   onMoveUp: PropTypes.func.isRequired,
   onMoveDown: PropTypes.func.isRequired,
   onToggleActive: PropTypes.func.isRequired,
-  onUpdateProxy: PropTypes.func,
   onEdit: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,
   onTopup: PropTypes.func,
